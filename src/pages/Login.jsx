@@ -451,14 +451,26 @@ function Login() {
     setLoginSaving(true);
 
     try {
-      const usesPariveshLogin = searchParams.get("scope") === "state" || !misLoginUserTypes.includes(userType);
-      const loginUrl = usesPariveshLogin
-        ? apiUrls.pariveshLogin
-        : apiUrls.misLogin;
+      const usesStateHodLogin = userType === "state_hod";
+      const usesPariveshLogin = !usesStateHodLogin && (
+        searchParams.get("scope") === "state" || !misLoginUserTypes.includes(userType)
+      );
+      const schemeId = Number(searchParams.get("schemeId"));
+      if (usesStateHodLogin && (!Number.isSafeInteger(schemeId) || schemeId <= 0)) {
+        throw new Error("A valid scheme ID is required for CWLW login.");
+      }
+      const loginUrl = usesStateHodLogin
+        ? apiUrls.stateHodLogin
+        : usesPariveshLogin
+          ? apiUrls.pariveshLogin
+          : apiUrls.misLogin;
+      const loginPayload = usesStateHodLogin
+        ? { schemeId, email: username, password }
+        : { username, password };
       const response = await fetch(loginUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password })
+        body: JSON.stringify(loginPayload)
       });
       await readApiResponse(response);
 
@@ -865,15 +877,15 @@ function Login() {
                 </button>
               )}
               <label className="visually-hidden" htmlFor="login-username">
-                {translations[language].username}
+                {userType === "state_hod" ? "Email" : translations[language].username}
               </label>
               <input
                 className="login-modal-input"
                 id="login-username"
-                type="text"
+                type={userType === "state_hod" ? "email" : "text"}
                 name="username"
-                placeholder={translations[language].username}
-                autoComplete="username"
+                placeholder={userType === "state_hod" ? "Email" : translations[language].username}
+                autoComplete={userType === "state_hod" ? "email" : "username"}
                 required
                 onChange={() => setLoginError("")}
               />

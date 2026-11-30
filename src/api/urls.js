@@ -44,5 +44,6 @@ export const apiUrls = {
   verifyResetOtp: `${campaApiBaseUrl}/verify-reset-otp`,
   resetPassword: `${campaApiBaseUrl}/reset-password`,
   misLogin: `${campaApiBaseUrl}/mis/login`,
-  pariveshLogin: `${campaApiBaseUrl}/parivesh/login`
+  pariveshLogin: `${campaApiBaseUrl}/parivesh/login`,
+  stateHodLogin: `${campaApiBaseUrl}/login-stateHod`
 };
