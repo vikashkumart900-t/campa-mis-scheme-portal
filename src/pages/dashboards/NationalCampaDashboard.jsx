@@ -640,7 +640,7 @@ function NationalCampaDashboard() {
         <Container maxWidth="xl" sx={{ py: { xs: 2.5, md: 4 }, px: { xs: 2, md: 4 } }}>
           {activeSection === "userManagement" && (
             <Typography sx={{ color: "#23332d", fontSize: 14 }}>
-              User Management here
+              User Management Dashboard
             </Typography>
           )}
           {activeSection === "ecGbDecision" && (

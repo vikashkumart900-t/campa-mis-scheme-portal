@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiUrls } from "../../api/urls";
 import buffaloImage from "../../assets/wild_bufaalo.jpg";
 
@@ -15,6 +15,19 @@ export default function CwlwUserRegistrationDialog({ open, onClose, onRegistered
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const closeTimeoutRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) {
+      return undefined;
+    }
+
+    return () => {
+      if (closeTimeoutRef.current) {
+        clearTimeout(closeTimeoutRef.current);
+      }
+    };
+  }, [open]);
 
   if (!open) {
     return null;
@@ -69,6 +82,10 @@ export default function CwlwUserRegistrationDialog({ open, onClose, onRegistered
       onRegistered?.(registrationResult);
       setForm(initialForm);
       setSuccess("CWLW user registered successfully.");
+      if (closeTimeoutRef.current) {
+        clearTimeout(closeTimeoutRef.current);
+      }
+      closeTimeoutRef.current = setTimeout(onClose, 3000);
     } catch (submitError) {
       setError(`Unable to register CWLW user: ${submitError.message}`);
     } finally {

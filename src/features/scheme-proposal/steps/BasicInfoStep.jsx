@@ -126,6 +126,7 @@ function StateDistrictRow({
   const [districts, setDistricts] = useState([]);
   const [districtsLoading, setDistrictsLoading] = useState(false);
   const [districtsError, setDistrictsError] = useState("");
+  const [districtMenuOpen, setDistrictMenuOpen] = useState(false);
 
   const unmatchedDistrictNames = districts.length
     ? districtNames.filter((name) =>
@@ -218,6 +219,9 @@ function StateDistrictRow({
             displayEmpty
             sx={selectSx}
             value={districtIds}
+            open={districtMenuOpen}
+            onOpen={() => setDistrictMenuOpen(true)}
+            onClose={() => setDistrictMenuOpen(false)}
             onChange={(event) => {
               const selectedValues = typeof event.target.value === "string"
                 ? event.target.value.split(",")
@@ -259,6 +263,26 @@ function StateDistrictRow({
               <MenuItem value={selectAllDistrictsValue} sx={{ fontSize: 12 }}>
                 <Checkbox checked={districtIds.length === districts.length} />
                 <ListItemText primary="Select All" sx={{ "& .MuiListItemText-primary": { fontSize: 12 } }} />
+                <Button
+                  type="button"
+                  size="small"
+                  variant="contained"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setDistrictMenuOpen(false);
+                  }}
+                  sx={{
+                    ml: "auto",
+                    minWidth: 0,
+                    px: 1,
+                    py: 0.25,
+                    fontSize: 11,
+                    lineHeight: 1.2,
+                    textTransform: "none"
+                  }}
+                >
+                  Done
+                </Button>
               </MenuItem>
             )}
             {districts.map((district) => (
