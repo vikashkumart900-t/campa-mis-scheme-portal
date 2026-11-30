@@ -52,6 +52,7 @@ import { SuccessModal } from "../../components/ui";
 import EcGbDecisionPage from "./EcGbDecisionPage";
 import FinalReviewApprovalPage from "./FinalReviewApprovalPage";
 import ApprovalLetterPage from "./ApprovalLetterPage";
+import UserManagementPage from "./UserManagementPage";
 
 const drawerWidth = 256;
 const actionButtonSx = {
@@ -368,14 +369,13 @@ function NationalCampaDashboard() {
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [userManagementOpen, setUserManagementOpen] = useState(false);
   const activeSection = location.pathname.endsWith("/ec-gb-decision")
     ? "ecGbDecision"
     : location.pathname.endsWith("/final-review-approval")
       ? "finalReview"
       : location.pathname.endsWith("/approval-letter")
         ? "approvalLetter"
-        : userManagementOpen
+        : location.pathname.endsWith("/user-management")
           ? "userManagement"
           : "dashboard";
   const [decision, setDecision] = useState("forward");
@@ -398,6 +398,9 @@ function NationalCampaDashboard() {
   const approvalLetterUrl = dashboardQuery
     ? `/dashboard/nationalCampa/approval-letter?${dashboardQuery}`
     : "/dashboard/nationalCampa/approval-letter";
+  const userManagementUrl = dashboardQuery
+    ? `/dashboard/nationalCampa/user-management?${dashboardQuery}`
+    : "/dashboard/nationalCampa/user-management";
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const userEmail = sessionStorage.getItem("campaUserEmail");
@@ -480,21 +483,17 @@ function NationalCampaDashboard() {
           component={RouterLink}
           to={dashboardUrl}
           selected={activeSection === "dashboard"}
-          onClick={() => {
-            setUserManagementOpen(false);
-            setMobileNavOpen(false);
-          }}
+          onClick={() => setMobileNavOpen(false)}
           sx={{ mb: 0.5, borderRadius: 1, color: "#fff", "&.Mui-selected": { bgcolor: "#286347" }, "&.Mui-selected:hover": { bgcolor: "#286347" } }}
         >
           <ListItemIcon sx={{ minWidth: 38, color: "inherit" }}><DashboardOutlinedIcon fontSize="small" /></ListItemIcon>
           <ListItemText primary="Dashboard" slotProps={{ primary: { sx: { fontSize: 13, fontWeight: 600 } } }} />
         </ListItemButton>
         <ListItemButton
+          component={RouterLink}
+          to={userManagementUrl}
           selected={activeSection === "userManagement"}
-          onClick={() => {
-            setUserManagementOpen(true);
-            setMobileNavOpen(false);
-          }}
+          onClick={() => setMobileNavOpen(false)}
           sx={{ mb: 0.5, borderRadius: 1, color: "#e4efe7", "&.Mui-selected": { bgcolor: "#286347" }, "&.Mui-selected:hover": { bgcolor: "#286347" }, "&:hover": { bgcolor: "#286347" } }}
         >
           <ListItemIcon sx={{ minWidth: 38, color: "inherit" }}><DashboardOutlinedIcon fontSize="small" /></ListItemIcon>
@@ -504,10 +503,7 @@ function NationalCampaDashboard() {
           component={RouterLink}
           to={ecGbDecisionUrl}
           selected={activeSection === "ecGbDecision"}
-          onClick={() => {
-            setUserManagementOpen(false);
-            setMobileNavOpen(false);
-          }}
+          onClick={() => setMobileNavOpen(false)}
           sx={{
             mb: 0.5,
             borderRadius: 1,
@@ -528,10 +524,7 @@ function NationalCampaDashboard() {
           component={RouterLink}
           to={finalReviewApprovalUrl}
           selected={activeSection === "finalReview"}
-          onClick={() => {
-            setUserManagementOpen(false);
-            setMobileNavOpen(false);
-          }}
+          onClick={() => setMobileNavOpen(false)}
           sx={{
             mb: 0.5,
             borderRadius: 1,
@@ -552,10 +545,7 @@ function NationalCampaDashboard() {
           component={RouterLink}
           to={approvalLetterUrl}
           selected={activeSection === "approvalLetter"}
-          onClick={() => {
-            setUserManagementOpen(false);
-            setMobileNavOpen(false);
-          }}
+          onClick={() => setMobileNavOpen(false)}
           sx={{
             mb: 0.5,
             borderRadius: 1,
@@ -639,9 +629,7 @@ function NationalCampaDashboard() {
 
         <Container maxWidth="xl" sx={{ py: { xs: 2.5, md: 4 }, px: { xs: 2, md: 4 } }}>
           {activeSection === "userManagement" && (
-            <Typography sx={{ color: "#23332d", fontSize: 14 }}>
-              User Management Dashboard
-            </Typography>
+            <UserManagementPage />
           )}
           {activeSection === "ecGbDecision" && (
             <EcGbDecisionPage schemeId={schemeIdParam} />

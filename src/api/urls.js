@@ -36,6 +36,8 @@ export const apiUrls = {
   stateHodStatus: (schemeId) => `${afterLoginBaseUrl}/hod-status/${encodeURIComponent(schemeId)}`,
   getListingProposalById: (schemeId) => `${afterLoginBaseUrl}/getListingProposalById/${encodeURIComponent(schemeId)}`,
   schemeRoleStatusById: (schemeId) => `${afterLoginBaseUrl}/schemeRoleStatusByID/${encodeURIComponent(schemeId)}`,
+  userAccounts: (roleCode) => `${afterLoginBaseUrl}/user-accounts?roleCodes=${encodeURIComponent(roleCode)}`, // patch api activate-deactivate user account on user management page
+  userAccountStatus: `${afterLoginBaseUrl}/user-account-status`, //get api for user listing on user management page
   ///////////////////////////////////////
   register: `${campaApiBaseUrl}/register`,
   forgotPassword: `${campaApiBaseUrl}/forgot-password`,
