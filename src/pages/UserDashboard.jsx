@@ -122,14 +122,9 @@ function UserDashboard() {
     return <Navigate to="/login" replace />;
   }
 
-  if (
-    isStateSchemeFormRole &&
-    selectedSchemeScope === "state" &&
-    !sessionStorage.getItem("campaJwt")
-  ) {
+  if (!sessionStorage.getItem("campaJwt")) {
     const loginParams = new URLSearchParams(searchParams);
     loginParams.set("userType", userType);
-    loginParams.set("scope", selectedSchemeScope || "state");
     return <Navigate to={`/signin?${loginParams.toString()}`} replace />;
   }
 
