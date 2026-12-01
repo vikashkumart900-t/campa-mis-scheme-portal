@@ -302,10 +302,10 @@ function HODProposalsTable({ refreshKey, latestStatusUpdate }) {
         <DialogTitle sx={{ bgcolor: "#174b35", color: "#fff", fontWeight: 700 }}>Status Details</DialogTitle>
         <DialogContent sx={{ pt: 3 }}>
           <Stack spacing={2}>
-            <Box sx={{ display: "grid", gridTemplateColumns: "minmax(90px, 1fr) auto minmax(90px, 1fr)", gap: 1, px: 1.5 }}>
-              <Typography sx={{ fontSize: 11, fontWeight: 700, color: "#6a8176" }}>Review Stage</Typography>
-              <Typography sx={{ fontSize: 11, fontWeight: 700, color: "#6a8176" }}>Status</Typography>
-              <Typography sx={{ fontSize: 11, fontWeight: 700, color: "#6a8176", textAlign: "right" }}>Last Action Date</Typography>
+            <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", alignItems: "center", px: 1.5, py: 1.25, pt: 2, borderBottom: "1px solid #e1e9e3" }}>
+                <Typography sx={{ fontSize: 11, lineHeight: 1.2, fontWeight: 700, color: "#344457", textTransform: "uppercase" }}>Review Stage</Typography>
+                <Typography sx={{ fontSize: 11, lineHeight: 1.2, fontWeight: 700, color: "#344457", textAlign: "center", textTransform: "uppercase" }}>Status</Typography>
+                <Typography sx={{ fontSize: 11, lineHeight: 1.2, fontWeight: 700, color: "#344457", textAlign: "right", textTransform: "uppercase" }}>Last Action Date</Typography>
             </Box>
             {statusFields.map(([label, status, lastActionDate]) => (
               <Box key={label} sx={{ display: "grid", gridTemplateColumns: "minmax(90px, 1fr) auto minmax(90px, 1fr)", gap: 1, alignItems: "center", p: 1.5, bgcolor: "#f9faf9", borderRadius: 1 }}>
