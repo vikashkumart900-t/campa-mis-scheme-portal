@@ -35,6 +35,7 @@ function SchemeProposalWizard() {
   const scope = searchParams.get("scope");
   const [activeStep, setActiveStep] = useState(0);
   const [savedStepIndex, setSavedStepIndex] = useState(null);
+  const [completedStepIndices, setCompletedStepIndices] = useState([]);
   const [submissionSuccess, setSubmissionSuccess] = useState(false);
   const [savingReviewSubmission, setSavingReviewSubmission] = useState(false);
   const [reviewSubmissionError, setReviewSubmissionError] = useState("");
@@ -88,8 +89,8 @@ function SchemeProposalWizard() {
         technologyDocument: null,
         exitProtocol: "",
         exitProtocolDocument: null,
-        declaration1: false,
-        declaration2: false
+        declaration1: true,
+        declaration2: true
       },
       installment: {
         installments: [],
@@ -120,6 +121,9 @@ function SchemeProposalWizard() {
   });
   const { getValues, setValue, setError, clearErrors, trigger } = formMethods;
   const ActiveStepForm = activeStep > 0 ? laterStepComponents[activeStep - 1] : null;
+  const markStepIncomplete = (stepIndex) => {
+    setCompletedStepIndices((completed) => completed.filter((index) => index !== stepIndex));
+  };
   const [savingBasicInfo, setSavingBasicInfo] = useState(false);
   const [basicInfoError, setBasicInfoError] = useState("");
   const [savingObjectivesFunding, setSavingObjectivesFunding] = useState(false);
@@ -815,6 +819,9 @@ function SchemeProposalWizard() {
     }
 
     setSavedStepIndex(activeStep);
+    setCompletedStepIndices((completed) => (
+      completed.includes(activeStep) ? completed : [...completed, activeStep]
+    ));
     setActiveStep((currentStep) => Math.min(currentStep + 1, proposalSteps.length - 1));
   };
 
@@ -845,6 +852,7 @@ function SchemeProposalWizard() {
         {proposalSteps.map((step, index) => {
           const isActive = index === activeStep;
           const isReview = index === proposalSteps.length - 1;
+          const isCompleted = completedStepIndices.includes(index) || isReview;
           return (
             <Button
               key={step.label}
@@ -865,14 +873,14 @@ function SchemeProposalWizard() {
                 justifyContent: "center",
                 gap: 0.25,
                 border: "1px solid",
-                borderColor: isActive ? "#80c6e8" : isReview ? "#b9ebc8" : "#f2df9e",
+                borderColor: isActive ? "#80c6e8" : isCompleted ? "#b9ebc8" : "#f2df9e",
                 borderRadius: 1,
-                bgcolor: isActive ? "#e1f3fc" : isReview ? "#e0f9e8" : "#fffbed",
-                color: isActive ? "#005e91" : isReview ? "#087638" : "#a95800",
+                bgcolor: isActive ? "#e1f3fc" : isCompleted ? "#e0f9e8" : "#fffbed",
+                color: isActive ? "#005e91" : isCompleted ? "#087638" : "#a95800",
                 textAlign: "center",
                 textTransform: "none",
                 "&:hover": {
-                  bgcolor: isActive ? "#e1f3fc" : isReview ? "#d2f3dd" : "#fff5d9"
+                  bgcolor: isActive ? "#e1f3fc" : isCompleted ? "#d2f3dd" : "#fff5d9"
                 }
               }}
             >
@@ -883,7 +891,7 @@ function SchemeProposalWizard() {
                   height: 20,
                   placeItems: "center",
                   borderRadius: "50%",
-                  bgcolor: isActive ? "#0785c2" : isReview ? "#18a64c" : "#f49a00",
+                  bgcolor: isActive ? "#0785c2" : isCompleted ? "#18a64c" : "#f49a00",
                   color: "#fff",
                   fontSize: 11,
                   fontWeight: 700
@@ -903,6 +911,7 @@ function SchemeProposalWizard() {
         onChange={() => {
           setSavedStepIndex(null);
           setBasicInfoError("");
+          markStepIncomplete(0);
         }}
         onSubmit={saveAndGoToNextStep}
         sx={{ display: activeStep === 0 ? "block" : "none" }}
@@ -931,6 +940,7 @@ function SchemeProposalWizard() {
           noValidate
           onChange={() => {
             setSavedStepIndex(null);
+            markStepIncomplete(activeStep);
             setObjectivesFundingError("");
             setDeliverablesError("");
             setEvaluationResearchError("");

@@ -292,6 +292,7 @@ function TechExitDeclarationStep() {
                   sx={{ alignItems: "flex-start", width: "100%", m: 0 }}
                   control={
                     <Checkbox
+                      checked={!!(errors?.techExitDeclaration?.declaration1 === undefined)}
                       size="small"
                       sx={{ mt: 0.1, color: "#808080", "&.Mui-checked": { color: "#0b6037" } }}
                       {...register("techExitDeclaration.declaration1", { required: "This declaration is required." })}
@@ -321,6 +322,7 @@ function TechExitDeclarationStep() {
                     sx={{ alignItems: "flex-start", flex: 1, m: 0 }}
                     control={
                       <Checkbox
+                        checked={!!(errors?.techExitDeclaration?.declaration2 === undefined)}
                         size="small"
                         sx={{ mt: 0.1, color: "#808080", "&.Mui-checked": { color: "#0b6037" } }}
                         {...register("techExitDeclaration.declaration2", { required: "This declaration is required." })}
