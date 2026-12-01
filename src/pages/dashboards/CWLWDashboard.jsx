@@ -22,6 +22,7 @@ import DashboardOutlinedIcon from "@mui/icons-material/DashboardOutlined";
 import LogoutIcon from "@mui/icons-material/Logout";
 import MenuIcon from "@mui/icons-material/Menu";
 import { Link as RouterLink, useNavigate, useSearchParams } from "react-router-dom";
+import { logoutAndNavigate } from "../../api/logout";
 
 const drawerWidth = 256;
 
@@ -34,12 +35,6 @@ function CWLWDashboard() {
   const userEmail = sessionStorage.getItem("campaUserEmail");
   const dashboardQuery = searchParams.toString();
   const dashboardUrl = dashboardQuery ? `/dashboard/state_hod?${dashboardQuery}` : "/dashboard/state_hod";
-
-  const logout = () => {
-    sessionStorage.removeItem("campaJwt");
-    sessionStorage.removeItem("campaUserEmail");
-    navigate("/login");
-  };
 
   const navigation = (
     <Box sx={{ display: "flex", height: "100%", flexDirection: "column", px: 2, py: 2.5 }}>
@@ -68,7 +63,7 @@ function CWLWDashboard() {
       <Button
         color="inherit"
         startIcon={<LogoutIcon />}
-        onClick={logout}
+        onClick={() => logoutAndNavigate(navigate)}
         sx={{ justifyContent: "flex-start", px: 1.25, color: "#e4efe7", textTransform: "none" }}
       >
         Log out

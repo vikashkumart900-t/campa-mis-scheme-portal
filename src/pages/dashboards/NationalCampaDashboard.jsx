@@ -47,6 +47,7 @@ import GavelOutlinedIcon from "@mui/icons-material/GavelOutlined";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import { Link as RouterLink, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { apiUrls } from "../../api/urls";
+import { logoutAndNavigate } from "../../api/logout";
 import { openProposalPdfPreview } from "../../api/proposalPdf";
 import { SuccessModal } from "../../components/ui";
 import EcGbDecisionPage from "./EcGbDecisionPage";
@@ -463,12 +464,6 @@ function NationalCampaDashboard() {
     }
   };
 
-  const logout = () => {
-    sessionStorage.removeItem("campaJwt");
-    sessionStorage.removeItem("campaUserEmail");
-    navigate("/login");
-  };
-
   const navigation = (
     <Box sx={{ display: "flex", height: "100%", flexDirection: "column", px: 2, py: 2.5 }}>
       <Stack direction="row" alignItems="center" spacing={1.5} sx={{ px: 1, pb: 4 }}>
@@ -568,7 +563,7 @@ function NationalCampaDashboard() {
       <Button
         color="inherit"
         startIcon={<LogoutIcon />}
-        onClick={logout}
+        onClick={() => logoutAndNavigate(navigate)}
         sx={{ justifyContent: "flex-start", px: 1.25, color: "#e4efe7", textTransform: "none" }}
       >
         Log out

@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } 
 import { translations } from "../i18n";
 import { useLanguage } from "../i18n/LanguageContext.jsx";
 import { apiUrls } from "../api/urls";
+import { logoutAndNavigate } from "../api/logout";
 import AasthaVanProposalForm from "../features/aastha-van/AasthaVanProposalForm";
 import AasthaVanProjectInventory from "../features/aastha-van/AasthaVanProjectInventory";
 import HODDashboard from "./dashboards/HODDashboard";
@@ -24,12 +25,6 @@ const additionalRoleLabels = {
 function PlaceholderDashboard({ userType }) {
   const { language } = useLanguage();
   const navigate = useNavigate();
-  const logout = () => {
-    sessionStorage.removeItem("campaJwt");
-    sessionStorage.removeItem("campaUserEmail");
-    navigate("/login");
-  };
-
   return (
     <main className="user-dashboard-page">
       <section className="user-dashboard-card">
@@ -37,7 +32,7 @@ function PlaceholderDashboard({ userType }) {
         <p>Your workspace is ready. Forms and dashboard features will be added here.</p>
         <div className="user-dashboard-actions">
           <Link className="user-dashboard-back" to="/login">Back to home</Link>
-          <button className="user-dashboard-logout" type="button" onClick={logout}>
+          <button className="user-dashboard-logout" type="button" onClick={() => logoutAndNavigate(navigate)}>
             Log out
           </button>
         </div>
