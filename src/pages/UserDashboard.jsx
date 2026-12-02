@@ -12,6 +12,7 @@ import PDDashboard from "./dashboards/PDDashboard";
 import NationalCampaDashboard from "./dashboards/NationalCampaDashboard";
 import SchemeProposalWizard from "./dashboards/SchemeProposalWizard";
 import CWLWDashboard from "./dashboards/CWLWDashboard";
+import DFODashboard from "./dashboards/DFODashboard";
 
 const userTypes = ["implementingAgency", "hod", "state_hod", "districtForestOfficer", "programDivision", "nationalCampa"];
 const sessionTimeoutSeconds = 60 * 60;
@@ -200,6 +201,10 @@ function UserDashboard() {
 
   if (userType === "state_hod") {
     return <CWLWDashboard />;
+  }
+
+  if (userType === "districtForestOfficer") {
+    return <DFODashboard />;
   }
 
   return <PlaceholderDashboard userType={userType} />;

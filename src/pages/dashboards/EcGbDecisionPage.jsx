@@ -37,6 +37,12 @@ const initialMeetingForm = {
   minutes: null
 };
 
+const initialGbMeetingForm = {
+  ...initialMeetingForm,
+  centralApprovedAmount: "",
+  stateApprovedAmount: ""
+};
+
 const normalizeStateName = (name) => name.trim().toLowerCase();
 
 const getParticipatingStates = (stateNames) => {
@@ -66,7 +72,7 @@ function EcGbDecisionPage({ schemeId }) {
   const [error, setError] = useState("");
   const [pdfLoading, setPdfLoading] = useState(false);
   const [ecForm, setEcForm] = useState(initialMeetingForm);
-  const [gbForm, setGbForm] = useState(initialMeetingForm);
+  const [gbForm, setGbForm] = useState(initialGbMeetingForm);
   const [stateDecisions, setStateDecisions] = useState([]);
   const [formError, setFormError] = useState("");
   const [submitSuccess, setSubmitSuccess] = useState(false);
@@ -222,6 +228,8 @@ function EcGbDecisionPage({ schemeId }) {
         agendaSubject: gbForm.agendaSubject.trim(),
         gbDecision: gbForm.decision.toUpperCase(),
         gbRemarks: gbForm.remarks.trim(),
+        centralApprovedAmount: gbForm.centralApprovedAmount,
+        stateApprovedAmount: gbForm.stateApprovedAmount,
         stateDecisions: stateDecisions.map((state) => ({
           stateCode: String(state.stateCode).padStart(2, "0"),
           isSelectedForStateApo: state.selected,
@@ -269,7 +277,7 @@ function EcGbDecisionPage({ schemeId }) {
 
   const resetDecisionForms = () => {
     setEcForm(initialMeetingForm);
-    setGbForm(initialMeetingForm);
+    setGbForm(initialGbMeetingForm);
     setStateDecisions((currentStates) =>
       currentStates.map((state) => ({ ...state, selected: false }))
     );
@@ -566,6 +574,24 @@ function EcGbDecisionPage({ schemeId }) {
                       minRows={2}
                       inputProps={{ maxLength: 500 }}
                       helperText={`${gbForm.remarks.length} / 500`}
+                      sx={fieldSx}
+                    />
+                    <TextField
+                      type="text"
+                      label="Approved Central Fund"
+                      value={gbForm.centralApprovedAmount}
+                      onChange={updateMeetingField(setGbForm, "centralApprovedAmount")}
+                      size="small"
+                      inputProps={{ inputMode: "decimal", pattern: "[0-9]+([.][0-9]*)?|[.][0-9]+" }}
+                      sx={fieldSx}
+                    />
+                    <TextField
+                      type="text"
+                      label="Approved States Fund"
+                      value={gbForm.stateApprovedAmount}
+                      onChange={updateMeetingField(setGbForm, "stateApprovedAmount")}
+                      size="small"
+                      inputProps={{ inputMode: "decimal", pattern: "[0-9]+([.][0-9]*)?|[.][0-9]+" }}
                       sx={fieldSx}
                     />
                     <Box>
