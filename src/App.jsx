@@ -283,6 +283,7 @@ function App() {
       <Route path="/user-manual" element={<UserManual />} />
       <Route path="/dashboard/:userType/inventory" element={<UserDashboard />} />
       <Route path="/dashboard/:userType/create" element={<UserDashboard />} />
+      <Route path="/dashboard/:userType/create-apo" element={<UserDashboard />} />
       <Route path="/dashboard/:userType/project/:projectId/details" element={<UserDashboard />} />
       <Route path="/dashboard/:userType/proposal/:projectId" element={<UserDashboard />} />
       <Route path="/dashboard/:userType/new-proposal" element={<UserDashboard />} />
