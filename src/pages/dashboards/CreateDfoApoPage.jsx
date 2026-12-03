@@ -198,6 +198,8 @@ function ActivityRows({
 function CreateDfoApoPage({
   years,
   components,
+  isLoadingApo,
+  loadError,
   isSubmitting,
   submitError,
   submitSuccess,
@@ -235,6 +237,8 @@ function CreateDfoApoPage({
       </Box>
 
       <Stack spacing={1.75}>
+        {isLoadingApo && <Alert severity="info">Loading annual plan operation...</Alert>}
+        {loadError && <Alert severity="error">{loadError}</Alert>}
         {components.map((component, componentIndex) => {
           const tableWidth = 1380 + Math.max(0, years.length - 5) * 128;
           return (
@@ -463,7 +467,7 @@ function CreateDfoApoPage({
         <Button
           type="button"
           onClick={handleSubmitApo}
-          disabled={isSubmitting}
+          disabled={isSubmitting || isLoadingApo}
           variant="contained"
           sx={{ bgcolor: green, textTransform: "none", fontSize: 12, fontWeight: 700, "&:hover": { bgcolor: "#073c2c" } }}
         >

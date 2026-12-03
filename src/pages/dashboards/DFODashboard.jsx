@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AppBar,
   Avatar,
@@ -105,6 +105,57 @@ function buildStateApoPayload(years, components) {
   };
 }
 
+function mapStateApoResponse(responseData) {
+  if (
+    !responseData ||
+    typeof responseData !== "object" ||
+    !Array.isArray(responseData.years) ||
+    !responseData.years.length ||
+    !Array.isArray(responseData.components)
+  ) {
+    throw new Error("The state APO API returned unexpected data.");
+  }
+
+  const years = responseData.years
+    .map((year) => Number(year?.yearNumber))
+    .sort((firstYear, secondYear) => firstYear - secondYear);
+
+  if (years.some((year) => !Number.isSafeInteger(year) || year <= 0) || new Set(years).size !== years.length) {
+    throw new Error("The state APO API returned invalid year data.");
+  }
+
+  const mapTargets = (targets) => {
+    const targetsByYear = new Map(
+      (Array.isArray(targets) ? targets : []).map((target) => [Number(target.yearNumber), target])
+    );
+    return years.map((yearNumber) => ({
+      physical: String(targetsByYear.get(yearNumber)?.physicalTarget ?? 0)
+    }));
+  };
+
+  return {
+    years,
+    components: responseData.components.map((component, componentIndex) => ({
+      id: `api-component-${component.id ?? componentIndex}`,
+      name: String(component.componentName ?? ""),
+      unit: String(component.unit ?? ""),
+      justification: String(component.justification ?? ""),
+      targets: mapTargets(component.targets),
+      activities: (Array.isArray(component.activities) ? component.activities : []).map((activity, activityIndex) => ({
+        id: `api-activity-${activity.id ?? `${componentIndex}-${activityIndex}`}`,
+        name: String(activity.activityName ?? ""),
+        subActivities: (Array.isArray(activity.subActivities) ? activity.subActivities : []).map((subActivity, subActivityIndex) => ({
+          id: `api-sub-activity-${subActivity.id ?? `${componentIndex}-${activityIndex}-${subActivityIndex}`}`,
+          name: String(subActivity.subActivityName ?? ""),
+          unit: String(subActivity.unit ?? ""),
+          justification: String(subActivity.justification ?? ""),
+          targets: mapTargets(subActivity.targets)
+        }))
+      }))
+    }))
+  };
+}
+
 async function getApiErrorMessage(response) {
   const responseText = await response.text();
   if (!responseText) {
@@ -133,6 +184,8 @@ function DFODashboard() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [years, setYears] = useState([1, 2, 3, 4, 5]);
   const [components, setComponents] = useState(createInitialComponents);
+  const [isLoadingApo, setIsLoadingApo] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [submitSuccess, setSubmitSuccess] = useState("");
@@ -149,6 +202,57 @@ function DFODashboard() {
   const createApoUrl = dashboardQuery
     ? `/dashboard/districtForestOfficer/create-apo?${dashboardQuery}`
     : "/dashboard/districtForestOfficer/create-apo";
+
+  useEffect(() => {
+    if (!isCreateApo) return undefined;
+
+    const controller = new AbortController();
+    const loadStateApo = async () => {
+      setLoadError("");
+      setIsLoadingApo(true);
+
+      const token = sessionStorage.getItem("campaJwt")?.trim();
+      if (!schemeId) {
+        setLoadError("A scheme ID is required to load annual plan operation details.");
+        setIsLoadingApo(false);
+        return;
+      }
+      if (!token || token.toLowerCase() === "authenticated") {
+        setLoadError("Your session has expired. Please sign in again.");
+        setIsLoadingApo(false);
+        return;
+      }
+
+      try {
+        const authorization = /^Bearer\s/i.test(token) ? token : `Bearer ${token}`;
+        const response = await fetch(apiUrls.fetchStateApo(schemeId), {
+          signal: controller.signal,
+          headers: { Authorization: authorization }
+        });
+
+        if (!response.ok) {
+          throw new Error(await getApiErrorMessage(response));
+        }
+
+        const responseData = await response.json();
+        const stateApo = mapStateApoResponse(responseData);
+        setYears(stateApo.years);
+        setComponents(stateApo.components);
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          console.error("Error loading annual plan operation:", error);
+          setLoadError(error instanceof Error ? error.message : "Failed to load annual plan operation.");
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoadingApo(false);
+        }
+      }
+    };
+
+    loadStateApo();
+    return () => controller.abort();
+  }, [isCreateApo, schemeId]);
 
   const updateComponent = (componentId, update) => {
     setComponents((currentComponents) => currentComponents.map((component) => (
@@ -427,6 +531,8 @@ function DFODashboard() {
             <CreateDfoApoPage
               years={years}
               components={components}
+              isLoadingApo={isLoadingApo}
+              loadError={loadError}
               isSubmitting={isSubmitting}
               submitError={submitError}
               submitSuccess={submitSuccess}

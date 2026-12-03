@@ -18,6 +18,7 @@ export const apiUrls = {
   misTechExit: (schemeId) => `${afterLoginBaseUrl}/${encodeURIComponent(schemeId)}/tech-exit`,
   misBankDetails: (schemeId) => `${afterLoginBaseUrl}/${encodeURIComponent(schemeId)}/bank-details`,
   stateApo: (stateId) => `${afterLoginBaseUrl}/state-apo/${encodeURIComponent(stateId)}`,
+  fetchStateApo: (schemeId) => `${afterLoginBaseUrl}/fetch-state-apo/${encodeURIComponent(schemeId)}`,
   misGeneratePdf: (schemeId) => `${afterLoginBaseUrl}/${encodeURIComponent(schemeId)}/generate-pdf`,
   misFinalDocuments: (schemeId) => `${afterLoginBaseUrl}/${encodeURIComponent(schemeId)}/final-documents`,
   misEcGbDecision: (schemeId) => `${afterLoginBaseUrl}/ec-gb-decision/${encodeURIComponent(schemeId)}`,
