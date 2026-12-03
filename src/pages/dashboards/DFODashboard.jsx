@@ -25,10 +25,11 @@ import MenuIcon from "@mui/icons-material/Menu";
 import { Link as RouterLink, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { apiUrls } from "../../api/urls";
 import { logoutAndNavigate } from "../../api/logout";
+import { SuccessModal } from "../../components/ui";
 import CreateDfoApoPage from "./CreateDfoApoPage";
+import DfoApoListingPage from "./DfoApoListingPage";
 
 const drawerWidth = 256;
-const green = "#0b503b";
 
 const createTarget = () => ({ physical: "0" });
 const createSubActivity = (id, yearCount = 5) => ({
@@ -536,7 +537,6 @@ function DFODashboard() {
               loadError={loadError}
               isSubmitting={isSubmitting}
               submitError={submitError}
-              submitSuccess={submitSuccess}
               addYear={addYear}
               removeYear={removeYear}
               updateComponentField={updateComponentField}
@@ -551,12 +551,22 @@ function DFODashboard() {
               handleSubmitApo={handleSubmitApo}
             />
           ) : (
-            <Typography component="h6" sx={{ color: green, fontSize: 22, fontWeight: 800, lineHeight: 1.25 }}>
-              {officeName ? `DFO Dashboard - ${officeName}` : "DFO Dashboard"}
-            </Typography>
+            <>
+              <Typography component="h6" sx={{ mb: 2, color: "#0b503b", fontSize: 22, fontWeight: 800, lineHeight: 1.25 }}>
+                {officeName ? `DFO Dashboard - ${officeName}` : "DFO Dashboard"}
+              </Typography>
+              <DfoApoListingPage schemeId={schemeId} />
+            </>
           )}
         </Container>
       </Box>
+      <SuccessModal
+        open={Boolean(submitSuccess)}
+        title="Submitted successfully"
+        message={submitSuccess}
+        onClose={() => setSubmitSuccess("")}
+        buttonText="OK"
+      />
     </Box>
   );
 }

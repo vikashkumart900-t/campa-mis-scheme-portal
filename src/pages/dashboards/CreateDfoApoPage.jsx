@@ -202,7 +202,6 @@ function CreateDfoApoPage({
   loadError,
   isSubmitting,
   submitError,
-  submitSuccess,
   addYear,
   removeYear,
   updateComponentField,
@@ -471,9 +470,8 @@ function CreateDfoApoPage({
       </Button>
 
       {submitError && <Alert severity="error" sx={{ mt: 1.5 }}>{submitError}</Alert>}
-      {submitSuccess && <Alert severity="success" sx={{ mt: 1.5 }}>{submitSuccess}</Alert>}
 
-      <Stack direction="row" justifyContent="flex-end" sx={{ mt: 2.25 }}>
+      <Stack direction="row" sx={{ mt: 2.25, width: "100%", justifyContent: "flex-end" }}>
         <Button
           type="button"
           onClick={handleSubmitApo}

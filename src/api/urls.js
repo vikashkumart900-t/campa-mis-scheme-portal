@@ -27,6 +27,7 @@ export const apiUrls = {
   nodalOfficer: `${afterLoginBaseUrl}/basic-info`,
   //get apis
   basicInfo: (schemeId) => `${afterLoginBaseUrl}/basic-info/${encodeURIComponent(schemeId)}`,
+  fetchStateApoSummary: (schemeId) => `${afterLoginBaseUrl}/fetch-state-apo-summary/${encodeURIComponent(schemeId)}`,
   objectives: (schemeId) => `${afterLoginBaseUrl}/objectives/${encodeURIComponent(schemeId)}`,
   deliverables: (schemeId) => `${afterLoginBaseUrl}/deliverables/${encodeURIComponent(schemeId)}`,
   evaluationResearch: (schemeId) => `${afterLoginBaseUrl}/evaluation-research/${encodeURIComponent(schemeId)}`,
