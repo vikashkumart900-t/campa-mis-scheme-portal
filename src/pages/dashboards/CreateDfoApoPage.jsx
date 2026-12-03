@@ -195,7 +195,7 @@ function ActivityRows({
   );
 }
 
-function CreateStateApoPage({
+function CreateDfoApoPage({
   years,
   components,
   isSubmitting,
@@ -474,4 +474,4 @@ function CreateStateApoPage({
   );
 }
 
-export default CreateStateApoPage;
+export default CreateDfoApoPage;

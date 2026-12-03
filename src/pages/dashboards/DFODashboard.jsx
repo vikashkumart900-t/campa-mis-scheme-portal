@@ -25,7 +25,7 @@ import MenuIcon from "@mui/icons-material/Menu";
 import { Link as RouterLink, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { apiUrls } from "../../api/urls";
 import { logoutAndNavigate } from "../../api/logout";
-import CreateStateApoPage from "./CreateStateApoPage";
+import CreateDfoApoPage from "./CreateDfoApoPage";
 
 const drawerWidth = 256;
 const green = "#0b503b";
@@ -424,7 +424,7 @@ function DFODashboard() {
 
         <Container maxWidth="xl" sx={{ py: { xs: 2, md: 3 }, px: { xs: 1.5, md: 3 } }}>
           {isCreateApo ? (
-            <CreateStateApoPage
+            <CreateDfoApoPage
               years={years}
               components={components}
               isSubmitting={isSubmitting}
