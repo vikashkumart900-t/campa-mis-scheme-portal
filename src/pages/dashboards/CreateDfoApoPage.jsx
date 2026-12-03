@@ -252,12 +252,16 @@ function CreateDfoApoPage({
               </Box>
 
               <Box sx={{ p: { xs: 1.25, md: 1.75 } }}>
-                <Stack
-                  direction={{ xs: "column", md: "row" }}
-                  alignItems={{ xs: "stretch", md: "center" }}
-                  justifyContent="space-between"
-                  spacing={1}
-                  sx={{ mb: 0.5 }}
+                <Box
+                  sx={{
+                    display: "grid",
+                    gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 1fr) auto" },
+                    alignItems: { xs: "stretch", md: "center" },
+                    columnGap: 1,
+                    rowGap: 1,
+                    mb: 0,
+                    width: "100%"
+                  }}
                 >
                   <Box>
                     <Typography sx={{ color: green, fontSize: 15, fontWeight: 800 }}>
@@ -267,7 +271,13 @@ function CreateDfoApoPage({
                       Enter year-wise targets for the component, then add its activities and sub activities with their targets. Year 1–5 are shown by default; add more years if required.
                     </Typography>
                   </Box>
-                  <Stack direction="row" alignItems="center" justifyContent="flex-end" spacing={1} sx={{ flexShrink: 0 }}>
+                  <Stack
+                    direction="row"
+                    alignItems="center"
+                    justifyContent="flex-end"
+                    spacing={1}
+                    sx={{ justifySelf: "end" }}
+                  >
                     <Typography sx={{ color: "#68766f", fontSize: 11 }}>Years: {years.length}</Typography>
                     <IconButton
                       type="button"
@@ -299,7 +309,7 @@ function CreateDfoApoPage({
                       Add Year
                     </Button>
                   </Stack>
-                </Stack>
+                </Box>
 
                 <TableContainer sx={{ width: "100%", maxWidth: "100%", minWidth: 0, borderRadius: 0.75, bgcolor: "#fff", overflowX: "auto" }}>
                   <Table

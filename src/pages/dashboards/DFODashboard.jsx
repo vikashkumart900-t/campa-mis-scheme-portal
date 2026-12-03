@@ -192,7 +192,8 @@ function DFODashboard() {
   const nextItemId = useRef(1);
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
-  const userEmail = sessionStorage.getItem("campaUserEmail");
+  const userName = sessionStorage.getItem("campaUserName");
+  const officeName = sessionStorage.getItem("campaOfficeName");
   const isCreateApo = location.pathname.endsWith("/create-apo");
   const schemeId = searchParams.get("schemeId");
   const dashboardQuery = searchParams.toString();
@@ -519,7 +520,7 @@ function DFODashboard() {
               </Avatar>
               {!isMobile && (
                 <Typography noWrap sx={{ maxWidth: 260, color: "#46564e", fontSize: 13 }}>
-                  {userEmail || "DFO account"}
+                  {userName || "DFO account"}
                 </Typography>
               )}
             </Stack>
@@ -550,8 +551,8 @@ function DFODashboard() {
               handleSubmitApo={handleSubmitApo}
             />
           ) : (
-            <Typography component="h2" sx={{ color: green, fontSize: 22, fontWeight: 800, lineHeight: 1.25 }}>
-              DFO Dashboard
+            <Typography component="h6" sx={{ color: green, fontSize: 22, fontWeight: 800, lineHeight: 1.25 }}>
+              {officeName ? `DFO Dashboard - ${officeName}` : "DFO Dashboard"}
             </Typography>
           )}
         </Container>

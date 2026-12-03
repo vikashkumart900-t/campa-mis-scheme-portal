@@ -533,6 +533,20 @@ function Login() {
       }
 
       sessionStorage.setItem("campaJwt", typeof jwt === "string" && jwt.trim() ? jwt : "authenticated");
+      const officeName = Array.isArray(result?.data?.roleNameAbbreviationDtos)
+        ? result.data.roleNameAbbreviationDtos.find(
+          (role) => typeof role?.officeName === "string" && role.officeName.trim()
+        )?.officeName.trim()
+        : "";
+      sessionStorage.removeItem("campaOfficeName");
+      if (officeName) {
+        sessionStorage.setItem("campaOfficeName", officeName);
+      }
+      const userName = typeof result?.data?.name === "string" ? result.data.name.trim() : "";
+      sessionStorage.removeItem("campaUserName");
+      if (userName) {
+        sessionStorage.setItem("campaUserName", userName);
+      }
       if (typeof result?.email === "string" && result.email.trim()) {
         sessionStorage.setItem("campaUserEmail", result.email.trim());
       }
