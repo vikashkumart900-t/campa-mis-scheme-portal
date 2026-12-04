@@ -12,7 +12,7 @@ import {
   TableRow,
   Typography
 } from "@mui/material";
-import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import { apiUrls } from "../../api/urls";
 
 const tableHeadCellSx = {
@@ -58,7 +58,7 @@ function mapStateApoSummary(responseData) {
     proposalId,
     schemeName,
     approvedStateOutlay: new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(stateFund),
-    apoStatus: responseData.status === "Success" ? "Submitted to CWLW" : "Pending",
+    apoStatus: responseData.status === "Success" ? "Forwarded to CWLW" : "Pending",
     lastUpdated: new Intl.DateTimeFormat("en-IN", {
       day: "2-digit",
       month: "short",
@@ -214,8 +214,8 @@ function DfoApoListingPage({ schemeId }) {
               </TableRow>
             ) : (
               schemes.map((scheme, index) => {
-                const isSubmitted = scheme.apoStatus === "Submitted to CWLW";
-                const statusColors = isSubmitted
+                const isForwarded = scheme.apoStatus === "Forwarded to CWLW";
+                const statusColors = isForwarded
                   ? { border: "#c5d8f3", background: "#e4efff", text: "#184a91" }
                   : { border: "#f1d99b", background: "#fff0c2", text: "#885600" };
 
@@ -270,23 +270,22 @@ function DfoApoListingPage({ schemeId }) {
                       <Button
                         onClick={() => openApoDetails(scheme.schemeId)}
                         variant="outlined"
-                        endIcon={<ArrowForwardIcon sx={{ fontSize: "15px !important" }} />}
+                        startIcon={<VisibilityOutlinedIcon sx={{ fontSize: 15 }} />}
                         sx={{
                           minWidth: 0,
-                          px: 1.25,
-                          py: 0.5,
+                          px: 1,
+                          py: 0.35,
                           borderRadius: 1,
                           borderColor: "#16813b",
                           color: "#08752c",
                           fontSize: 11,
-                          fontWeight: 600,
+                          fontWeight: 700,
                           textTransform: "none",
                           whiteSpace: "nowrap",
-                          "&:hover": { borderColor: "#0f6b30", bgcolor: "#f3fbf5" },
-                          "& .MuiButton-endIcon": { ml: 0.5 }
+                          "&:hover": { borderColor: "#0f6b30", bgcolor: "#f3fbf5" }
                         }}
                       >
-                        View Details
+                        Review
                       </Button>
                     </TableCell>
                   </TableRow>

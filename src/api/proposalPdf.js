@@ -1,6 +1,6 @@
 import { apiUrls } from "./urls";
 
-export async function fetchProposalPdf(schemeId) {
+async function fetchPdf(url, schemeId) {
   const selectedSchemeId = Number(schemeId);
   if (!Number.isSafeInteger(selectedSchemeId) || selectedSchemeId <= 0) {
     throw new Error("The selected scheme is missing a valid scheme ID.");
@@ -12,7 +12,7 @@ export async function fetchProposalPdf(schemeId) {
   }
 
   const authorization = /^Bearer\s/i.test(accessToken) ? accessToken : `Bearer ${accessToken}`;
-  const response = await fetch(apiUrls.misGeneratePdf(selectedSchemeId), {
+  const response = await fetch(url(selectedSchemeId), {
     headers: { Authorization: authorization }
   });
 
@@ -28,14 +28,22 @@ export async function fetchProposalPdf(schemeId) {
   return blob;
 }
 
-export async function openProposalPdfPreview(schemeId) {
+export async function fetchProposalPdf(schemeId) {
+  return fetchPdf(apiUrls.misGeneratePdf, schemeId);
+}
+
+export async function fetchApoPdf(schemeId) {
+  return fetchPdf(apiUrls.apoPdf, schemeId);
+}
+
+async function openPdfPreview(loadPdf) {
   const previewWindow = window.open("", "_blank");
   if (!previewWindow) {
     throw new Error("Your browser blocked the PDF preview window. Please allow pop-ups and try again.");
   }
 
   try {
-    const blob = await fetchProposalPdf(schemeId);
+    const blob = await loadPdf();
     const objectUrl = URL.createObjectURL(blob);
     previewWindow.location.href = objectUrl;
     window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
@@ -43,4 +51,12 @@ export async function openProposalPdfPreview(schemeId) {
     if (!previewWindow.closed) previewWindow.close();
     throw error;
   }
+}
+
+export async function openProposalPdfPreview(schemeId) {
+  return openPdfPreview(() => fetchProposalPdf(schemeId));
+}
+
+export async function openApoPdfPreview(schemeId) {
+  return openPdfPreview(() => fetchApoPdf(schemeId));
 }

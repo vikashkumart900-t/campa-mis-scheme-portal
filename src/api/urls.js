@@ -27,7 +27,7 @@ export const apiUrls = {
   nodalOfficer: `${afterLoginBaseUrl}/basic-info`,
   //get apis
   basicInfo: (schemeId) => `${afterLoginBaseUrl}/basic-info/${encodeURIComponent(schemeId)}`,
-  fetchStateApoSummary: (schemeId) => `${afterLoginBaseUrl}/fetch-state-apo-summary/${encodeURIComponent(schemeId)}`,
+  fetchStateApoSummary: (schemeId) => `${afterLoginBaseUrl}/fetch-dfo-apo-listing/${encodeURIComponent(schemeId)}`,
   objectives: (schemeId) => `${afterLoginBaseUrl}/objectives/${encodeURIComponent(schemeId)}`,
   deliverables: (schemeId) => `${afterLoginBaseUrl}/deliverables/${encodeURIComponent(schemeId)}`,
   evaluationResearch: (schemeId) => `${afterLoginBaseUrl}/evaluation-research/${encodeURIComponent(schemeId)}`,
@@ -37,6 +37,8 @@ export const apiUrls = {
   finalDocuments: (schemeId) => `${afterLoginBaseUrl}/final-documents/${encodeURIComponent(schemeId)}`,
   gbDecision: (schemeId) => `${afterLoginBaseUrl}/gb-decision/${encodeURIComponent(schemeId)}`,
   stateHodStatus: (schemeId) => `${afterLoginBaseUrl}/hod-status/${encodeURIComponent(schemeId)}`,
+  fetchCwlwDfoListing: (schemeId) => `${afterLoginBaseUrl}/fetch-cwlw-listing/${encodeURIComponent(schemeId)}`,///////
+  apoPdf: (schemeId) => `${afterLoginBaseUrl}/apo-pdf/${encodeURIComponent(schemeId)}`,
   getListingProposalById: (schemeId) => `${afterLoginBaseUrl}/getListingProposalById/${encodeURIComponent(schemeId)}`,
   schemeRoleStatusById: (schemeId) => `${afterLoginBaseUrl}/schemeRoleStatusByID/${encodeURIComponent(schemeId)}`,
   userAccounts: (roleCode) => `${afterLoginBaseUrl}/user-accounts?roleCodes=${encodeURIComponent(roleCode)}`, // patch api activate-deactivate user account on user management page
