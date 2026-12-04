@@ -22,7 +22,7 @@ export const apiUrls = {
   misGeneratePdf: (schemeId) => `${afterLoginBaseUrl}/${encodeURIComponent(schemeId)}/generate-pdf`,
   misFinalDocuments: (schemeId) => `${afterLoginBaseUrl}/${encodeURIComponent(schemeId)}/final-documents`,
   misEcGbDecision: (schemeId) => `${afterLoginBaseUrl}/ec-gb-decision/${encodeURIComponent(schemeId)}`,
-  registerStateHod: `${afterLoginBaseUrl}/register-stateHod`,
+  //registerStateHod: `${afterLoginBaseUrl}/register-stateHod`,
   updateRoleStatus: `${afterLoginBaseUrl}/updateRoleStatus`,
   nodalOfficer: `${afterLoginBaseUrl}/basic-info`,
   //get apis
@@ -36,7 +36,7 @@ export const apiUrls = {
   bankDetails: (schemeId) => `${afterLoginBaseUrl}/bank-details/${encodeURIComponent(schemeId)}`,
   finalDocuments: (schemeId) => `${afterLoginBaseUrl}/final-documents/${encodeURIComponent(schemeId)}`,
   gbDecision: (schemeId) => `${afterLoginBaseUrl}/gb-decision/${encodeURIComponent(schemeId)}`,
-  stateHodStatus: (schemeId) => `${afterLoginBaseUrl}/hod-status/${encodeURIComponent(schemeId)}`,
+  stateHodStatus: (schemeId) => `${afterLoginBaseUrl}/state/hod-status/${encodeURIComponent(schemeId)}`,
   fetchCwlwDfoListing: (schemeId) => `${afterLoginBaseUrl}/fetch-cwlw-listing/${encodeURIComponent(schemeId)}`,///////
   apoPdf: (schemeId) => `${afterLoginBaseUrl}/apo-pdf/${encodeURIComponent(schemeId)}`,
   getListingProposalById: (schemeId) => `${afterLoginBaseUrl}/getListingProposalById/${encodeURIComponent(schemeId)}`,
@@ -51,5 +51,5 @@ export const apiUrls = {
   misLogout: `${afterLoginBaseUrl}/logout`,
   misLogin: `${campaApiBaseUrl}/mis/login`,
   pariveshLogin: `${campaApiBaseUrl}/parivesh/login`,
-  stateHodLogin: `${campaApiBaseUrl}/login-stateHod`
+  //stateHodLogin: `${campaApiBaseUrl}/login-stateHod`
 };

@@ -7,7 +7,8 @@ const initialForm = {
   designation: "",
   email: "",
   mobile: "",
-  password: ""
+  password: "",
+  stateFund: ""
 };
 
 export default function CwlwUserRegistrationDialog({ open, onClose, onRegistered, schemeId, stateCode }) {
@@ -48,28 +49,36 @@ export default function CwlwUserRegistrationDialog({ open, onClose, onRegistered
 
     try {
       const numericSchemeId = Number(schemeId);
+      const numericStateFund = Number(form.stateFund);
       const accessToken = sessionStorage.getItem("campaJwt")?.trim();
       if (!Number.isSafeInteger(numericSchemeId) || numericSchemeId <= 0 || !stateCode) {
         throw new Error("A valid scheme ID and state code are required.");
+      }
+      if (!form.stateFund.trim() || !Number.isFinite(numericStateFund) || numericStateFund < 0) {
+        throw new Error("Enter a valid state fund amount.");
       }
       if (!accessToken) {
         throw new Error("Your session has expired. Please sign in again.");
       }
 
-      const response = await fetch(apiUrls.registerStateHod, {
+      const response = await fetch(apiUrls.register, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${accessToken}`,
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
+          roleCode: "STATE_HOD",
           schemeId: numericSchemeId,
-          stateCode: String(stateCode),
+          organizationId: null,
+          programDivisionId: null,
           fullName: form.name.trim(),
-          email: form.email.trim(),
           designation: form.designation.trim(),
+          email: form.email.trim(),
           mobile: form.mobile.trim(),
-          password: form.password
+          password: form.password,
+          stateCode: String(stateCode),
+          stateFund: numericStateFund
         })
       });
 
@@ -176,6 +185,19 @@ export default function CwlwUserRegistrationDialog({ open, onClose, onRegistered
               onChange={handleChange}
               placeholder="Mobile"
               autoComplete="tel"
+              required
+            />
+            <label className="visually-hidden" htmlFor="cwlw-registration-state-fund">State Fund</label>
+            <input
+              id="cwlw-registration-state-fund"
+              className="login-modal-input"
+              name="stateFund"
+              type="number"
+              value={form.stateFund}
+              onChange={handleChange}
+              placeholder="State Fund"
+              min="0"
+              step="any"
               required
             />
             <label className="visually-hidden" htmlFor="cwlw-registration-password">Password</label>

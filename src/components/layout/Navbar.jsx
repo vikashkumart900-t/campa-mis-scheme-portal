@@ -57,7 +57,7 @@ function Navbar() {
               <option value="">Select scheme</option>
               <option value="state">State</option>
               <option value="central">Central</option>
-              <option value="state-central">State-Central</option>
+              <option value="state-central">Central-State</option>
             </select>
           </label>
         </div>
