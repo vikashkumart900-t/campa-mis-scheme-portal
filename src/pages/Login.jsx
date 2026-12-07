@@ -32,7 +32,8 @@ const roleTileOrder = [
   "programDivision",
   "nationalCampa"
 ];
-const registerableUserTypes = ["implementingAgency", "hod", "programDivision"];
+const registerableUserTypes = ["implementingAgency", "hod", "state_hod", "programDivision"];
+const registrationOptionUserTypes = ["implementingAgency", "hod", "programDivision"];
 const organizationRegistrationUserTypes = ["implementingAgency", "hod"];
 const misLoginUserTypes = ["implementingAgency", "programDivision", "hod"];
 const captchaCharacters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -246,7 +247,7 @@ function Login() {
   }, [roleSelectionRequired]);
 
   useEffect(() => {
-    if (!registrationOpen || !registerableUserTypes.includes(userType)) {
+    if (!registrationOpen || !registrationOptionUserTypes.includes(userType)) {
       return undefined;
     }
 
@@ -282,7 +283,7 @@ function Login() {
   }, [registrationOpen, userType]);
 
   useEffect(() => {
-    if (!registrationOpen || !registerableUserTypes.includes(userType)) {
+    if (!registrationOpen || !registrationOptionUserTypes.includes(userType)) {
       return undefined;
     }
 
@@ -371,36 +372,53 @@ function Login() {
         throw new Error("Registration is not available for the selected role.");
       }
       const requiresOrganization = organizationRegistrationUserTypes.includes(userType);
-      const organizationId = Number(registrationForm.organizationId);
-      const programDivisionId = Number(registrationForm.programDivisionId);
+      let payload;
+      if (userType === "state_hod") {
+        const schemeId = Number(searchParams.get("schemeId"));
+        if (!Number.isSafeInteger(schemeId) || schemeId <= 0) {
+          throw new Error("A valid scheme ID is required for CWLW registration.");
+        }
+        payload = {
+          roleCode: roleCodes[userType],
+          schemeId,
+          email: registrationForm.email.trim(),
+          fullName: registrationForm.officerName.trim(),
+          designation: registrationForm.designation.trim(),
+          mobile: registrationForm.mobile.trim(),
+          password: registrationForm.password
+        };
+      } else {
+        const organizationId = Number(registrationForm.organizationId);
+        const programDivisionId = Number(registrationForm.programDivisionId);
 
-      if (requiresOrganization) {
-        if (!Number.isSafeInteger(organizationId) || organizationId <= 0) {
-          throw new Error("Select a valid organization.");
+        if (requiresOrganization) {
+          if (!Number.isSafeInteger(organizationId) || organizationId <= 0) {
+            throw new Error("Select a valid organization.");
+          }
+          if (!registrationOrganizationOptions.some(
+            (organization) => Number(organization.id) === organizationId
+          )) {
+            throw new Error("The selected organization is not available.");
+          }
         }
-        if (!registrationOrganizationOptions.some(
-          (organization) => Number(organization.id) === organizationId
-        )) {
-          throw new Error("The selected organization is not available.");
+        const availableDivisions = requiresOrganization
+          ? registrationProgramDivisionOptions
+          : allProgramDivisionOptions;
+        if (!availableDivisions.some((division) => division.programDivisionId === programDivisionId)) {
+          throw new Error("Select a programme division.");
         }
-      }
-      const availableDivisions = requiresOrganization
-        ? registrationProgramDivisionOptions
-        : allProgramDivisionOptions;
-      if (!availableDivisions.some((division) => division.programDivisionId === programDivisionId)) {
-        throw new Error("Select a programme division.");
-      }
-      const payload = {
-        roleCode: roleCodes[userType],
-        programDivisionId,
-        fullName: registrationForm.officerName,
-        designation: registrationForm.designation,
-        email: registrationForm.email,
-        mobile: registrationForm.mobile,
-        password: registrationForm.password
-      };
-      if (requiresOrganization) {
-        payload.organizationId = organizationId;
+        payload = {
+          roleCode: roleCodes[userType],
+          programDivisionId,
+          fullName: registrationForm.officerName,
+          designation: registrationForm.designation,
+          email: registrationForm.email,
+          mobile: registrationForm.mobile,
+          password: registrationForm.password
+        };
+        if (requiresOrganization) {
+          payload.organizationId = organizationId;
+        }
       }
       const response = await fetch(apiUrls.register, {
         method: "POST",
@@ -408,7 +426,11 @@ function Login() {
         body: JSON.stringify(payload)
       });
       await readApiResponse(response);
-      setRegistrationMessage("Nodal officer details saved successfully.");
+      setRegistrationMessage(
+        userType === "state_hod"
+          ? "CWLW user registered successfully."
+          : "Nodal officer details saved successfully."
+      );
       setRegistrationForm({
         organizationId: "",
         stateCode: "",
@@ -459,14 +481,8 @@ function Login() {
       if (usesStateHodLogin && (!Number.isSafeInteger(schemeId) || schemeId <= 0)) {
         throw new Error("A valid scheme ID is required for CWLW login.");
       }
-      const loginUrl = usesStateHodLogin
-        ? apiUrls.stateHodLogin
-        : usesPariveshLogin
-          ? apiUrls.pariveshLogin
-          : apiUrls.misLogin;
-      const loginPayload = usesStateHodLogin
-        ? { schemeId, email: username, password }
-        : { username, password };
+      const loginUrl = usesPariveshLogin ? apiUrls.pariveshLogin : apiUrls.misLogin;
+      const loginPayload = { username, password };
       const response = await fetch(loginUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -671,7 +687,7 @@ function Login() {
                     {districtError && <p className="captcha-error" role="alert">{districtError}</p>}
                     {registrationMappingsLoading && <p role="status">Loading organizations...</p>}
                     {registrationMappingsError && <p className="captcha-error" role="alert">{registrationMappingsError}</p>}
-                    {!registrationLoading && registrationMetadata && (
+                    {registrationOptionUserTypes.includes(userType) && !registrationLoading && registrationMetadata && (
                       <>
                         {!registrationMappingsLoading && !registrationMappingsError && (
                           <>
@@ -804,6 +820,10 @@ function Login() {
                         )}
                       </>
                     )}
+                    </>
+                    )}
+                    {(userType === "state_hod" || (!registrationLoading && registrationMetadata)) && (
+                      <>
                     {organizationRegistrationUserTypes.includes(userType) && registrationOrganizationOptions.length === 0 && !registrationMappingsLoading && !registrationMappingsError && (
                       <p className="captcha-error" role="alert">No organizations are available for this user type.</p>
                     )}
@@ -812,7 +832,7 @@ function Login() {
                       name="officerName"
                       value={registrationForm.officerName}
                       onChange={handleRegistrationFieldChange}
-                      placeholder="Nodal officer name"
+                      placeholder={userType === "state_hod" ? "Name" : "Nodal officer name"}
                       autoComplete="name"
                       required
                     />
@@ -862,16 +882,18 @@ function Login() {
                         registrationLoading ||
                         registrationMappingsLoading ||
                         Boolean(registrationMappingsError) ||
-                        (userType === "programDivision"
-                          ? allProgramDivisionOptions.length === 0
-                          : registrationOrganizationOptions.length === 0 || !registrationForm.organizationId) ||
-                        !registrationForm.programDivisionId
+                        (userType !== "state_hod" && (
+                          (userType === "programDivision"
+                            ? allProgramDivisionOptions.length === 0
+                            : registrationOrganizationOptions.length === 0 || !registrationForm.organizationId) ||
+                          !registrationForm.programDivisionId
+                        ))
                       }
                     >
                       {registrationSaving ? "Saving..." : "Register"}
                     </button>
                   </>
-                )}
+                    )}
                 <p className="login-register-prompt">
                   <button type="button" onClick={() => { setRegistrationOpen(false); setRegistrationError(""); setRegistrationMappingsError(""); setRegistrationMessage(""); }}>
                     Back to login
@@ -995,8 +1017,9 @@ function Login() {
                   <button
                     type="button"
                     onClick={() => {
-                      setRegistrationLoading(true);
-                      setRegistrationMappingsLoading(true);
+                      const needsOptions = registrationOptionUserTypes.includes(userType);
+                      setRegistrationLoading(needsOptions);
+                      setRegistrationMappingsLoading(needsOptions);
                       setRegistrationError("");
                       setRegistrationMappingsError("");
                       setRegistrationOpen(true);

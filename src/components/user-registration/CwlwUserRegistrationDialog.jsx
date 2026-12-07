@@ -3,11 +3,7 @@ import { apiUrls } from "../../api/urls";
 import buffaloImage from "../../assets/wild_bufaalo.jpg";
 
 const initialForm = {
-  name: "",
-  designation: "",
   email: "",
-  mobile: "",
-  password: "",
   stateFund: ""
 };
 
@@ -70,13 +66,7 @@ export default function CwlwUserRegistrationDialog({ open, onClose, onRegistered
         body: JSON.stringify({
           roleCode: "STATE_HOD",
           schemeId: numericSchemeId,
-          organizationId: null,
-          programDivisionId: null,
-          fullName: form.name.trim(),
-          designation: form.designation.trim(),
           email: form.email.trim(),
-          mobile: form.mobile.trim(),
-          password: form.password,
           stateCode: String(stateCode),
           stateFund: numericStateFund
         })
@@ -142,27 +132,6 @@ export default function CwlwUserRegistrationDialog({ open, onClose, onRegistered
           <form onSubmit={handleSubmit}>
             {error && <p className="captcha-error" role="alert">{error}</p>}
             {success && <p className="registration-success" role="status">{success}</p>}
-            <label className="visually-hidden" htmlFor="cwlw-registration-name">Name</label>
-            <input
-              id="cwlw-registration-name"
-              className="login-modal-input"
-              name="name"
-              value={form.name}
-              onChange={handleChange}
-              placeholder="Name"
-              autoComplete="name"
-              required
-            />
-            <label className="visually-hidden" htmlFor="cwlw-registration-designation">Designation</label>
-            <input
-              id="cwlw-registration-designation"
-              className="login-modal-input"
-              name="designation"
-              value={form.designation}
-              onChange={handleChange}
-              placeholder="Designation"
-              required
-            />
             <label className="visually-hidden" htmlFor="cwlw-registration-email">Email</label>
             <input
               id="cwlw-registration-email"
@@ -173,18 +142,6 @@ export default function CwlwUserRegistrationDialog({ open, onClose, onRegistered
               onChange={handleChange}
               placeholder="Email"
               autoComplete="email"
-              required
-            />
-            <label className="visually-hidden" htmlFor="cwlw-registration-mobile">Mobile</label>
-            <input
-              id="cwlw-registration-mobile"
-              className="login-modal-input"
-              name="mobile"
-              type="tel"
-              value={form.mobile}
-              onChange={handleChange}
-              placeholder="Mobile"
-              autoComplete="tel"
               required
             />
             <label className="visually-hidden" htmlFor="cwlw-registration-state-fund">State Fund</label>
@@ -198,18 +155,6 @@ export default function CwlwUserRegistrationDialog({ open, onClose, onRegistered
               placeholder="State Fund"
               min="0"
               step="any"
-              required
-            />
-            <label className="visually-hidden" htmlFor="cwlw-registration-password">Password</label>
-            <input
-              id="cwlw-registration-password"
-              className="login-modal-input"
-              name="password"
-              type="password"
-              value={form.password}
-              onChange={handleChange}
-              placeholder="Password"
-              autoComplete="new-password"
               required
             />
             <button className="login-submit" type="submit" disabled={saving}>
