@@ -510,7 +510,7 @@ function NationalCampaDashboard() {
         >
           <ListItemIcon sx={{ minWidth: 38, color: "inherit" }}><GavelOutlinedIcon fontSize="small" /></ListItemIcon>
           <ListItemText
-            primary="EC/GB Decision Entry"
+            primary="Nomination of Participating States"
             slotProps={{ primary: { sx: { fontSize: 13, fontWeight: 600 } } }}
           />
         </ListItemButton>
@@ -603,7 +603,7 @@ function NationalCampaDashboard() {
                 {activeSection === "dashboard"
                   ? "Dashboard"
                   : activeSection === "ecGbDecision"
-                    ? "EC/GB Decision Entry"
+                    ? "Nomination of Participating States"
                     : activeSection === "finalReview"
                       ? "Final Review and Approval"
                       : activeSection === "approvalLetter"

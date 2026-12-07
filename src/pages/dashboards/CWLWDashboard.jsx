@@ -6,6 +6,7 @@ import {
   Box,
   Button,
   Chip,
+  Checkbox,
   Container,
   Divider,
   Drawer,
@@ -47,35 +48,55 @@ import { openApoPdfPreview } from "../../api/proposalPdf";
 
 const drawerWidth = 256;
 
-function mapCwlwDfoListing(responseData) {
+function mapStateApoListing(responseData, index) {
   if (!responseData || typeof responseData !== "object" || Array.isArray(responseData)) {
-    throw new Error("The CWLW DFO listing API returned unexpected data.");
+    throw new Error("The State APO listing API returned unexpected data.");
   }
 
   const schemeId = String(responseData.schemeId ?? "").trim();
   const proposalId = String(responseData.proposalId ?? "").trim();
   const schemeName = String(responseData.schemeName ?? "").trim();
   const stateFund = Number(responseData.stateFund);
+  const dfoOfficeId = Number(responseData.dfoOfficeId);
+  const stateCode = responseData.stateCode;
+  const cwlwStatus = String(responseData.status ?? "").trim().toUpperCase();
   const lastUpdatedAt = new Date(responseData.lastUpdatedAt);
+  const numericSchemeId = Number(schemeId);
 
   if (
     !schemeId ||
+    !Number.isSafeInteger(numericSchemeId) ||
+    numericSchemeId <= 0 ||
     !proposalId ||
     !schemeName ||
     !Number.isFinite(stateFund) ||
+    !Number.isSafeInteger(dfoOfficeId) ||
+    dfoOfficeId <= 0 ||
+    !(
+      (typeof stateCode === "string" && stateCode.trim()) ||
+      (typeof stateCode === "number" && Number.isFinite(stateCode))
+    ) ||
     !responseData.lastUpdatedAt ||
     Number.isNaN(lastUpdatedAt.getTime())
   ) {
-    throw new Error("The CWLW DFO listing API returned incomplete scheme details.");
+    throw new Error("The State APO listing API returned incomplete scheme or DFO office details.");
   }
 
   return {
-    sno: 1,
+    sno: index + 1,
     schemeId,
     proposalId,
+    dfoOfficeId,
+    stateCode,
     schemeName,
     outlay: new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(stateFund),
-    apoStatus: "None",
+    apoStatus: cwlwStatus === "APPROVED" || cwlwStatus === "APPROVE_FORWARD_TO_PD"
+      ? "Forwarded to PD"
+      : cwlwStatus === "RETURNED" || cwlwStatus === "RETURN_TO_DFO"
+        ? "Returned to DFO"
+        : cwlwStatus === "PENDING"
+          ? "Pending"
+          : "None",
     lastUpdated: new Intl.DateTimeFormat("en-IN", {
       day: "2-digit",
       month: "short",
@@ -114,42 +135,131 @@ function CWLWDashboard() {
   const [rowsPerPage, setRowsPerPage] = useState(5);
   const [decision, setDecision] = useState("approve");
   const [remarks, setRemarks] = useState("");
-  const [proposals, setProposals] = useState([]);
+  const [stateApos, setStateApos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [pdfLoading, setPdfLoading] = useState(false);
   const [pdfError, setPdfError] = useState("");
+  const [selectedStateApoIds, setSelectedStateApoIds] = useState([]);
+  const [decisionSubmitting, setDecisionSubmitting] = useState(false);
+  const [decisionError, setDecisionError] = useState("");
+  const [decisionSuccess, setDecisionSuccess] = useState("");
+  const [listingRefreshKey, setListingRefreshKey] = useState(0);
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const userEmail = sessionStorage.getItem("campaUserEmail");
   const dashboardQuery = searchParams.toString();
   const schemeId = searchParams.get("schemeId");
   const dashboardUrl = dashboardQuery ? `/dashboard/state_hod?${dashboardQuery}` : "/dashboard/state_hod";
-  const filteredProposals = proposals.filter((proposal) =>
-    `${proposal.schemeName} ${proposal.proposalId}`.toLowerCase().includes(searchText.toLowerCase())
+  const filteredStateApos = stateApos.filter((stateApo) =>
+    `${stateApo.schemeName} ${stateApo.proposalId}`.toLowerCase().includes(searchText.toLowerCase())
+  );
+  const filteredStateApoIds = filteredStateApos.map((stateApo) => stateApo.proposalId);
+  const allFilteredStateAposSelected = filteredStateApoIds.length > 0
+    && filteredStateApoIds.every((stateApoId) => selectedStateApoIds.includes(stateApoId));
+  const someFilteredStateAposSelected = filteredStateApoIds.some(
+    (stateApoId) => selectedStateApoIds.includes(stateApoId)
+  );
+  const selectedStateApos = stateApos.filter((stateApo) =>
+    selectedStateApoIds.includes(stateApo.proposalId)
   );
 
-  const handleReview = async (proposal) => {
+  const toggleStateApoSelection = (stateApoId) => {
+    setSelectedStateApoIds((currentIds) =>
+      currentIds.includes(stateApoId)
+        ? currentIds.filter((currentId) => currentId !== stateApoId)
+        : [...currentIds, stateApoId]
+    );
+  };
+
+  const toggleAllFilteredStateApos = () => {
+    setSelectedStateApoIds((currentIds) => {
+      if (allFilteredStateAposSelected) {
+        return currentIds.filter((stateApoId) => !filteredStateApoIds.includes(stateApoId));
+      }
+      return [...new Set([...currentIds, ...filteredStateApoIds])];
+    });
+  };
+
+  const handleReview = async (stateApo) => {
     setPdfLoading(true);
     setPdfError("");
     try {
-      await openApoPdfPreview(proposal.schemeId);
+      await openApoPdfPreview(stateApo.schemeId);
     } catch (error) {
-      setPdfError(error instanceof Error ? error.message : "Unable to open the APO PDF.");
+      setPdfError(error instanceof Error ? error.message : "Unable to open the State APO PDF.");
     } finally {
       setPdfLoading(false);
     }
   };
 
+  const handleSubmitDecision = async (event) => {
+    event.preventDefault();
+    setDecisionError("");
+    setDecisionSuccess("");
+
+    if (selectedStateApos.length === 0) {
+      setDecisionError("Select at least one State APO before submitting.");
+      return;
+    }
+
+    const decisionRemarks = remarks.trim();
+    if (!decisionRemarks) {
+      setDecisionError("Enter remarks or recommendations before submitting.");
+      return;
+    }
+
+    const token = sessionStorage.getItem("campaJwt")?.trim();
+    if (!token || token.toLowerCase() === "authenticated") {
+      setDecisionError("Your session has expired. Please sign in again.");
+      return;
+    }
+
+    const requestBody = selectedStateApos.map((stateApo) => ({
+      schemeId: Number(stateApo.schemeId),
+      officeId: stateApo.dfoOfficeId,
+      stateCode: stateApo.stateCode,
+      decision: decision === "approve" ? "APPROVE_FORWARD_TO_PD" : "RETURN_TO_DFO",
+      remarks: decisionRemarks
+    }));
+
+    setDecisionSubmitting(true);
+    try {
+      const authorization = /^Bearer\s/i.test(token) ? token : `Bearer ${token}`;
+      const response = await fetch(apiUrls.cwlwDecision, {
+        method: "POST",
+        headers: {
+          Authorization: authorization,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(requestBody)
+      });
+
+      if (!response.ok) {
+        throw new Error(await getApiErrorMessage(response));
+      }
+
+      setDecisionSuccess(`Decision submitted for ${selectedStateApos.length} State APO(s).`);
+      setSelectedStateApoIds([]);
+      setRemarks("");
+      setListingRefreshKey((currentKey) => currentKey + 1);
+    } catch (error) {
+      console.error("Error submitting CWLW State APO decision:", error);
+      setDecisionError(error instanceof Error ? error.message : "Failed to submit State APO decision.");
+    } finally {
+      setDecisionSubmitting(false);
+    }
+  };
+
   useEffect(() => {
     const controller = new AbortController();
-    const loadCwlwDfoListing = async () => {
+    const loadStateApoListing = async () => {
       setLoading(true);
       setLoadError("");
-      setProposals([]);
+      setStateApos([]);
 
       if (!schemeId) {
-        setLoadError("A scheme ID is required to load proposals.");
+        setLoadError("A scheme ID is required to load State APOs.");
         setLoading(false);
         return;
       }
@@ -172,11 +282,14 @@ function CWLWDashboard() {
           throw new Error(await getApiErrorMessage(response));
         }
 
-        setProposals([mapCwlwDfoListing(await response.json())]);
+        const listingData = await response.json();
+        const listingRecords = Array.isArray(listingData) ? listingData : [listingData];
+        setStateApos(listingRecords.map(mapStateApoListing));
+        setSelectedStateApoIds([]);
       } catch (error) {
         if (error.name !== "AbortError") {
-          console.error("Error loading CWLW DFO listing:", error);
-          setLoadError(error instanceof Error ? error.message : "Failed to load proposals.");
+          console.error("Error loading State APO listing:", error);
+          setLoadError(error instanceof Error ? error.message : "Failed to load State APOs.");
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -185,9 +298,9 @@ function CWLWDashboard() {
       }
     };
 
-    loadCwlwDfoListing();
+    loadStateApoListing();
     return () => controller.abort();
-  }, [schemeId]);
+  }, [listingRefreshKey, schemeId]);
 
   const navigation = (
     <Box sx={{ display: "flex", height: "100%", flexDirection: "column", px: 2, py: 2.5 }}>
@@ -291,10 +404,10 @@ function CWLWDashboard() {
             >
               <Stack sx={{ p: { xs: 2, md: 3 } }} spacing={2}>
                 <Typography component="h2" sx={{ fontSize: 18, fontWeight: 700, color: "#23332d" }}>
-                  Proposals ({filteredProposals.length})
+                  State APOs ({filteredStateApos.length})
                 </Typography>
                 <TextField
-                  placeholder="Search by scheme name or proposal ID..."
+                  placeholder="Search State APOs by scheme name or proposal ID..."
                   size="small"
                   value={searchText}
                   onChange={(event) => {
@@ -316,8 +429,9 @@ function CWLWDashboard() {
               <TableContainer sx={{ flexGrow: 1, minWidth: 0 }}>
                 <Table sx={{ width: "100%", tableLayout: "fixed" }}>
                   <colgroup>
-                    <col style={{ width: "6%" }} />
-                    <col style={{ width: "31%" }} />
+                    <col style={{ width: "5%" }} />
+                    <col style={{ width: "5%" }} />
+                    <col style={{ width: "27%" }} />
                     <col style={{ width: "13%" }} />
                     <col style={{ width: "13%" }} />
                     <col style={{ width: "15%" }} />
@@ -326,6 +440,16 @@ function CWLWDashboard() {
                   </colgroup>
                   <TableHead>
                     <TableRow sx={{ bgcolor: "#174b35" }}>
+                      <TableCell padding="checkbox" align="center" sx={{ px: 0.5, borderBottom: "none" }}>
+                        <Checkbox
+                          checked={allFilteredStateAposSelected}
+                          indeterminate={someFilteredStateAposSelected && !allFilteredStateAposSelected}
+                          onChange={toggleAllFilteredStateApos}
+                          disabled={loading || filteredStateApoIds.length === 0}
+                          inputProps={{ "aria-label": "Select all filtered State APOs" }}
+                          sx={{ color: "#fff", "&.Mui-checked, &.MuiCheckbox-indeterminate": { color: "#fff" } }}
+                        />
+                      </TableCell>
                       {["S. No.", "Scheme", "Proposal ID", "Approved State Outlay (Rs)", "CWLW Status", "Last Updated", "Action"].map((heading) => (
                         <TableCell
                           key={heading}
@@ -340,37 +464,44 @@ function CWLWDashboard() {
                   <TableBody>
                     {loading ? (
                       <TableRow>
-                        <TableCell colSpan={7} align="center" sx={{ py: 4, color: "#6a8176" }}>Loading proposals...</TableCell>
+                        <TableCell colSpan={8} align="center" sx={{ py: 4, color: "#6a8176" }}>Loading State APOs...</TableCell>
                       </TableRow>
                     ) : loadError ? (
                       <TableRow>
-                        <TableCell colSpan={7} align="center" sx={{ py: 4, color: "#c62828" }}>Error loading proposals: {loadError}</TableCell>
+                        <TableCell colSpan={8} align="center" sx={{ py: 4, color: "#c62828" }}>Error loading State APOs: {loadError}</TableCell>
                       </TableRow>
-                    ) : filteredProposals.length === 0 ? (
+                    ) : filteredStateApos.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={7} align="center" sx={{ py: 4, color: "#6a8176" }}>No proposals found</TableCell>
+                        <TableCell colSpan={8} align="center" sx={{ py: 4, color: "#6a8176" }}>No State APOs found</TableCell>
                       </TableRow>
                     ) : (
-                      filteredProposals.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage).map((proposal) => (
-                        <TableRow key={proposal.schemeId} sx={{ borderBottom: "1px solid #e1e9e3" }}>
-                          <TableCell sx={{ py: 2, px: { xs: 0.5, sm: 1 }, fontSize: { xs: 10, sm: 12 }, overflowWrap: "anywhere" }}>{proposal.sno}</TableCell>
-                          <TableCell sx={{ py: 2, px: { xs: 0.5, sm: 1 }, fontSize: { xs: 10, sm: 12 }, fontWeight: 500, overflowWrap: "anywhere" }}>{proposal.schemeName}</TableCell>
-                          <TableCell sx={{ py: 2, px: { xs: 0.5, sm: 1 }, fontSize: { xs: 10, sm: 12 }, color: "#46564e", overflowWrap: "anywhere" }}>{proposal.proposalId}</TableCell>
-                          <TableCell align="center" sx={{ py: 2, px: { xs: 0.5, sm: 1 }, fontSize: { xs: 10, sm: 12 }, color: "#46564e", overflowWrap: "anywhere" }}>{proposal.outlay}</TableCell>
+                      filteredStateApos.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage).map((stateApo) => (
+                        <TableRow key={stateApo.proposalId} sx={{ borderBottom: "1px solid #e1e9e3" }}>
+                          <TableCell padding="checkbox" align="center" sx={{ px: 0.5 }}>
+                            <Checkbox
+                              checked={selectedStateApoIds.includes(stateApo.proposalId)}
+                              onChange={() => toggleStateApoSelection(stateApo.proposalId)}
+                              inputProps={{ "aria-label": `Select State APO ${stateApo.proposalId}` }}
+                            />
+                          </TableCell>
+                          <TableCell sx={{ py: 2, px: { xs: 0.5, sm: 1 }, fontSize: { xs: 10, sm: 12 }, overflowWrap: "anywhere" }}>{stateApo.sno}</TableCell>
+                          <TableCell sx={{ py: 2, px: { xs: 0.5, sm: 1 }, fontSize: { xs: 10, sm: 12 }, fontWeight: 500, overflowWrap: "anywhere" }}>{stateApo.schemeName}</TableCell>
+                          <TableCell sx={{ py: 2, px: { xs: 0.5, sm: 1 }, fontSize: { xs: 10, sm: 12 }, color: "#46564e", overflowWrap: "anywhere" }}>{stateApo.proposalId}</TableCell>
+                          <TableCell align="center" sx={{ py: 2, px: { xs: 0.5, sm: 1 }, fontSize: { xs: 10, sm: 12 }, color: "#46564e", overflowWrap: "anywhere" }}>{stateApo.outlay}</TableCell>
                           <TableCell sx={{ py: 2, px: { xs: 0.5, sm: 1 }, overflowWrap: "anywhere" }}>
                             <Chip
-                              label={proposal.apoStatus}
+                              label={stateApo.apoStatus}
                               size="small"
                               sx={{ maxWidth: "100%", height: "auto", border: "1px solid #c5d8f3", borderRadius: 1, bgcolor: "#e4efff", color: "#184a91", fontSize: { xs: 9, sm: 10 }, fontWeight: 600, "& .MuiChip-label": { display: "block", whiteSpace: "normal", px: 0.75, py: 0.5, textAlign: "center" } }}
                             />
                           </TableCell>
-                          <TableCell sx={{ py: 2, px: { xs: 0.5, sm: 1 }, fontSize: { xs: 9, sm: 11 }, color: "#46564e", overflowWrap: "anywhere" }}>{proposal.lastUpdated}</TableCell>
+                          <TableCell sx={{ py: 2, px: { xs: 0.5, sm: 1 }, fontSize: { xs: 9, sm: 11 }, color: "#46564e", overflowWrap: "anywhere" }}>{stateApo.lastUpdated}</TableCell>
                           <TableCell align="center" sx={{ py: 2, px: { xs: 0.25, sm: 0.75 } }}>
                             <Button
                               size="small"
                               variant="outlined"
                               disabled={pdfLoading}
-                              onClick={() => handleReview(proposal)}
+                              onClick={() => handleReview(stateApo)}
                               startIcon={<VisibilityOutlinedIcon sx={{ fontSize: 15 }} />}
                               sx={{ minWidth: 0, px: 1, py: 0.35, borderRadius: 1, borderColor: "#16813b", color: "#08752c", fontSize: 11, fontWeight: 700, textTransform: "none", "&:hover": { borderColor: "#0f6b30", bgcolor: "#f3fbf5" } }}
                             >
@@ -387,7 +518,7 @@ function CWLWDashboard() {
               <TablePagination
                 rowsPerPageOptions={[5, 10, 25]}
                 component="div"
-                count={filteredProposals.length}
+                count={filteredStateApos.length}
                 rowsPerPage={rowsPerPage}
                 page={page}
                 onPageChange={(event, newPage) => setPage(newPage)}
@@ -402,7 +533,7 @@ function CWLWDashboard() {
             <Paper
               component="form"
               elevation={0}
-              onSubmit={(event) => event.preventDefault()}
+              onSubmit={handleSubmitDecision}
               sx={{
                 p: 2.5,
                 minHeight: { lg: 500 },
@@ -418,7 +549,20 @@ function CWLWDashboard() {
                 <FormLabel sx={{ mb: 1.5, color: "#1d382b", fontSize: 14, fontWeight: 700 }}>
                   Review &amp; Decision by CWLW <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
                 </FormLabel>
-                <RadioGroup value={decision} onChange={(event) => setDecision(event.target.value)} sx={{ mb: 2 }}>
+                <Typography sx={{ mb: 1, color: "#687789", fontSize: 11 }}>
+                  {selectedStateApos.length} State APO(s) selected
+                </Typography>
+                {decisionError && <Alert severity="error" sx={{ mb: 2 }}>{decisionError}</Alert>}
+                {decisionSuccess && <Alert severity="success" sx={{ mb: 2 }}>{decisionSuccess}</Alert>}
+                <RadioGroup
+                  value={decision}
+                  onChange={(event) => {
+                    setDecision(event.target.value);
+                    setDecisionError("");
+                    setDecisionSuccess("");
+                  }}
+                  sx={{ mb: 2 }}
+                >
                   <FormControlLabel
                     value="approve"
                     control={<Radio size="small" sx={{ "&.Mui-checked": { color: "#16813b" } }} />}
@@ -440,11 +584,16 @@ function CWLWDashboard() {
               <TextField
                 id="cwlw-decision-remarks"
                 fullWidth
+                required
                 multiline
                 minRows={4}
                 spellCheck={false}
                 value={remarks}
-                onChange={(event) => setRemarks(event.target.value.slice(0, 500))}
+                onChange={(event) => {
+                  setRemarks(event.target.value.slice(0, 500));
+                  setDecisionError("");
+                  setDecisionSuccess("");
+                }}
                 placeholder="Enter remarks / recommendations (max 500 words)"
                 slotProps={{
                   htmlInput: {
@@ -465,10 +614,11 @@ function CWLWDashboard() {
                 <Button
                   type="submit"
                   variant="contained"
+                  disabled={decisionSubmitting || selectedStateApos.length === 0}
                   endIcon={<ArrowForwardIcon />}
                   sx={{ px: 2.5, bgcolor: "#064b2a", fontSize: 12, fontWeight: 700, textTransform: "none" }}
                 >
-                  Submit Decision
+                  {decisionSubmitting ? "Submitting..." : "Submit Decision"}
                 </Button>
               </Box>
             </Paper>

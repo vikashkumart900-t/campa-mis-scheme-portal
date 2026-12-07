@@ -172,10 +172,10 @@ function EcGbDecisionPage({ schemeId }) {
     setSubmitSuccess(false);
   };
 
-  const handleMinutesChange = (setForm) => (event) => {
+  const handleMinutesChange = (setForm, maxSizeMb = 10) => (event) => {
     const file = event.target.files?.[0] || null;
-    if (file && file.size > 10 * 1024 * 1024) {
-      setFormError("Meeting minutes must be 10 MB or smaller.");
+    if (file && file.size > maxSizeMb * 1024 * 1024) {
+      setFormError(`Meeting minutes must be ${maxSizeMb} MB or smaller.`);
       event.target.value = "";
       return;
     }
@@ -492,11 +492,11 @@ function EcGbDecisionPage({ schemeId }) {
                 />
                 <Box sx={{ gridColumn: { md: "1 / -1" } }}>
                   <Typography sx={{ mb: 0.75, fontSize: 12, fontWeight: 700, color: "#26352d" }}>
-                    Upload EC Meeting Minutes (PDF, max 10 MB) <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
+                    Upload EC Meeting Minutes (PDF, max 40 MB) <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
                   </Typography>
                   <Button component="label" variant="outlined" sx={{ textTransform: "none", borderStyle: "dashed", color: "#174b35", borderColor: "#9bac9f" }}>
                     {ecForm.minutes?.name || "Choose EC meeting minutes"}
-                    <input hidden type="file" accept="application/pdf,.pdf" onChange={handleMinutesChange(setEcForm)} />
+                    <input hidden type="file" accept="application/pdf,.pdf" onChange={handleMinutesChange(setEcForm, 40)} />
                   </Button>
                 </Box>
               </Box>
@@ -596,11 +596,11 @@ function EcGbDecisionPage({ schemeId }) {
                     />
                     <Box>
                       <Typography sx={{ mb: 0.75, fontSize: 12, fontWeight: 700, color: "#26352d" }}>
-                        Upload GB Meeting Minutes (PDF, max 10 MB) <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
+                        Upload GB Meeting Minutes (PDF, max 40 MB) <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
                       </Typography>
                       <Button component="label" variant="outlined" sx={{ textTransform: "none", borderStyle: "dashed", color: "#174b35", borderColor: "#9bac9f" }}>
                         {gbForm.minutes?.name || "Choose GB meeting minutes"}
-                        <input hidden type="file" accept="application/pdf,.pdf" onChange={handleMinutesChange(setGbForm)} />
+                        <input hidden type="file" accept="application/pdf,.pdf" onChange={handleMinutesChange(setGbForm, 40)} />
                       </Button>
                     </Box>
                   </Stack>

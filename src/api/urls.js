@@ -38,6 +38,7 @@ export const apiUrls = {
   gbDecision: (schemeId) => `${afterLoginBaseUrl}/gb-decision/${encodeURIComponent(schemeId)}`,
   stateHodStatus: (schemeId) => `${afterLoginBaseUrl}/state/hod-status/${encodeURIComponent(schemeId)}`,
   fetchCwlwDfoListing: (schemeId) => `${afterLoginBaseUrl}/fetch-cwlw-listing/${encodeURIComponent(schemeId)}`,///////
+  cwlwDecision: `${afterLoginBaseUrl}/cwlw-decision`,
   apoPdf: (schemeId) => `${afterLoginBaseUrl}/apo-pdf/${encodeURIComponent(schemeId)}`,
   getListingProposalById: (schemeId) => `${afterLoginBaseUrl}/getListingProposalById/${encodeURIComponent(schemeId)}`,
   schemeRoleStatusById: (schemeId) => `${afterLoginBaseUrl}/schemeRoleStatusByID/${encodeURIComponent(schemeId)}`,
