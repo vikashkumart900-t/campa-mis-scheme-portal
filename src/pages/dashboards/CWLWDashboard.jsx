@@ -105,6 +105,16 @@ function mapStateApoListing(responseData, index) {
   };
 }
 
+function getApoStatusColors(status) {
+  if (status === "Forwarded to PD") {
+    return { border: "#9fd4a8", background: "#d8f3dc", text: "#08752c" };
+  }
+  if (status === "Returned to DFO") {
+    return { border: "#efb0b0", background: "#ffe1e1", text: "#b71c1c" };
+  }
+  return { border: "#f1d99b", background: "#fff0c2", text: "#885600" };
+}
+
 async function getApiErrorMessage(response) {
   const responseText = await response.text();
   if (!responseText) {
@@ -475,8 +485,11 @@ function CWLWDashboard() {
                         <TableCell colSpan={8} align="center" sx={{ py: 4, color: "#6a8176" }}>No State APOs found</TableCell>
                       </TableRow>
                     ) : (
-                      filteredStateApos.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage).map((stateApo) => (
-                        <TableRow key={stateApo.proposalId} sx={{ borderBottom: "1px solid #e1e9e3" }}>
+                      filteredStateApos.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage).map((stateApo) => {
+                        const statusColors = getApoStatusColors(stateApo.apoStatus);
+
+                        return (
+                          <TableRow key={stateApo.proposalId} sx={{ borderBottom: "1px solid #e1e9e3" }}>
                           <TableCell padding="checkbox" align="center" sx={{ px: 0.5 }}>
                             <Checkbox
                               checked={selectedStateApoIds.includes(stateApo.proposalId)}
@@ -492,7 +505,7 @@ function CWLWDashboard() {
                             <Chip
                               label={stateApo.apoStatus}
                               size="small"
-                              sx={{ maxWidth: "100%", height: "auto", border: "1px solid #c5d8f3", borderRadius: 1, bgcolor: "#e4efff", color: "#184a91", fontSize: { xs: 9, sm: 10 }, fontWeight: 600, "& .MuiChip-label": { display: "block", whiteSpace: "normal", px: 0.75, py: 0.5, textAlign: "center" } }}
+                              sx={{ maxWidth: "100%", height: "auto", border: `1px solid ${statusColors.border}`, borderRadius: 1, bgcolor: statusColors.background, color: statusColors.text, fontSize: { xs: 9, sm: 10 }, fontWeight: 600, "& .MuiChip-label": { display: "block", whiteSpace: "normal", px: 0.75, py: 0.5, textAlign: "center" } }}
                             />
                           </TableCell>
                           <TableCell sx={{ py: 2, px: { xs: 0.5, sm: 1 }, fontSize: { xs: 9, sm: 11 }, color: "#46564e", overflowWrap: "anywhere" }}>{stateApo.lastUpdated}</TableCell>
@@ -509,7 +522,8 @@ function CWLWDashboard() {
                             </Button>
                           </TableCell>
                         </TableRow>
-                      ))
+                        );
+                      })
                     )}
                   </TableBody>
                 </Table>
