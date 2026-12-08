@@ -60,6 +60,11 @@ function mapStateApoListing(responseData, index) {
   const schemeName = String(responseData.schemeName ?? "").trim();
   const stateFund = Number(responseData.stateFund);
   const status = String(responseData.pdStatus ?? responseData.cwlwStatus ?? "").trim();
+  const displayStatus = status === "APPROVE_FORWARD_TO_CAMPA"
+    ? "Forwarded to CAMPA"
+    : status === "RETURN_TO_CWLW"
+      ? "Returned to CWLW"
+      : "Pending";
   const stateCode = responseData.stateCode ?? responseData.state_code ?? responseData.statecode;
   const lastUpdatedAt = new Date(responseData.lastUpdatedAt);
 
@@ -83,7 +88,7 @@ function mapStateApoListing(responseData, index) {
     stateCode,
     schemeName,
     outlay: new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(stateFund),
-    status: status || "—",
+    status: displayStatus,
     lastUpdated: responseData.lastUpdatedAt && !Number.isNaN(lastUpdatedAt.getTime())
       ? new Intl.DateTimeFormat("en-IN", {
         day: "2-digit",
@@ -240,7 +245,7 @@ function PdStateApo() {
     const requestBody = selectedStateApos.map((stateApo) => ({
       schemeId: Number(stateApo.schemeId),
       stateCode: stateApo.stateCode,
-      pdDecision: decision === "approve" ? "APPROVE_FORWARD_TO_PD" : "RETURN_TO_DFO",
+      pdDecision: decision === "approve" ? "APPROVE_FORWARD_TO_CAMPA" : "RETURN_TO_CWLW",
       pdRemarks: decisionRemarks,
       role
     }));
@@ -708,7 +713,14 @@ function PdStateApo() {
                   setDecisionSuccess("");
                 }}
                 placeholder="Enter remarks / recommendations (max 500 words)"
-                slotProps={{ htmlInput: { maxLength: 500, "aria-label": "Remarks or recommendations" } }}
+                slotProps={{
+                  htmlInput: {
+                    maxLength: 500,
+                    "aria-label": "Remarks or recommendations",
+                    "data-gramm": "false",
+                    "data-gramm_editor": "false"
+                  }
+                }}
                 sx={{ "& .MuiOutlinedInput-root": { borderRadius: 1, fontSize: 12 } }}
               />
               <Typography sx={{ mt: 0.5, mb: 2, color: "#687789", fontSize: 11, textAlign: "right" }}>
