@@ -1,5 +1,5 @@
 import { lazy, Suspense, useMemo, useState } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useParams } from "react-router-dom";
 import "./App.css";
 import Carousel from "./components/ui/Carousel";
 import DocumentUpload from "./components/ui/DocumentUpload";
@@ -23,6 +23,7 @@ import ForgotPassword from "./pages/ForgotPassword";
 import UserDashboard from "./pages/UserDashboard";
 import PdProposalListingPage from "./pages/dashboards/PdProposalListingPage";
 import PdStateApoPage from "./pages/dashboards/PdStateApoPage";
+import CampaStateApoPage from "./pages/dashboards/CampaStateApoPage";
 
 const ChartPanel = lazy(() => import("./components/ui/ChartPanel"));
 
@@ -271,6 +272,11 @@ function CommonDemo() {
   );
 }
 
+function StateApoRoute() {
+  const { userType } = useParams();
+  return userType === "nationalCampa" ? <UserDashboard /> : <PdStateApoPage />;
+}
+
 function App() {
   return (
     <Routes>
@@ -285,7 +291,8 @@ function App() {
       <Route path="/user-manual" element={<UserManual />} />
       <Route path="/dashboard/:userType/inventory" element={<UserDashboard />} />
       <Route path="/dashboard/:userType/proposals" element={<PdProposalListingPage />} />
-      <Route path="/dashboard/:userType/state-apo" element={<PdStateApoPage />} />
+      <Route path="/dashboard/:userType/state-apo" element={<StateApoRoute />} />
+      <Route path="/dashboard/:userType/campa-state-apo" element={<CampaStateApoPage />} />
       <Route path="/dashboard/:userType/create" element={<UserDashboard />} />
       <Route path="/dashboard/:userType/create-apo" element={<UserDashboard />} />
       <Route path="/dashboard/:userType/project/:projectId/details" element={<UserDashboard />} />

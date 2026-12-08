@@ -549,7 +549,8 @@ function Login() {
       }
 
       sessionStorage.setItem("campaJwt", typeof jwt === "string" && jwt.trim() ? jwt : "authenticated");
-      const userRole = result?.role ?? result?.data?.role;
+      const userRole = [result?.role, result?.data?.role]
+        .find((role) => typeof role === "string" && role.trim()) || roleCodes[userType];
       sessionStorage.removeItem("campaUserRole");
       if (typeof userRole === "string" && userRole.trim()) {
         sessionStorage.setItem("campaUserRole", userRole.trim());
