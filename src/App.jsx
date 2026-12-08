@@ -22,7 +22,7 @@ import Login from "./pages/Login";
 import ForgotPassword from "./pages/ForgotPassword";
 import UserDashboard from "./pages/UserDashboard";
 import PdProposalListingPage from "./pages/dashboards/PdProposalListingPage";
-import PdStateApo from "./pages/dashboards/PdStateApo";
+import PdStateApoPage from "./pages/dashboards/PdStateApoPage";
 
 const ChartPanel = lazy(() => import("./components/ui/ChartPanel"));
 
@@ -285,7 +285,7 @@ function App() {
       <Route path="/user-manual" element={<UserManual />} />
       <Route path="/dashboard/:userType/inventory" element={<UserDashboard />} />
       <Route path="/dashboard/:userType/proposals" element={<PdProposalListingPage />} />
-      <Route path="/dashboard/:userType/state-apo" element={<PdStateApo />} />
+      <Route path="/dashboard/:userType/state-apo" element={<PdStateApoPage />} />
       <Route path="/dashboard/:userType/create" element={<UserDashboard />} />
       <Route path="/dashboard/:userType/create-apo" element={<UserDashboard />} />
       <Route path="/dashboard/:userType/project/:projectId/details" element={<UserDashboard />} />

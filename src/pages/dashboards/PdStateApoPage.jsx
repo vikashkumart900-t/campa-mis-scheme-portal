@@ -131,7 +131,7 @@ function getStatusColors(status) {
   return { border: "#9fd4a8", background: "#d8f3dc", text: "#08752c" };
 }
 
-function PdStateApo() {
+function PdStateApoPage() {
   const { userType } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -746,4 +746,4 @@ function PdStateApo() {
   );
 }
 
-export default PdStateApo;
+export default PdStateApoPage;
