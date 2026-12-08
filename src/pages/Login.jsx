@@ -549,6 +549,11 @@ function Login() {
       }
 
       sessionStorage.setItem("campaJwt", typeof jwt === "string" && jwt.trim() ? jwt : "authenticated");
+      const userRole = result?.role ?? result?.data?.role;
+      sessionStorage.removeItem("campaUserRole");
+      if (typeof userRole === "string" && userRole.trim()) {
+        sessionStorage.setItem("campaUserRole", userRole.trim());
+      }
       const officeName = Array.isArray(result?.data?.roleNameAbbreviationDtos)
         ? result.data.roleNameAbbreviationDtos.find(
           (role) => typeof role?.officeName === "string" && role.officeName.trim()

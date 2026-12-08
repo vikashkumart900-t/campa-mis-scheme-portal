@@ -23,6 +23,7 @@ export async function logoutAndNavigate(navigate) {
   } finally {
     sessionStorage.removeItem("campaJwt");
     sessionStorage.removeItem("campaUserEmail");
+    sessionStorage.removeItem("campaUserRole");
     sessionStorage.removeItem("campaOfficeName");
     sessionStorage.removeItem("campaUserName");
     navigate("/login");

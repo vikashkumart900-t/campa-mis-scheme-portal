@@ -57,9 +57,9 @@ function mapStateApoListing(responseData, index) {
   const proposalId = String(responseData.proposalId ?? "").trim();
   const schemeName = String(responseData.schemeName ?? "").trim();
   const stateFund = Number(responseData.stateFund);
-  const dfoOfficeId = Number(responseData.dfoOfficeId);
+  const dfoOfficeId = Number(responseData.officeId ?? responseData.dfoOfficeId);
   const stateCode = responseData.stateCode;
-  const cwlwStatus = String(responseData.status ?? "").trim().toUpperCase();
+  const cwlwStatus = String(responseData.cwlwStatus ?? responseData.status ?? "").trim().toUpperCase();
   const lastUpdatedAt = new Date(responseData.lastUpdatedAt);
   const numericSchemeId = Number(schemeId);
 
@@ -225,12 +225,19 @@ function CWLWDashboard() {
       return;
     }
 
+    const role = sessionStorage.getItem("campaUserRole")?.trim();
+    if (!role) {
+      setDecisionError("Your user role is unavailable. Please sign in again.");
+      return;
+    }
+
     const requestBody = selectedStateApos.map((stateApo) => ({
       schemeId: Number(stateApo.schemeId),
       officeId: stateApo.dfoOfficeId,
       stateCode: stateApo.stateCode,
-      decision: decision === "approve" ? "APPROVE_FORWARD_TO_PD" : "RETURN_TO_DFO",
-      remarks: decisionRemarks
+      cwlwDecision: decision === "approve" ? "APPROVE_FORWARD_TO_PD" : "RETURN_TO_DFO",
+      cwlwRemarks: decisionRemarks,
+      role
     }));
 
     setDecisionSubmitting(true);
