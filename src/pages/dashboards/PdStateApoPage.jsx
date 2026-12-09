@@ -316,7 +316,7 @@ function PdStateApoPage() {
 
       try {
         const authorization = /^Bearer\s/i.test(token) ? token : `Bearer ${token}`;
-        const response = await fetch(apiUrls.fetchCwlwDfoListing(schemeId), {
+        const response = await fetch(apiUrls.fetchPdCampaDfoListing(schemeId), {
           signal: controller.signal,
           headers: { Authorization: authorization }
         });

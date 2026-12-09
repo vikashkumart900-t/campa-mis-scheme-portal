@@ -147,7 +147,7 @@ function PDDashboard() {
             }}
           >
             <Typography component="h2" sx={{ color: "#174b35", fontSize: 18, fontWeight: 700 }}>
-              It is PD dashboard
+              PD dashboard
             </Typography>
           </Paper>
         </Container>

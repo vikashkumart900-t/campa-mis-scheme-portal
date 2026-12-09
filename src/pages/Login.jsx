@@ -560,9 +560,20 @@ function Login() {
           (role) => typeof role?.officeName === "string" && role.officeName.trim()
         )?.officeName.trim()
         : "";
+      const roleOfficeId = Array.isArray(result?.data?.roleNameAbbreviationDtos)
+        ? result.data.roleNameAbbreviationDtos.find((role) => {
+          const officeId = Number(role?.officeId);
+          return Number.isSafeInteger(officeId) && officeId > 0;
+        })?.officeId
+        : null;
+      const officeId = Number(roleOfficeId ?? result?.data?.officeId);
       sessionStorage.removeItem("campaOfficeName");
       if (officeName) {
         sessionStorage.setItem("campaOfficeName", officeName);
+      }
+      sessionStorage.removeItem("campaOfficeId");
+      if (Number.isSafeInteger(officeId) && officeId > 0) {
+        sessionStorage.setItem("campaOfficeId", String(officeId));
       }
       const userName = typeof result?.data?.name === "string" ? result.data.name.trim() : "";
       sessionStorage.removeItem("campaUserName");

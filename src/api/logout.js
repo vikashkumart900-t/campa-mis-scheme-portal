@@ -25,6 +25,7 @@ export async function logoutAndNavigate(navigate) {
     sessionStorage.removeItem("campaUserEmail");
     sessionStorage.removeItem("campaUserRole");
     sessionStorage.removeItem("campaOfficeName");
+    sessionStorage.removeItem("campaOfficeId");
     sessionStorage.removeItem("campaUserName");
     navigate("/login");
   }

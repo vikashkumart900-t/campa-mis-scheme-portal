@@ -394,6 +394,12 @@ function DFODashboard() {
       return;
     }
 
+    const officeId = Number(sessionStorage.getItem("campaOfficeId"));
+    if (!Number.isSafeInteger(officeId) || officeId <= 0) {
+      setSubmitError("Your account is missing a valid office ID. Please sign in again.");
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const response = await fetch(apiUrls.stateApo(schemeId), {
@@ -402,7 +408,7 @@ function DFODashboard() {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json"
         },
-        body: JSON.stringify(buildStateApoPayload(years, components))
+        body: JSON.stringify({ officeId, ...buildStateApoPayload(years, components) })
       });
 
       if (!response.ok) {
