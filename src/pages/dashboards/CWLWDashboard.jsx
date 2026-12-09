@@ -87,6 +87,7 @@ function mapStateApoListing(responseData, index) {
     schemeId,
     proposalId,
     dfoOfficeId,
+    selectionId: `${schemeId}:${dfoOfficeId}`,
     stateCode,
     schemeName,
     outlay: new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(stateFund),
@@ -164,14 +165,14 @@ function CWLWDashboard() {
   const filteredStateApos = stateApos.filter((stateApo) =>
     `${stateApo.schemeName} ${stateApo.proposalId}`.toLowerCase().includes(searchText.toLowerCase())
   );
-  const filteredStateApoIds = filteredStateApos.map((stateApo) => stateApo.proposalId);
+  const filteredStateApoIds = filteredStateApos.map((stateApo) => stateApo.selectionId);
   const allFilteredStateAposSelected = filteredStateApoIds.length > 0
     && filteredStateApoIds.every((stateApoId) => selectedStateApoIds.includes(stateApoId));
   const someFilteredStateAposSelected = filteredStateApoIds.some(
     (stateApoId) => selectedStateApoIds.includes(stateApoId)
   );
   const selectedStateApos = stateApos.filter((stateApo) =>
-    selectedStateApoIds.includes(stateApo.proposalId)
+    selectedStateApoIds.includes(stateApo.selectionId)
   );
 
   const toggleStateApoSelection = (stateApoId) => {
@@ -496,11 +497,11 @@ function CWLWDashboard() {
                         const statusColors = getApoStatusColors(stateApo.apoStatus);
 
                         return (
-                          <TableRow key={stateApo.proposalId} sx={{ borderBottom: "1px solid #e1e9e3" }}>
+                          <TableRow key={stateApo.selectionId} sx={{ borderBottom: "1px solid #e1e9e3" }}>
                           <TableCell padding="checkbox" align="center" sx={{ px: 0.5 }}>
                             <Checkbox
-                              checked={selectedStateApoIds.includes(stateApo.proposalId)}
-                              onChange={() => toggleStateApoSelection(stateApo.proposalId)}
+                              checked={selectedStateApoIds.includes(stateApo.selectionId)}
+                              onChange={() => toggleStateApoSelection(stateApo.selectionId)}
                               inputProps={{ "aria-label": `Select State APO ${stateApo.proposalId}` }}
                             />
                           </TableCell>

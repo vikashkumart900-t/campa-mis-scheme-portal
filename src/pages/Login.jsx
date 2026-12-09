@@ -575,6 +575,11 @@ function Login() {
       if (Number.isSafeInteger(officeId) && officeId > 0) {
         sessionStorage.setItem("campaOfficeId", String(officeId));
       }
+      const stateName = typeof result?.data?.stateName === "string" ? result.data.stateName.trim() : "";
+      sessionStorage.removeItem("campaStateName");
+      if (stateName) {
+        sessionStorage.setItem("campaStateName", stateName);
+      }
       const userName = typeof result?.data?.name === "string" ? result.data.name.trim() : "";
       sessionStorage.removeItem("campaUserName");
       if (userName) {

@@ -400,6 +400,12 @@ function DFODashboard() {
       return;
     }
 
+    const stateName = sessionStorage.getItem("campaStateName")?.trim();
+    if (!stateName) {
+      setSubmitError("Your account is missing a state name. Please sign in again.");
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const response = await fetch(apiUrls.stateApo(schemeId), {
@@ -408,7 +414,7 @@ function DFODashboard() {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({ officeId, ...buildStateApoPayload(years, components) })
+        body: JSON.stringify({ officeId, stateName, ...buildStateApoPayload(years, components) })
       });
 
       if (!response.ok) {
