@@ -28,6 +28,7 @@ import SearchIcon from "@mui/icons-material/Search";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import { useSearchParams } from "react-router-dom";
 import { apiUrls } from "../../api/urls";
+import { openApoPdfPreview } from "../../api/proposalPdf";
 
 function mapStateApoListing(responseData, index) {
   if (!responseData || typeof responseData !== "object" || Array.isArray(responseData)) {
@@ -126,6 +127,8 @@ function CampaStateApoPage() {
   const [stateApos, setStateApos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [pdfLoading, setPdfLoading] = useState(false);
+  const [pdfError, setPdfError] = useState("");
   const [decisionError, setDecisionError] = useState("");
   const [decisionSuccess, setDecisionSuccess] = useState("");
   const [decisionSubmitting, setDecisionSubmitting] = useState(false);
@@ -136,6 +139,18 @@ function CampaStateApoPage() {
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(5);
   const [listingRefreshKey, setListingRefreshKey] = useState(0);
+
+  const handleReview = async (stateApo) => {
+    setPdfLoading(true);
+    setPdfError("");
+    try {
+      await openApoPdfPreview(stateApo.schemeId);
+    } catch (error) {
+      setPdfError(error instanceof Error ? error.message : "Unable to open the State APO PDF.");
+    } finally {
+      setPdfLoading(false);
+    }
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -342,6 +357,11 @@ function CampaStateApoPage() {
               sx={{ "& .MuiOutlinedInput-root": { bgcolor: "#f9faf9", borderRadius: 0.75, fontSize: 13 } }}
             />
           </Stack>
+          {pdfError && (
+            <Alert severity="error" onClose={() => setPdfError("")} sx={{ mx: 2, mb: 2 }}>
+              {pdfError}
+            </Alert>
+          )}
 
           <TableContainer sx={{ flexGrow: 1, minWidth: 0 }}>
             <Table sx={{ minWidth: 900, tableLayout: "fixed" }} aria-label="State APOs">
@@ -454,9 +474,10 @@ function CampaStateApoPage() {
                         <Button
                           size="small"
                           variant="outlined"
+                          disabled={pdfLoading}
                           aria-label={`Review ${stateApo.proposalId}`}
                           startIcon={<VisibilityOutlinedIcon sx={{ fontSize: 15 }} />}
-                          onClick={() => toggleStateApo(stateApo.proposalId)}
+                          onClick={() => handleReview(stateApo)}
                           sx={{
                             px: 1,
                             py: 0.35,
@@ -470,7 +491,7 @@ function CampaStateApoPage() {
                             "&:hover": { borderColor: "#0f6b30", bgcolor: "#f3fbf5" }
                           }}
                         >
-                          Review
+                          {pdfLoading ? "Opening..." : "Review"}
                         </Button>
                       </TableCell>
                     </TableRow>

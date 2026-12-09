@@ -46,6 +46,7 @@ import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import { Link as RouterLink, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { apiUrls } from "../../api/urls";
 import { logoutAndNavigate } from "../../api/logout";
+import { openApoPdfPreview } from "../../api/proposalPdf";
 
 const drawerWidth = 256;
 const sessionTimeoutSeconds = 60 * 60;
@@ -147,6 +148,8 @@ function PdStateApoPage() {
   const [stateApos, setStateApos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [pdfLoading, setPdfLoading] = useState(false);
+  const [pdfError, setPdfError] = useState("");
   const [selectedProposalIds, setSelectedProposalIds] = useState([]);
   const [decisionSubmitting, setDecisionSubmitting] = useState(false);
   const [decisionError, setDecisionError] = useState("");
@@ -170,6 +173,18 @@ function PdStateApoPage() {
   const selectedStateApos = stateApos.filter((stateApo) =>
     selectedProposalIds.includes(stateApo.proposalId)
   );
+
+  const handleReview = async (stateApo) => {
+    setPdfLoading(true);
+    setPdfError("");
+    try {
+      await openApoPdfPreview(stateApo.schemeId);
+    } catch (error) {
+      setPdfError(error instanceof Error ? error.message : "Unable to open the State APO PDF.");
+    } finally {
+      setPdfLoading(false);
+    }
+  };
 
   const toggleProposalSelection = (proposalId) => {
     setDecisionError("");
@@ -497,6 +512,11 @@ function PdStateApoPage() {
                   }}
                   sx={{ "& .MuiOutlinedInput-root": { bgcolor: "#f9faf9", borderRadius: 0.75, fontSize: 13 } }}
                 />
+                {pdfError && (
+                  <Alert severity="error" onClose={() => setPdfError("")}>
+                    {pdfError}
+                  </Alert>
+                )}
               </Stack>
 
               <TableContainer sx={{ flexGrow: 1, minWidth: 0 }}>
@@ -604,8 +624,10 @@ function PdStateApoPage() {
                             <Button
                               size="small"
                               variant="outlined"
+                              disabled={pdfLoading}
                               aria-label={`Review ${stateApo.proposalId}`}
                               startIcon={<VisibilityOutlinedIcon sx={{ fontSize: 15 }} />}
+                              onClick={() => handleReview(stateApo)}
                               sx={{
                                 minWidth: { xs: 30, sm: 0 },
                                 px: { xs: 0.5, sm: 1 },
@@ -622,7 +644,7 @@ function PdStateApoPage() {
                               }}
                             >
                               <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
-                                Review
+                                {pdfLoading ? "Opening..." : "Review"}
                               </Box>
                             </Button>
                           </TableCell>

@@ -247,7 +247,10 @@ function CreateDfoApoPage({
               sx={{ overflow: "hidden", borderColor: "#1a6048", borderRadius: 2, bgcolor: "#eff6f2" }}
             >
               <Box sx={{ px: 2, py: 1, bgcolor: green, color: "#fff" }}>
-                <Typography sx={{ fontSize: 14, fontWeight: 700 }}>Component {componentIndex + 1}</Typography>
+                <Typography sx={{ fontSize: 14, fontWeight: 700 }}>
+                  Component {componentIndex + 1}
+                  {component.name.trim() ? `: ${component.name}` : ""}
+                </Typography>
               </Box>
 
               <Box sx={{ p: { xs: 1.25, md: 1.75 } }}>
