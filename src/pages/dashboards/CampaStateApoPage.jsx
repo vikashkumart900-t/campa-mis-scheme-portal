@@ -8,6 +8,7 @@ import {
   FormControl,
   FormControlLabel,
   FormLabel,
+  MenuItem,
   Paper,
   Radio,
   RadioGroup,
@@ -29,6 +30,8 @@ import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import { useSearchParams } from "react-router-dom";
 import { apiUrls } from "../../api/urls";
 import { openApoPdfPreview } from "../../api/proposalPdf";
+
+const allStatesValue = "__ALL_STATES__";
 
 function mapStateApoListing(responseData, index) {
   if (!responseData || typeof responseData !== "object" || Array.isArray(responseData)) {
@@ -96,6 +99,25 @@ function mapStateApoListing(responseData, index) {
   };
 }
 
+function mapNominatedState(responseData) {
+  if (!responseData || typeof responseData !== "object" || Array.isArray(responseData)) {
+    throw new Error("The nominated states API returned unexpected data.");
+  }
+
+  const code = String(responseData.stateCode ?? "").trim();
+  const name = String(responseData.stateName ?? "").trim();
+  if (!code || !name) {
+    throw new Error("The nominated states API returned incomplete state details.");
+  }
+
+  return { code, name };
+}
+
+function normalizeStateCode(stateCode) {
+  const code = String(stateCode ?? "").trim();
+  return /^\d+$/.test(code) ? String(Number(code)) : code.toLowerCase();
+}
+
 async function getApiErrorMessage(response) {
   const responseText = await response.text();
   if (!responseText) {
@@ -133,6 +155,10 @@ function CampaStateApoPage() {
   const schemeId = searchParams.get("schemeId");
   const token = sessionStorage.getItem("campaJwt")?.trim() || "";
   const [stateApos, setStateApos] = useState([]);
+  const [selectedStateCode, setSelectedStateCode] = useState("");
+  const [nominatedStates, setNominatedStates] = useState([]);
+  const [stateOptionsLoading, setStateOptionsLoading] = useState(true);
+  const [stateOptionsError, setStateOptionsError] = useState("");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [pdfLoading, setPdfLoading] = useState(false);
@@ -147,6 +173,8 @@ function CampaStateApoPage() {
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(5);
   const [listingRefreshKey, setListingRefreshKey] = useState(0);
+  const selectedStateName = nominatedStates.find((state) => state.code === selectedStateCode)?.name;
+  const allStatesSelected = selectedStateCode === allStatesValue;
 
   const handleReview = async (stateApo) => {
     setPdfLoading(true);
@@ -159,6 +187,61 @@ function CampaStateApoPage() {
       setPdfLoading(false);
     }
   };
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const loadNominatedStates = async () => {
+      setStateOptionsLoading(true);
+      setStateOptionsError("");
+      setNominatedStates([]);
+      setSelectedStateCode("");
+
+      if (!schemeId) {
+        setStateOptionsError("A scheme ID is required to load nominated states.");
+        setStateOptionsLoading(false);
+        return;
+      }
+
+      if (!token || token.toLowerCase() === "authenticated") {
+        setStateOptionsError("Your session has expired. Please sign in again.");
+        setStateOptionsLoading(false);
+        return;
+      }
+
+      try {
+        const authorization = /^Bearer\s/i.test(token) ? token : `Bearer ${token}`;
+        const response = await fetch(apiUrls.nominatedStates(schemeId), {
+          signal: controller.signal,
+          headers: { Authorization: authorization }
+        });
+
+        if (!response.ok) {
+          throw new Error(await getApiErrorMessage(response));
+        }
+
+        const responseData = await response.json();
+        if (!Array.isArray(responseData)) {
+          throw new Error("The nominated states API returned unexpected data.");
+        }
+
+        const mappedStates = responseData.map(mapNominatedState);
+        setNominatedStates(Array.from(new Map(mappedStates.map((state) => [state.code, state])).values()));
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          console.error("Error loading nominated states:", error);
+          setStateOptionsError(error instanceof Error ? error.message : "Failed to load nominated states.");
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setStateOptionsLoading(false);
+        }
+      }
+    };
+
+    loadNominatedStates();
+    return () => controller.abort();
+  }, [schemeId, token]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -212,19 +295,35 @@ function CampaStateApoPage() {
   }, [listingRefreshKey, schemeId, token]);
 
   const filteredStateApos = stateApos.filter((stateApo) =>
-    `${stateApo.schemeName} ${stateApo.proposalId} ${stateApo.officeName}`.toLowerCase().includes(searchText.toLowerCase())
+    selectedStateCode
+    && (
+      allStatesSelected
+      || normalizeStateCode(stateApo.stateCode) === normalizeStateCode(selectedStateCode)
+    )
+    && `${stateApo.schemeName} ${stateApo.proposalId} ${stateApo.officeName}`.toLowerCase().includes(searchText.toLowerCase())
   );
   const visibleStateApos = filteredStateApos.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
-  const visibleStateApoIds = visibleStateApos.map((stateApo) => stateApo.selectionId);
+  const filteredStateApoIds = filteredStateApos.map((stateApo) => stateApo.selectionId);
   const selectedCount = selectedStateApoIds.filter((selectionId) =>
     stateApos.some((stateApo) => stateApo.selectionId === selectionId)
   ).length;
   const selectedStateApos = stateApos.filter((stateApo) =>
     selectedStateApoIds.includes(stateApo.selectionId)
   );
-  const allVisibleSelected = visibleStateApoIds.length > 0
-    && visibleStateApoIds.every((selectionId) => selectedStateApoIds.includes(selectionId));
-  const someVisibleSelected = visibleStateApoIds.some((selectionId) => selectedStateApoIds.includes(selectionId));
+  const allFilteredSelected = filteredStateApoIds.length > 0
+    && filteredStateApoIds.every((selectionId) => selectedStateApoIds.includes(selectionId));
+  const someFilteredSelected = filteredStateApoIds.some((selectionId) =>
+    selectedStateApoIds.includes(selectionId)
+  );
+
+  const handleStateChange = (event) => {
+    setSelectedStateCode(event.target.value);
+    setSearchText("");
+    setPage(0);
+    setSelectedStateApoIds([]);
+    setDecisionError("");
+    setDecisionSuccess("");
+  };
 
   const toggleStateApo = (selectionId) => {
     setDecisionError("");
@@ -236,14 +335,14 @@ function CampaStateApoPage() {
     );
   };
 
-  const toggleVisibleStateApos = () => {
+  const toggleAllFilteredStateApos = () => {
     setDecisionError("");
     setDecisionSuccess("");
     setSelectedStateApoIds((currentIds) => {
-      if (allVisibleSelected) {
-        return currentIds.filter((selectionId) => !visibleStateApoIds.includes(selectionId));
+      if (allFilteredSelected) {
+        return currentIds.filter((selectionId) => !filteredStateApoIds.includes(selectionId));
       }
-      return [...new Set([...currentIds, ...visibleStateApoIds])];
+      return [...new Set([...currentIds, ...filteredStateApoIds])];
     });
   };
 
@@ -321,6 +420,74 @@ function CampaStateApoPage() {
 
   return (
     <Box sx={{ width: "100%" }}>
+      <Paper
+        elevation={0}
+        sx={{
+          mb: 2.5,
+          p: { xs: 2, md: 2.5 },
+          border: "1px solid #e1e9e3",
+          borderLeft: "4px solid #174b35",
+          borderRadius: 2,
+          bgcolor: "#f7faf7"
+        }}
+      >
+        <Stack
+          direction={{ xs: "column", sm: "row" }}
+          alignItems={{ xs: "stretch", sm: "center" }}
+          justifyContent="space-between"
+          spacing={2}
+        >
+          <Box>
+            <Typography component="h2" sx={{ fontSize: 17, fontWeight: 700, color: "#23332d" }}>
+              Choose a State
+            </Typography>
+            <Typography sx={{ mt: 0.5, fontSize: 13, color: "#6a8176" }}>
+              View State APOs submitted by DFOs in the selected state.
+            </Typography>
+          </Box>
+          <TextField
+            select
+            label="Select State"
+            size="small"
+            value={selectedStateCode}
+            onChange={handleStateChange}
+            InputLabelProps={{ shrink: true }}
+            SelectProps={{
+              displayEmpty: true,
+              renderValue: (value) => {
+                if (value === allStatesValue) {
+                  return "Select All States";
+                }
+
+                return value
+                  ? nominatedStates.find((state) => state.code === value)?.name || value
+                  : "Select a state";
+              }
+            }}
+            error={Boolean(stateOptionsError)}
+            helperText={
+              stateOptionsError
+              || (stateOptionsLoading
+                ? "Loading nominated states..."
+                : nominatedStates.length === 0
+                  ? "No nominated states are available for this scheme."
+                  : "")
+            }
+            sx={{
+              width: { xs: "100%", sm: 750 },
+              "& .MuiInputLabel-root": { fontSize: 13 },
+              "& .MuiOutlinedInput-root": { bgcolor: "#fff", borderRadius: 1, fontSize: 13 }
+            }}
+          >
+            <MenuItem value="" disabled sx={{ fontSize: 13 }}>Select a state</MenuItem>
+            <MenuItem value={allStatesValue} sx={{ fontSize: 13 }}>Select All States</MenuItem>
+            {nominatedStates.map((state) => (
+              <MenuItem key={state.code} value={state.code} sx={{ fontSize: 13 }}>{state.name}</MenuItem>
+            ))}
+          </TextField>
+        </Stack>
+      </Paper>
+
       <Box
         sx={{
           display: "grid",
@@ -347,7 +514,11 @@ function CampaStateApoPage() {
             <Stack direction="row" spacing={1} alignItems="center">
               <AccountBalanceOutlinedIcon sx={{ color: "#174b35" }} />
               <Typography component="h2" sx={{ fontSize: 18, fontWeight: 700, color: "#23332d" }}>
-                State APOs ({filteredStateApos.length})
+                {allStatesSelected
+                  ? `State APOs for All States (${filteredStateApos.length})`
+                  : selectedStateName
+                    ? `State APOs for ${selectedStateName} (${filteredStateApos.length})`
+                    : "Select a state to view State APOs"}
               </Typography>
             </Stack>
             <TextField
@@ -388,11 +559,11 @@ function CampaStateApoPage() {
                 <TableRow sx={{ bgcolor: "#174b35" }}>
                   <TableCell padding="checkbox" align="center" sx={{ px: 0.5, borderBottom: "none" }}>
                     <Checkbox
-                      checked={allVisibleSelected}
-                      indeterminate={someVisibleSelected && !allVisibleSelected}
-                      onChange={toggleVisibleStateApos}
-                      disabled={visibleStateApoIds.length === 0}
-                      inputProps={{ "aria-label": "Select all visible State APOs" }}
+                      checked={allFilteredSelected}
+                      indeterminate={someFilteredSelected && !allFilteredSelected}
+                      onChange={toggleAllFilteredStateApos}
+                      disabled={filteredStateApoIds.length === 0}
+                      inputProps={{ "aria-label": "Select all filtered State APOs" }}
                       sx={{ color: "#fff", "&.Mui-checked, &.MuiCheckbox-indeterminate": { color: "#fff" } }}
                     />
                   </TableCell>
@@ -428,6 +599,12 @@ function CampaStateApoPage() {
                   <TableRow>
                     <TableCell colSpan={9} sx={{ py: 2 }}>
                       <Alert severity="error">{loadError}</Alert>
+                    </TableCell>
+                  </TableRow>
+                ) : !selectedStateCode ? (
+                  <TableRow>
+                    <TableCell colSpan={9} align="center" sx={{ py: 4, color: "#6a8176" }}>
+                      Select a state above to view its State APOs
                     </TableCell>
                   </TableRow>
                 ) : visibleStateApos.length === 0 ? (
