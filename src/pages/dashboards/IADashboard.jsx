@@ -34,6 +34,7 @@ import {
   useMediaQuery,
   useTheme
 } from "@mui/material";
+import AccountBalanceOutlinedIcon from "@mui/icons-material/AccountBalanceOutlined";
 import AddCircleOutlineOutlinedIcon from "@mui/icons-material/AddCircleOutlineOutlined";
 import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
 import DashboardOutlinedIcon from "@mui/icons-material/DashboardOutlined";
@@ -529,6 +530,7 @@ function IADashboard({ children, pageTitle = "Dashboard" }) {
   const dashboardQuery = searchParams.toString();
   const dashboardQuerySuffix = dashboardQuery ? `?${dashboardQuery}` : "";
   const isNewProposalPage = location.pathname.endsWith("/new-proposal");
+  const isCreateIAApoPage = location.pathname.endsWith("/central-apo");
 
   const navigation = (
     <Box sx={{ display: "flex", height: "100%", flexDirection: "column", px: 2, py: 2.5 }}>
@@ -575,6 +577,22 @@ function IADashboard({ children, pageTitle = "Dashboard" }) {
         >
           <ListItemIcon sx={{ minWidth: 38, color: "inherit" }}><AddCircleOutlineOutlinedIcon fontSize="small" /></ListItemIcon>
           <ListItemText primary="Create New Proposal" slotProps={{ primary: { sx: { fontSize: 11, fontWeight: 600 } } }} />
+        </ListItemButton>
+        <ListItemButton
+          component={RouterLink}
+          to={`/dashboard/implementingAgency/central-apo${dashboardQuerySuffix}`}
+          selected={isCreateIAApoPage}
+          onClick={() => setMobileNavOpen(false)}
+          sx={{
+            mb: 0.5,
+            borderRadius: 1,
+            color: "#e4efe7",
+            "&.Mui-selected": { bgcolor: "#286347", color: "#fff" },
+            "&.Mui-selected:hover": { bgcolor: "#286347" }
+          }}
+        >
+          <ListItemIcon sx={{ minWidth: 38, color: "inherit" }}><AccountBalanceOutlinedIcon fontSize="small" /></ListItemIcon>
+          <ListItemText primary="Create Central Apo" slotProps={{ primary: { sx: { fontSize: 11, fontWeight: 600 } } }} />
         </ListItemButton>
       </List>
 

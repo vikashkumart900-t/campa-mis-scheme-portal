@@ -590,7 +590,8 @@ function Login() {
       }
       if (userTypes.includes(userType)) {
         const dashboardParams = new URLSearchParams();
-        ["scope", "schemeId", "schemeCode"].forEach((key) => {
+        //["scope", "schemeId", "schemeCode"].forEach((key) => { //passsing in url paramters
+        ["scope", "schemeId", "schemeCode", "organizationId"].forEach((key) => {
           const value = searchParams.get(key);
           if (value) {
             dashboardParams.set(key, value);

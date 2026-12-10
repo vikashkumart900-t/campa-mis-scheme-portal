@@ -13,6 +13,7 @@ import NationalCampaDashboard from "./dashboards/NationalCampaDashboard";
 import SchemeProposalWizard from "./dashboards/SchemeProposalWizard";
 import CWLWDashboard from "./dashboards/CWLWDashboard";
 import DFODashboard from "./dashboards/DFODashboard";
+import CreateIAApoPage from "./dashboards/CreateIAApoPage";
 
 const userTypes = ["implementingAgency", "hod", "state_hod", "districtForestOfficer", "programDivision", "nationalCampa"];
 const sessionTimeoutSeconds = 60 * 60;
@@ -133,6 +134,14 @@ function UserDashboard() {
     return (
       <IADashboard pageTitle="Create New Proposal">
         <SchemeProposalWizard />
+      </IADashboard>
+    );
+  }
+
+  if (userType === "implementingAgency" && location.pathname.endsWith("/central-apo")) {
+    return (
+      <IADashboard pageTitle="Create Central Apo">
+        <CreateIAApoPage />
       </IADashboard>
     );
   }
