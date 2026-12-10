@@ -18,7 +18,7 @@ export const apiUrls = {
   misTechExit: (schemeId) => `${afterLoginBaseUrl}/${encodeURIComponent(schemeId)}/tech-exit`,
   misBankDetails: (schemeId) => `${afterLoginBaseUrl}/${encodeURIComponent(schemeId)}/bank-details`,
   stateApo: (stateId) => `${afterLoginBaseUrl}/state-apo/${encodeURIComponent(stateId)}`,
-  fetchStateApo: (schemeId) => `${afterLoginBaseUrl}/fetch-state-apo/${encodeURIComponent(schemeId)}`,
+  fetchStateApo: (schemeId, officeId) => `${afterLoginBaseUrl}/fetch-state-apo/${encodeURIComponent(schemeId)}/${encodeURIComponent(officeId)}`,
   misGeneratePdf: (schemeId) => `${afterLoginBaseUrl}/${encodeURIComponent(schemeId)}/generate-pdf`,
   misFinalDocuments: (schemeId) => `${afterLoginBaseUrl}/${encodeURIComponent(schemeId)}/final-documents`,
   misEcGbDecision: (schemeId) => `${afterLoginBaseUrl}/ec-gb-decision/${encodeURIComponent(schemeId)}`,
@@ -37,10 +37,11 @@ export const apiUrls = {
   finalDocuments: (schemeId) => `${afterLoginBaseUrl}/final-documents/${encodeURIComponent(schemeId)}`,
   gbDecision: (schemeId) => `${afterLoginBaseUrl}/gb-decision/${encodeURIComponent(schemeId)}`,
   stateHodStatus: (schemeId) => `${afterLoginBaseUrl}/state/hod-status/${encodeURIComponent(schemeId)}`,
+  nominatedStates: (schemeId) => `${afterLoginBaseUrl}/fetch-nominated-states/${encodeURIComponent(schemeId)}`,
   fetchCwlwDfoListing: (schemeId) => `${afterLoginBaseUrl}/fetch-cwlw-listing/${encodeURIComponent(schemeId)}`,///////
   cwlwDecision: `${afterLoginBaseUrl}/state/apo/decision`,
   fetchPdCampaDfoListing: (schemeId) => `${afterLoginBaseUrl}/fetch-pd-campa-listing/${encodeURIComponent(schemeId)}`,
-  apoPdf: (schemeId) => `${afterLoginBaseUrl}/apo-pdf/${encodeURIComponent(schemeId)}`,
+  apoPdf: (schemeId, officeId) => `${afterLoginBaseUrl}/apo-pdf/${encodeURIComponent(schemeId)}/${encodeURIComponent(officeId)}`,
   getListingProposalById: (schemeId) => `${afterLoginBaseUrl}/getListingProposalById/${encodeURIComponent(schemeId)}`,
   schemeRoleStatusById: (schemeId) => `${afterLoginBaseUrl}/schemeRoleStatusByID/${encodeURIComponent(schemeId)}`,
   userAccounts: (roleCode) => `${afterLoginBaseUrl}/user-accounts?roleCodes=${encodeURIComponent(roleCode)}`, // patch api activate-deactivate user account on user management page

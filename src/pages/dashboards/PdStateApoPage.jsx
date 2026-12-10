@@ -18,6 +18,7 @@ import {
   ListItemButton,
   ListItemIcon,
   ListItemText,
+  MenuItem,
   Paper,
   Radio,
   RadioGroup,
@@ -50,6 +51,7 @@ import { openApoPdfPreview } from "../../api/proposalPdf";
 
 const drawerWidth = 256;
 const sessionTimeoutSeconds = 60 * 60;
+const allStatesValue = "__ALL_STATES__";
 
 function mapStateApoListing(responseData, index) {
   if (!responseData || typeof responseData !== "object" || Array.isArray(responseData)) {
@@ -59,6 +61,8 @@ function mapStateApoListing(responseData, index) {
   const schemeId = Number(responseData.schemeId);
   const proposalId = String(responseData.proposalId ?? "").trim();
   const schemeName = String(responseData.schemeName ?? "").trim();
+  const officeName = String(responseData.officeName ?? "").trim();
+  const officeId = Number(responseData.officeId ?? responseData.dfoOfficeId);
   const stateFund = Number(responseData.stateFund);
   const status = String(responseData.pdStatus ?? responseData.cwlwStatus ?? "").trim();
   const displayStatus = status === "APPROVE_FORWARD_TO_CAMPA"
@@ -74,6 +78,8 @@ function mapStateApoListing(responseData, index) {
     schemeId <= 0 ||
     !proposalId ||
     !schemeName ||
+    !Number.isSafeInteger(officeId) ||
+    officeId <= 0 ||
     responseData.stateFund === null ||
     responseData.stateFund === undefined ||
     String(responseData.stateFund).trim() === "" ||
@@ -84,10 +90,13 @@ function mapStateApoListing(responseData, index) {
 
   return {
     sno: index + 1,
+    selectionId: index + 1,
     schemeId,
     proposalId,
     stateCode,
     schemeName,
+    officeName,
+    officeId,
     outlay: new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(stateFund),
     status: displayStatus,
     lastUpdated: responseData.lastUpdatedAt && !Number.isNaN(lastUpdatedAt.getTime())
@@ -98,6 +107,25 @@ function mapStateApoListing(responseData, index) {
       }).format(lastUpdatedAt)
       : "—"
   };
+}
+
+function mapNominatedState(responseData) {
+  if (!responseData || typeof responseData !== "object" || Array.isArray(responseData)) {
+    throw new Error("The nominated states API returned unexpected data.");
+  }
+
+  const code = String(responseData.stateCode ?? "").trim();
+  const name = String(responseData.stateName ?? "").trim();
+  if (!code || !name) {
+    throw new Error("The nominated states API returned incomplete state details.");
+  }
+
+  return { code, name };
+}
+
+function normalizeStateCode(stateCode) {
+  const code = String(stateCode ?? "").trim();
+  return /^\d+$/.test(code) ? String(Number(code)) : code.toLowerCase();
 }
 
 async function getApiErrorMessage(response) {
@@ -145,12 +173,16 @@ function PdStateApoPage() {
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const userEmail = sessionStorage.getItem("campaUserEmail");
   const [searchText, setSearchText] = useState("");
+  const [selectedStateCode, setSelectedStateCode] = useState("");
+  const [nominatedStates, setNominatedStates] = useState([]);
+  const [stateOptionsLoading, setStateOptionsLoading] = useState(true);
+  const [stateOptionsError, setStateOptionsError] = useState("");
   const [stateApos, setStateApos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [pdfLoading, setPdfLoading] = useState(false);
   const [pdfError, setPdfError] = useState("");
-  const [selectedProposalIds, setSelectedProposalIds] = useState([]);
+  const [selectedApoIds, setSelectedApoIds] = useState([]);
   const [decisionSubmitting, setDecisionSubmitting] = useState(false);
   const [decisionError, setDecisionError] = useState("");
   const [decisionSuccess, setDecisionSuccess] = useState("");
@@ -160,25 +192,32 @@ function PdStateApoPage() {
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(5);
   const schemeId = searchParams.get("schemeId");
+  const selectedStateName = nominatedStates.find((state) => state.code === selectedStateCode)?.name;
+  const allStatesSelected = selectedStateCode === allStatesValue;
   const filteredStateApos = stateApos.filter((stateApo) =>
-    `${stateApo.schemeName} ${stateApo.proposalId}`.toLowerCase().includes(searchText.toLowerCase())
+    selectedStateCode
+    && (
+      allStatesSelected
+      || normalizeStateCode(stateApo.stateCode) === normalizeStateCode(selectedStateCode)
+    )
+    && `${stateApo.schemeName} ${stateApo.proposalId}`.toLowerCase().includes(searchText.toLowerCase())
   );
-  const filteredProposalIds = filteredStateApos.map((stateApo) => stateApo.proposalId);
-  const allFilteredSelected = filteredProposalIds.length > 0
-    && filteredProposalIds.every((proposalId) => selectedProposalIds.includes(proposalId));
-  const someFilteredSelected = filteredProposalIds.some((proposalId) => selectedProposalIds.includes(proposalId));
-  const selectedCount = selectedProposalIds.filter((proposalId) =>
-    stateApos.some((stateApo) => stateApo.proposalId === proposalId)
+  const filteredApoIds = filteredStateApos.map((stateApo) => stateApo.selectionId);
+  const allFilteredSelected = filteredApoIds.length > 0
+    && filteredApoIds.every((selectionId) => selectedApoIds.includes(selectionId));
+  const someFilteredSelected = filteredApoIds.some((selectionId) => selectedApoIds.includes(selectionId));
+  const selectedCount = selectedApoIds.filter((selectionId) =>
+    stateApos.some((stateApo) => stateApo.selectionId === selectionId)
   ).length;
   const selectedStateApos = stateApos.filter((stateApo) =>
-    selectedProposalIds.includes(stateApo.proposalId)
+    selectedApoIds.includes(stateApo.selectionId)
   );
 
   const handleReview = async (stateApo) => {
     setPdfLoading(true);
     setPdfError("");
     try {
-      await openApoPdfPreview(stateApo.schemeId);
+      await openApoPdfPreview(stateApo.schemeId, stateApo.officeId);
     } catch (error) {
       setPdfError(error instanceof Error ? error.message : "Unable to open the State APO PDF.");
     } finally {
@@ -186,24 +225,88 @@ function PdStateApoPage() {
     }
   };
 
-  const toggleProposalSelection = (proposalId) => {
+  const toggleApoSelection = (selectionId) => {
     setDecisionError("");
     setDecisionSuccess("");
-    setSelectedProposalIds((currentIds) =>
-      currentIds.includes(proposalId)
-        ? currentIds.filter((currentId) => currentId !== proposalId)
-        : [...currentIds, proposalId]
+    setSelectedApoIds((currentIds) =>
+      currentIds.includes(selectionId)
+        ? currentIds.filter((currentId) => currentId !== selectionId)
+        : [...currentIds, selectionId]
     );
   };
+
+  const handleStateChange = (event) => {
+    setSelectedStateCode(event.target.value);
+    setSearchText("");
+    setPage(0);
+    setSelectedApoIds([]);
+    setDecisionError("");
+    setDecisionSuccess("");
+  };
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const loadNominatedStates = async () => {
+      setStateOptionsLoading(true);
+      setStateOptionsError("");
+      setNominatedStates([]);
+      setSelectedStateCode("");
+
+      if (!schemeId) {
+        setStateOptionsError("A scheme ID is required to load nominated states.");
+        setStateOptionsLoading(false);
+        return;
+      }
+
+      if (!token || token.toLowerCase() === "authenticated") {
+        setStateOptionsError("Your session has expired. Please sign in again.");
+        setStateOptionsLoading(false);
+        return;
+      }
+
+      try {
+        const authorization = /^Bearer\s/i.test(token) ? token : `Bearer ${token}`;
+        const response = await fetch(apiUrls.nominatedStates(schemeId), {
+          signal: controller.signal,
+          headers: { Authorization: authorization }
+        });
+
+        if (!response.ok) {
+          throw new Error(await getApiErrorMessage(response));
+        }
+
+        const responseData = await response.json();
+        if (!Array.isArray(responseData)) {
+          throw new Error("The nominated states API returned unexpected data.");
+        }
+
+        const mappedStates = responseData.map(mapNominatedState);
+        setNominatedStates(Array.from(new Map(mappedStates.map((state) => [state.code, state])).values()));
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          console.error("Error loading nominated states:", error);
+          setStateOptionsError(error instanceof Error ? error.message : "Failed to load nominated states.");
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setStateOptionsLoading(false);
+        }
+      }
+    };
+
+    loadNominatedStates();
+    return () => controller.abort();
+  }, [schemeId, token]);
 
   const toggleAllFiltered = () => {
     setDecisionError("");
     setDecisionSuccess("");
-    setSelectedProposalIds((currentIds) => {
+    setSelectedApoIds((currentIds) => {
       if (allFilteredSelected) {
-        return currentIds.filter((proposalId) => !filteredProposalIds.includes(proposalId));
+        return currentIds.filter((selectionId) => !filteredApoIds.includes(selectionId));
       }
-      return [...new Set([...currentIds, ...filteredProposalIds])];
+      return [...new Set([...currentIds, ...filteredApoIds])];
     });
   };
 
@@ -282,7 +385,7 @@ function PdStateApoPage() {
       }
 
       setDecisionSuccess(`Decision submitted for ${selectedStateApos.length} State APO(s).`);
-      setSelectedProposalIds([]);
+      setSelectedApoIds([]);
       setRemarks("");
       setListingRefreshKey((currentKey) => currentKey + 1);
     } catch (error) {
@@ -300,7 +403,7 @@ function PdStateApoPage() {
       setLoading(true);
       setLoadError("");
       setStateApos([]);
-      setSelectedProposalIds([]);
+      setSelectedApoIds([]);
 
       if (!schemeId) {
         setLoadError("A scheme ID is required to load State APOs.");
@@ -474,6 +577,73 @@ function PdStateApoPage() {
         </AppBar>
 
         <Container maxWidth="xl" sx={{ py: { xs: 2.5, md: 4 }, px: { xs: 2, md: 4 } }}>
+          <Paper
+            elevation={0}
+            sx={{
+              mb: 2.5,
+              p: { xs: 2, md: 2.5 },
+              border: "1px solid #e1e9e3",
+              borderLeft: "4px solid #174b35",
+              borderRadius: 2,
+              bgcolor: "#f7faf7"
+            }}
+          >
+            <Stack
+              direction={{ xs: "column", sm: "row" }}
+              alignItems={{ xs: "stretch", sm: "center" }}
+              justifyContent="space-between"
+              spacing={2}
+            >
+              <Box>
+                <Typography component="h2" sx={{ fontSize: 17, fontWeight: 700, color: "#23332d" }}>
+                  Choose a State
+                </Typography>
+                <Typography sx={{ mt: 0.5, fontSize: 13, color: "#6a8176" }}>
+                  View State APOs submitted by DFOs in the selected state.
+                </Typography>
+              </Box>
+              <TextField
+                select
+                label="Select State"
+                size="small"
+                value={selectedStateCode}
+                onChange={handleStateChange}
+                InputLabelProps={{ shrink: true }}
+                SelectProps={{
+                  displayEmpty: true,
+                  renderValue: (value) => {
+                    if (value === allStatesValue) {
+                      return "Select All States";
+                    }
+
+                    return value
+                      ? nominatedStates.find((state) => state.code === value)?.name || value
+                      : "Select a state";
+                  }
+                }}
+                error={Boolean(stateOptionsError)}
+                helperText={
+                  stateOptionsError
+                  || (stateOptionsLoading
+                    ? "Loading nominated states..."
+                    : nominatedStates.length === 0
+                      ? "No nominated states are available for this scheme."
+                      : "")
+                }
+                sx={{
+                  width: { xs: "100%", sm: 750 },
+                  "& .MuiOutlinedInput-root": { bgcolor: "#fff", borderRadius: 1 }
+                }}
+              >
+                <MenuItem value="" disabled>Select a state</MenuItem>
+                <MenuItem value={allStatesValue}>Select All States</MenuItem>
+                {nominatedStates.map((state) => (
+                  <MenuItem key={state.code} value={state.code}>{state.name}</MenuItem>
+                ))}
+              </TextField>
+            </Stack>
+          </Paper>
+
           <Box
             sx={{
               display: "grid",
@@ -497,7 +667,11 @@ function PdStateApoPage() {
             >
               <Stack sx={{ p: { xs: 2, md: 3 } }} spacing={2}>
                 <Typography component="h2" sx={{ fontSize: 18, fontWeight: 700, color: "#23332d" }}>
-                  State APOs ({filteredStateApos.length})
+                  {allStatesSelected
+                    ? `State APOs for All States (${filteredStateApos.length})`
+                    : selectedStateName
+                      ? `State APOs for ${selectedStateName} (${filteredStateApos.length})`
+                      : "Select a state to view State APOs"}
                 </Typography>
                 <TextField
                   placeholder="Search State APOs by scheme name or proposal ID..."
@@ -526,6 +700,7 @@ function PdStateApoPage() {
                     <col style={{ width: "5%" }} />
                     <col style={{ width: "25%" }} />
                     <col style={{ width: "13%" }} />
+                    <col style={{ width: "13%" }} />
                     <col style={{ width: "14%" }} />
                     <col style={{ width: "14%" }} />
                     <col style={{ width: "13%" }} />
@@ -538,12 +713,12 @@ function PdStateApoPage() {
                           checked={allFilteredSelected}
                           indeterminate={someFilteredSelected && !allFilteredSelected}
                           onChange={toggleAllFiltered}
-                          disabled={filteredProposalIds.length === 0}
+                          disabled={filteredApoIds.length === 0}
                           inputProps={{ "aria-label": "Select all filtered State APOs" }}
                           sx={{ color: "#fff", "&.Mui-checked, &.MuiCheckbox-indeterminate": { color: "#fff" } }}
                         />
                       </TableCell>
-                      {["S. No.", "Scheme Name", "Proposal ID", "Approved State Outlay (Rs)", "PD Status", "Last Updated", "Action"].map((heading) => (
+                      {["S. No.", "Scheme Name", "Proposal ID", "Office Name", "Approved State Outlay (Rs)", "PD Status", "Last Updated", "Action"].map((heading) => (
                         <TableCell
                           key={heading}
                           align={heading === "Action" || heading === "Approved State Outlay (Rs)" ? "center" : "left"}
@@ -567,29 +742,35 @@ function PdStateApoPage() {
                   <TableBody>
                     {loading ? (
                       <TableRow>
-                        <TableCell colSpan={8} align="center" sx={{ py: 4, color: "#6a8176" }}>Loading State APOs...</TableCell>
+                        <TableCell colSpan={9} align="center" sx={{ py: 4, color: "#6a8176" }}>Loading State APOs...</TableCell>
                       </TableRow>
                     ) : loadError ? (
                       <TableRow>
-                        <TableCell colSpan={8} align="center" sx={{ py: 4, color: "#c62828" }}>
+                        <TableCell colSpan={9} align="center" sx={{ py: 4, color: "#c62828" }}>
                           Error loading State APOs: {loadError}
+                        </TableCell>
+                      </TableRow>
+                    ) : !selectedStateCode ? (
+                      <TableRow>
+                        <TableCell colSpan={9} align="center" sx={{ py: 4, color: "#6a8176" }}>
+                          Select a state above to view its State APOs
                         </TableCell>
                       </TableRow>
                     ) : filteredStateApos.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={8} align="center" sx={{ py: 4, color: "#6a8176" }}>No State APOs found</TableCell>
+                        <TableCell colSpan={9} align="center" sx={{ py: 4, color: "#6a8176" }}>No State APOs found</TableCell>
                       </TableRow>
                     ) : (
                       filteredStateApos.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage).map((stateApo) => {
                         const statusColors = getStatusColors(stateApo.status);
 
                         return (
-                        <TableRow key={stateApo.proposalId} sx={{ borderBottom: "1px solid #e1e9e3" }}>
+                        <TableRow key={stateApo.selectionId} sx={{ borderBottom: "1px solid #e1e9e3" }}>
                           <TableCell padding="checkbox" align="center" sx={{ px: 0.5 }}>
                             <Checkbox
-                              checked={selectedProposalIds.includes(stateApo.proposalId)}
-                              onChange={() => toggleProposalSelection(stateApo.proposalId)}
-                              inputProps={{ "aria-label": `Select State APO ${stateApo.proposalId}` }}
+                              checked={selectedApoIds.includes(stateApo.selectionId)}
+                              onChange={() => toggleApoSelection(stateApo.selectionId)}
+                              inputProps={{ "aria-label": `Select State APO ${stateApo.proposalId}, row ${stateApo.sno}` }}
                             />
                           </TableCell>
                           <TableCell sx={{ py: 2, px: { xs: 0.5, sm: 1 }, fontSize: { xs: 10, sm: 12 } }}>{stateApo.sno}</TableCell>
@@ -598,6 +779,9 @@ function PdStateApoPage() {
                           </TableCell>
                           <TableCell sx={{ py: 2, px: { xs: 0.5, sm: 1 }, fontSize: { xs: 10, sm: 12 }, color: "#46564e", overflowWrap: "anywhere" }}>
                             {stateApo.proposalId}
+                          </TableCell>
+                          <TableCell sx={{ py: 2, px: { xs: 0.5, sm: 1 }, fontSize: { xs: 10, sm: 12 }, color: "#46564e", overflowWrap: "anywhere" }}>
+                            {stateApo.officeName || "—"}
                           </TableCell>
                           <TableCell align="center" sx={{ py: 2, px: { xs: 0.5, sm: 1 }, fontSize: { xs: 10, sm: 12 }, color: "#46564e", overflowWrap: "anywhere" }}>
                             {stateApo.outlay}

@@ -39,6 +39,7 @@ function mapStateApoListing(responseData, index) {
   const proposalId = String(responseData.proposalId ?? "").trim();
   const schemeName = String(responseData.schemeName ?? "").trim();
   const stateFund = Number(responseData.stateFund);
+  const officeId = Number(responseData.officeId ?? responseData.dfoOfficeId);
   const stateCode = responseData.stateCode ?? responseData.state_code ?? responseData.statecode;
   const status = String(
     responseData.campaStatus ?? responseData.pdStatus ?? responseData.cwlwStatus ?? responseData.status ?? ""
@@ -50,6 +51,8 @@ function mapStateApoListing(responseData, index) {
     schemeId <= 0 ||
     !proposalId ||
     !schemeName ||
+    !Number.isSafeInteger(officeId) ||
+    officeId <= 0 ||
     !(
       (typeof stateCode === "string" && stateCode.trim()) ||
       (typeof stateCode === "number" && Number.isFinite(stateCode))
@@ -74,6 +77,7 @@ function mapStateApoListing(responseData, index) {
     sno: index + 1,
     schemeId,
     proposalId,
+    officeId,
     stateCode,
     schemeName,
     outlay: new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(stateFund),
@@ -144,7 +148,7 @@ function CampaStateApoPage() {
     setPdfLoading(true);
     setPdfError("");
     try {
-      await openApoPdfPreview(stateApo.schemeId);
+      await openApoPdfPreview(stateApo.schemeId, stateApo.officeId);
     } catch (error) {
       setPdfError(error instanceof Error ? error.message : "Unable to open the State APO PDF.");
     } finally {

@@ -195,6 +195,7 @@ function DFODashboard() {
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const userName = sessionStorage.getItem("campaUserName");
   const officeName = sessionStorage.getItem("campaOfficeName");
+  const officeId = sessionStorage.getItem("campaOfficeId");
   const isCreateApo = location.pathname.endsWith("/create-apo");
   const schemeId = searchParams.get("schemeId");
   const dashboardQuery = searchParams.toString();
@@ -219,6 +220,11 @@ function DFODashboard() {
         setIsLoadingApo(false);
         return;
       }
+      if (!officeId) {
+        setLoadError("An office ID is required to load annual plan operation details.");
+        setIsLoadingApo(false);
+        return;
+      }
       if (!token || token.toLowerCase() === "authenticated") {
         setLoadError("Your session has expired. Please sign in again.");
         setIsLoadingApo(false);
@@ -227,7 +233,7 @@ function DFODashboard() {
 
       try {
         const authorization = /^Bearer\s/i.test(token) ? token : `Bearer ${token}`;
-        const response = await fetch(apiUrls.fetchStateApo(schemeId), {
+        const response = await fetch(apiUrls.fetchStateApo(schemeId, officeId), {
           signal: controller.signal,
           headers: { Authorization: authorization }
         });
@@ -254,7 +260,7 @@ function DFODashboard() {
 
     loadStateApo();
     return () => controller.abort();
-  }, [isCreateApo, schemeId]);
+  }, [isCreateApo, schemeId, officeId]);
 
   const updateComponent = (componentId, update) => {
     setComponents((currentComponents) => currentComponents.map((component) => (

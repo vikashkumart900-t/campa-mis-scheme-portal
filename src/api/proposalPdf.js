@@ -1,9 +1,16 @@
 import { apiUrls } from "./urls";
 
-async function fetchPdf(url, schemeId) {
+async function fetchPdf(url, schemeId, officeId) {
   const selectedSchemeId = Number(schemeId);
   if (!Number.isSafeInteger(selectedSchemeId) || selectedSchemeId <= 0) {
     throw new Error("The selected scheme is missing a valid scheme ID.");
+  }
+
+  if (officeId !== undefined) {
+    const selectedOfficeId = Number(officeId);
+    if (!Number.isSafeInteger(selectedOfficeId) || selectedOfficeId <= 0) {
+      throw new Error("The selected APO is missing a valid office ID.");
+    }
   }
 
   const accessToken = sessionStorage.getItem("campaJwt")?.trim();
@@ -12,7 +19,7 @@ async function fetchPdf(url, schemeId) {
   }
 
   const authorization = /^Bearer\s/i.test(accessToken) ? accessToken : `Bearer ${accessToken}`;
-  const response = await fetch(url(selectedSchemeId), {
+  const response = await fetch(url(selectedSchemeId, officeId), {
     headers: { Authorization: authorization }
   });
 
@@ -32,8 +39,8 @@ export async function fetchProposalPdf(schemeId) {
   return fetchPdf(apiUrls.misGeneratePdf, schemeId);
 }
 
-export async function fetchApoPdf(schemeId) {
-  return fetchPdf(apiUrls.apoPdf, schemeId);
+export async function fetchApoPdf(schemeId, officeId) {
+  return fetchPdf(apiUrls.apoPdf, schemeId, officeId);
 }
 
 async function openPdfPreview(loadPdf) {
@@ -57,6 +64,6 @@ export async function openProposalPdfPreview(schemeId) {
   return openPdfPreview(() => fetchProposalPdf(schemeId));
 }
 
-export async function openApoPdfPreview(schemeId) {
-  return openPdfPreview(() => fetchApoPdf(schemeId));
+export async function openApoPdfPreview(schemeId, officeId) {
+  return openPdfPreview(() => fetchApoPdf(schemeId, officeId));
 }

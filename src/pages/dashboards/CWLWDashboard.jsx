@@ -196,7 +196,7 @@ function CWLWDashboard() {
     setPdfLoading(true);
     setPdfError("");
     try {
-      await openApoPdfPreview(stateApo.schemeId);
+      await openApoPdfPreview(stateApo.schemeId, stateApo.dfoOfficeId);
     } catch (error) {
       setPdfError(error instanceof Error ? error.message : "Unable to open the State APO PDF.");
     } finally {
