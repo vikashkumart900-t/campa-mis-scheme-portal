@@ -38,6 +38,7 @@ function mapStateApoListing(responseData, index) {
   const schemeId = Number(responseData.schemeId);
   const proposalId = String(responseData.proposalId ?? "").trim();
   const schemeName = String(responseData.schemeName ?? "").trim();
+  const officeName = String(responseData.officeName ?? "").trim();
   const stateFund = Number(responseData.stateFund);
   const officeId = Number(responseData.officeId ?? responseData.dfoOfficeId);
   const stateCode = responseData.stateCode ?? responseData.state_code ?? responseData.statecode;
@@ -51,6 +52,7 @@ function mapStateApoListing(responseData, index) {
     schemeId <= 0 ||
     !proposalId ||
     !schemeName ||
+    !officeName ||
     !Number.isSafeInteger(officeId) ||
     officeId <= 0 ||
     !(
@@ -78,8 +80,10 @@ function mapStateApoListing(responseData, index) {
     schemeId,
     proposalId,
     officeId,
+    selectionId: `${schemeId}:${officeId}`,
     stateCode,
     schemeName,
+    officeName,
     outlay: new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(stateFund),
     status: statusLabels[status] || status.replaceAll("_", " ") || "Pending",
     lastUpdated: responseData.lastUpdatedAt && !Number.isNaN(lastUpdatedAt.getTime())
@@ -208,27 +212,27 @@ function CampaStateApoPage() {
   }, [listingRefreshKey, schemeId, token]);
 
   const filteredStateApos = stateApos.filter((stateApo) =>
-    `${stateApo.schemeName} ${stateApo.proposalId}`.toLowerCase().includes(searchText.toLowerCase())
+    `${stateApo.schemeName} ${stateApo.proposalId} ${stateApo.officeName}`.toLowerCase().includes(searchText.toLowerCase())
   );
   const visibleStateApos = filteredStateApos.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
-  const visibleStateApoIds = visibleStateApos.map((stateApo) => stateApo.proposalId);
-  const selectedCount = selectedStateApoIds.filter((proposalId) =>
-    stateApos.some((stateApo) => stateApo.proposalId === proposalId)
+  const visibleStateApoIds = visibleStateApos.map((stateApo) => stateApo.selectionId);
+  const selectedCount = selectedStateApoIds.filter((selectionId) =>
+    stateApos.some((stateApo) => stateApo.selectionId === selectionId)
   ).length;
   const selectedStateApos = stateApos.filter((stateApo) =>
-    selectedStateApoIds.includes(stateApo.proposalId)
+    selectedStateApoIds.includes(stateApo.selectionId)
   );
   const allVisibleSelected = visibleStateApoIds.length > 0
-    && visibleStateApoIds.every((proposalId) => selectedStateApoIds.includes(proposalId));
-  const someVisibleSelected = visibleStateApoIds.some((proposalId) => selectedStateApoIds.includes(proposalId));
+    && visibleStateApoIds.every((selectionId) => selectedStateApoIds.includes(selectionId));
+  const someVisibleSelected = visibleStateApoIds.some((selectionId) => selectedStateApoIds.includes(selectionId));
 
-  const toggleStateApo = (proposalId) => {
+  const toggleStateApo = (selectionId) => {
     setDecisionError("");
     setDecisionSuccess("");
     setSelectedStateApoIds((currentIds) =>
-      currentIds.includes(proposalId)
-        ? currentIds.filter((currentId) => currentId !== proposalId)
-        : [...currentIds, proposalId]
+      currentIds.includes(selectionId)
+        ? currentIds.filter((currentId) => currentId !== selectionId)
+        : [...currentIds, selectionId]
     );
   };
 
@@ -237,7 +241,7 @@ function CampaStateApoPage() {
     setDecisionSuccess("");
     setSelectedStateApoIds((currentIds) => {
       if (allVisibleSelected) {
-        return currentIds.filter((proposalId) => !visibleStateApoIds.includes(proposalId));
+        return currentIds.filter((selectionId) => !visibleStateApoIds.includes(selectionId));
       }
       return [...new Set([...currentIds, ...visibleStateApoIds])];
     });
@@ -320,7 +324,7 @@ function CampaStateApoPage() {
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1fr) 320px" },
+          gridTemplateColumns: { xs: "minmax(0, 1fr)", xl: "minmax(0, 1fr) 320px" },
           alignItems: "stretch",
           gap: 2.5
         }}
@@ -330,7 +334,7 @@ function CampaStateApoPage() {
           sx={{
             display: "flex",
             minWidth: 0,
-            minHeight: { lg: 500 },
+            minHeight: { xl: 500 },
             flexDirection: "column",
             overflow: "hidden",
             border: "1px solid #e1e9e3",
@@ -348,7 +352,7 @@ function CampaStateApoPage() {
             </Stack>
             <TextField
               fullWidth
-              placeholder="Search State APOs by scheme name or proposal ID..."
+              placeholder="Search State APOs by scheme, proposal ID, or office..."
               size="small"
               value={searchText}
               onChange={(event) => {
@@ -368,16 +372,17 @@ function CampaStateApoPage() {
           )}
 
           <TableContainer sx={{ flexGrow: 1, minWidth: 0 }}>
-            <Table sx={{ minWidth: 900, tableLayout: "fixed" }} aria-label="State APOs">
+            <Table sx={{ width: "100%", tableLayout: "fixed" }} aria-label="State APOs">
               <colgroup>
-                <col style={{ width: "4%" }} />
                 <col style={{ width: "5%" }} />
-                <col style={{ width: "25%" }} />
-                <col style={{ width: "13%" }} />
+                <col style={{ width: "4%" }} />
+                <col style={{ width: "19%" }} />
+                <col style={{ width: "10%" }} />
+                <col style={{ width: "11%" }} />
                 <col style={{ width: "14%" }} />
-                <col style={{ width: "14%" }} />
-                <col style={{ width: "13%" }} />
+                <col style={{ width: "10%" }} />
                 <col style={{ width: "12%" }} />
+                <col style={{ width: "15%" }} />
               </colgroup>
               <TableHead>
                 <TableRow sx={{ bgcolor: "#174b35" }}>
@@ -391,7 +396,7 @@ function CampaStateApoPage() {
                       sx={{ color: "#fff", "&.Mui-checked, &.MuiCheckbox-indeterminate": { color: "#fff" } }}
                     />
                   </TableCell>
-                  {["S. No.", "Scheme Name", "Proposal ID", "Approved State Outlay (Rs)", "CAMPA Status", "Last Updated", "Action"].map((heading) => (
+                  {["S. No.", "Scheme Name", "Proposal ID", "Office Name", "Approved State Outlay (Rs)", "CAMPA Status", "Last Updated", "Action"].map((heading) => (
                     <TableCell
                       key={heading}
                       align={heading === "Action" || heading === "Approved State Outlay (Rs)" ? "center" : "left"}
@@ -415,19 +420,19 @@ function CampaStateApoPage() {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={8} align="center" sx={{ py: 4, color: "#6a8176" }}>
+                    <TableCell colSpan={9} align="center" sx={{ py: 4, color: "#6a8176" }}>
                       Loading State APOs...
                     </TableCell>
                   </TableRow>
                 ) : loadError ? (
                   <TableRow>
-                    <TableCell colSpan={8} sx={{ py: 2 }}>
+                    <TableCell colSpan={9} sx={{ py: 2 }}>
                       <Alert severity="error">{loadError}</Alert>
                     </TableCell>
                   </TableRow>
                 ) : visibleStateApos.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} align="center" sx={{ py: 4, color: "#6a8176" }}>
+                    <TableCell colSpan={9} align="center" sx={{ py: 4, color: "#6a8176" }}>
                       No State APOs found
                     </TableCell>
                   </TableRow>
@@ -436,11 +441,11 @@ function CampaStateApoPage() {
                     const statusColors = getStatusColors(stateApo.status);
 
                     return (
-                    <TableRow key={stateApo.proposalId} sx={{ borderBottom: "1px solid #e1e9e3" }}>
+                    <TableRow key={stateApo.selectionId} sx={{ borderBottom: "1px solid #e1e9e3" }}>
                       <TableCell padding="checkbox" align="center" sx={{ px: 0.5 }}>
                         <Checkbox
-                          checked={selectedStateApoIds.includes(stateApo.proposalId)}
-                          onChange={() => toggleStateApo(stateApo.proposalId)}
+                          checked={selectedStateApoIds.includes(stateApo.selectionId)}
+                          onChange={() => toggleStateApo(stateApo.selectionId)}
                           inputProps={{ "aria-label": `Select State APO ${stateApo.proposalId}` }}
                         />
                       </TableCell>
@@ -452,6 +457,9 @@ function CampaStateApoPage() {
                       </TableCell>
                       <TableCell sx={{ py: 2, px: 1, fontSize: 12, color: "#46564e", overflowWrap: "anywhere" }}>
                         {stateApo.proposalId}
+                      </TableCell>
+                      <TableCell sx={{ py: 2, px: 1, fontSize: 12, color: "#46564e", overflowWrap: "anywhere" }}>
+                        {stateApo.officeName}
                       </TableCell>
                       <TableCell align="center" sx={{ py: 2, px: 1, fontSize: 12, color: "#46564e", overflowWrap: "anywhere" }}>
                         {stateApo.outlay}

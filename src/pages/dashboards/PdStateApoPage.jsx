@@ -632,13 +632,14 @@ function PdStateApoPage() {
                 }
                 sx={{
                   width: { xs: "100%", sm: 750 },
-                  "& .MuiOutlinedInput-root": { bgcolor: "#fff", borderRadius: 1 }
+                  "& .MuiInputLabel-root": { fontSize: 13 },
+                  "& .MuiOutlinedInput-root": { bgcolor: "#fff", borderRadius: 1, fontSize: 13 }
                 }}
               >
-                <MenuItem value="" disabled>Select a state</MenuItem>
-                <MenuItem value={allStatesValue}>Select All States</MenuItem>
+                <MenuItem value="" disabled sx={{ fontSize: 13 }}>Select a state</MenuItem>
+                <MenuItem value={allStatesValue} sx={{ fontSize: 13 }}>Select All States</MenuItem>
                 {nominatedStates.map((state) => (
-                  <MenuItem key={state.code} value={state.code}>{state.name}</MenuItem>
+                  <MenuItem key={state.code} value={state.code} sx={{ fontSize: 13 }}>{state.name}</MenuItem>
                 ))}
               </TextField>
             </Stack>

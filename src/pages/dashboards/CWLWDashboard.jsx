@@ -56,6 +56,7 @@ function mapStateApoListing(responseData, index) {
   const schemeId = String(responseData.schemeId ?? "").trim();
   const proposalId = String(responseData.proposalId ?? "").trim();
   const schemeName = String(responseData.schemeName ?? "").trim();
+  const officeName = String(responseData.officeName ?? "").trim();
   const stateFund = Number(responseData.stateFund);
   const dfoOfficeId = Number(responseData.officeId ?? responseData.dfoOfficeId);
   const stateCode = responseData.stateCode;
@@ -69,6 +70,7 @@ function mapStateApoListing(responseData, index) {
     numericSchemeId <= 0 ||
     !proposalId ||
     !schemeName ||
+    !officeName ||
     !Number.isFinite(stateFund) ||
     !Number.isSafeInteger(dfoOfficeId) ||
     dfoOfficeId <= 0 ||
@@ -90,6 +92,7 @@ function mapStateApoListing(responseData, index) {
     selectionId: `${schemeId}:${dfoOfficeId}`,
     stateCode,
     schemeName,
+    officeName,
     outlay: new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(stateFund),
     apoStatus: cwlwStatus === "APPROVED" || cwlwStatus === "APPROVE_FORWARD_TO_PD"
       ? "Forwarded to PD"
@@ -163,7 +166,7 @@ function CWLWDashboard() {
   const schemeId = searchParams.get("schemeId");
   const dashboardUrl = dashboardQuery ? `/dashboard/state_hod?${dashboardQuery}` : "/dashboard/state_hod";
   const filteredStateApos = stateApos.filter((stateApo) =>
-    `${stateApo.schemeName} ${stateApo.proposalId}`.toLowerCase().includes(searchText.toLowerCase())
+    `${stateApo.schemeName} ${stateApo.proposalId} ${stateApo.officeName}`.toLowerCase().includes(searchText.toLowerCase())
   );
   const filteredStateApoIds = filteredStateApos.map((stateApo) => stateApo.selectionId);
   const allFilteredStateAposSelected = filteredStateApoIds.length > 0
@@ -402,7 +405,7 @@ function CWLWDashboard() {
           <Box
             sx={{
               display: "grid",
-              gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1fr) 320px" },
+              gridTemplateColumns: { xs: "minmax(0, 1fr)", xl: "minmax(0, 1fr) 320px" },
               alignItems: "stretch",
               gap: 2.5
             }}
@@ -412,7 +415,8 @@ function CWLWDashboard() {
               sx={{
                 display: "flex",
                 flexDirection: "column",
-                minHeight: { lg: 500 },
+                minWidth: 0,
+                minHeight: { xl: 500 },
                 overflow: "hidden",
                 border: "1px solid #e1e9e3",
                 borderRadius: 2,
@@ -425,7 +429,7 @@ function CWLWDashboard() {
                   State APOs ({filteredStateApos.length})
                 </Typography>
                 <TextField
-                  placeholder="Search State APOs by scheme name or proposal ID..."
+                  placeholder="Search State APOs by scheme, proposal ID, or office..."
                   size="small"
                   value={searchText}
                   onChange={(event) => {
@@ -448,13 +452,14 @@ function CWLWDashboard() {
                 <Table sx={{ width: "100%", tableLayout: "fixed" }}>
                   <colgroup>
                     <col style={{ width: "5%" }} />
-                    <col style={{ width: "5%" }} />
-                    <col style={{ width: "27%" }} />
-                    <col style={{ width: "13%" }} />
-                    <col style={{ width: "13%" }} />
-                    <col style={{ width: "15%" }} />
-                    <col style={{ width: "12%" }} />
+                    <col style={{ width: "4%" }} />
+                    <col style={{ width: "19%" }} />
                     <col style={{ width: "10%" }} />
+                    <col style={{ width: "11%" }} />
+                    <col style={{ width: "14%" }} />
+                    <col style={{ width: "10%" }} />
+                    <col style={{ width: "12%" }} />
+                    <col style={{ width: "15%" }} />
                   </colgroup>
                   <TableHead>
                     <TableRow sx={{ bgcolor: "#174b35" }}>
@@ -468,7 +473,7 @@ function CWLWDashboard() {
                           sx={{ color: "#fff", "&.Mui-checked, &.MuiCheckbox-indeterminate": { color: "#fff" } }}
                         />
                       </TableCell>
-                      {["S. No.", "Scheme", "Proposal ID", "Approved State Outlay (Rs)", "CWLW Status", "Last Updated", "Action"].map((heading) => (
+                      {["S. No.", "Scheme Name", "Proposal ID", "Office Name", "Approved State Outlay (Rs)", "CWLW Status", "Last Updated", "Action"].map((heading) => (
                         <TableCell
                           key={heading}
                           align={heading === "Action" || heading === "Approved State Outlay (Rs)" ? "center" : "left"}
@@ -482,15 +487,15 @@ function CWLWDashboard() {
                   <TableBody>
                     {loading ? (
                       <TableRow>
-                        <TableCell colSpan={8} align="center" sx={{ py: 4, color: "#6a8176" }}>Loading State APOs...</TableCell>
+                        <TableCell colSpan={9} align="center" sx={{ py: 4, color: "#6a8176" }}>Loading State APOs...</TableCell>
                       </TableRow>
                     ) : loadError ? (
                       <TableRow>
-                        <TableCell colSpan={8} align="center" sx={{ py: 4, color: "#c62828" }}>Error loading State APOs: {loadError}</TableCell>
+                        <TableCell colSpan={9} align="center" sx={{ py: 4, color: "#c62828" }}>Error loading State APOs: {loadError}</TableCell>
                       </TableRow>
                     ) : filteredStateApos.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={8} align="center" sx={{ py: 4, color: "#6a8176" }}>No State APOs found</TableCell>
+                        <TableCell colSpan={9} align="center" sx={{ py: 4, color: "#6a8176" }}>No State APOs found</TableCell>
                       </TableRow>
                     ) : (
                       filteredStateApos.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage).map((stateApo) => {
@@ -508,6 +513,7 @@ function CWLWDashboard() {
                           <TableCell sx={{ py: 2, px: { xs: 0.5, sm: 1 }, fontSize: { xs: 10, sm: 12 }, overflowWrap: "anywhere" }}>{stateApo.sno}</TableCell>
                           <TableCell sx={{ py: 2, px: { xs: 0.5, sm: 1 }, fontSize: { xs: 10, sm: 12 }, fontWeight: 500, overflowWrap: "anywhere" }}>{stateApo.schemeName}</TableCell>
                           <TableCell sx={{ py: 2, px: { xs: 0.5, sm: 1 }, fontSize: { xs: 10, sm: 12 }, color: "#46564e", overflowWrap: "anywhere" }}>{stateApo.proposalId}</TableCell>
+                          <TableCell sx={{ py: 2, px: { xs: 0.5, sm: 1 }, fontSize: { xs: 10, sm: 12 }, color: "#46564e", overflowWrap: "anywhere" }}>{stateApo.officeName}</TableCell>
                           <TableCell align="center" sx={{ py: 2, px: { xs: 0.5, sm: 1 }, fontSize: { xs: 10, sm: 12 }, color: "#46564e", overflowWrap: "anywhere" }}>{stateApo.outlay}</TableCell>
                           <TableCell sx={{ py: 2, px: { xs: 0.5, sm: 1 }, overflowWrap: "anywhere" }}>
                             <Chip
