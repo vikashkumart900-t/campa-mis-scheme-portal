@@ -231,6 +231,15 @@ function PdProposalListingPageContent() {
           <ListItemIcon sx={{ minWidth: 38, color: "inherit" }}><AccountBalanceOutlinedIcon fontSize="small" /></ListItemIcon>
           <ListItemText primary="State APO" slotProps={{ primary: { sx: { fontSize: 13, fontWeight: 600 } } }} />
         </ListItemButton>
+        <ListItemButton
+          component={RouterLink}
+          to={`/dashboard/programDivision/central-apo${dashboardQuerySuffix}`}
+          onClick={() => setMobileNavOpen(false)}
+          sx={{ mb: 0.5, borderRadius: 1, color: "#e4efe7", "&.Mui-selected": { bgcolor: "#286347", color: "#fff" }, "&.Mui-selected:hover": { bgcolor: "#286347" } }}
+        >
+          <ListItemIcon sx={{ minWidth: 38, color: "inherit" }}><AccountBalanceOutlinedIcon fontSize="small" /></ListItemIcon>
+          <ListItemText primary="Central Apo" slotProps={{ primary: { sx: { fontSize: 13, fontWeight: 600 } } }} />
+        </ListItemButton>
       </List>
 
       <Box sx={{ flexGrow: 1 }} />
