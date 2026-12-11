@@ -12,12 +12,17 @@ import {
   DialogTitle,
   Divider,
   Drawer,
+  FormControl,
+  FormControlLabel,
+  FormLabel,
   IconButton,
   List,
   ListItemButton,
   ListItemIcon,
   ListItemText,
   Paper,
+  Radio,
+  RadioGroup,
   Stack,
   Table,
   TableBody,
@@ -35,6 +40,7 @@ import {
 import DashboardOutlinedIcon from "@mui/icons-material/DashboardOutlined";
 import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
 import AccountBalanceOutlinedIcon from "@mui/icons-material/AccountBalanceOutlined";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import LogoutIcon from "@mui/icons-material/Logout";
 import MenuIcon from "@mui/icons-material/Menu";
 import SearchIcon from "@mui/icons-material/Search";
@@ -43,6 +49,7 @@ import { Link as RouterLink, Navigate, useNavigate, useParams, useSearchParams }
 import { apiUrls } from "../../api/urls";
 import { logoutAndNavigate } from "../../api/logout";
 import { openProposalPdfPreview } from "../../api/proposalPdf";
+import { SuccessModal } from "../../components/ui";
 
 const drawerWidth = 256;
 const sessionTimeoutSeconds = 60 * 60;
@@ -93,6 +100,13 @@ function PdProposalListingPageContent() {
   const [pdfLoading, setPdfLoading] = useState(false);
   const [pdfError, setPdfError] = useState("");
   const [selectedStatusProposal, setSelectedStatusProposal] = useState(null);
+  const [decision, setDecision] = useState("forward");
+  const [remarks, setRemarks] = useState("");
+  const [decisionError, setDecisionError] = useState("");
+  const [decisionSuccessOpen, setDecisionSuccessOpen] = useState(false);
+  const [decisionSubmitting, setDecisionSubmitting] = useState(false);
+  const [proposalRefreshKey, setProposalRefreshKey] = useState(0);
+  const [latestStatusUpdate, setLatestStatusUpdate] = useState(null);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -132,7 +146,14 @@ function PdProposalListingPageContent() {
         }
 
         const [data, roleStatusData] = await Promise.all([response.json(), roleStatusResponse.json()]);
-        const statusData = { ...data, ...roleStatusData };
+        const statusUpdate = latestStatusUpdate && String(latestStatusUpdate.schemeId) === String(data.schemeId)
+          ? latestStatusUpdate
+          : null;
+        const statusData = {
+          ...data,
+          ...roleStatusData,
+          ...(statusUpdate || {})
+        };
         const proposal = {
           sno: 1,
           schemeId: data.schemeId,
@@ -165,7 +186,7 @@ function PdProposalListingPageContent() {
     };
 
     fetchProposal();
-  }, [schemeId]);
+  }, [latestStatusUpdate, proposalRefreshKey, schemeId]);
 
   const filteredProposals = proposalsData.filter((proposal) =>
     proposal.schemeName.toLowerCase().includes(searchText.toLowerCase()) ||
@@ -182,6 +203,64 @@ function PdProposalListingPageContent() {
       setPdfError(previewError.message);
     } finally {
       setPdfLoading(false);
+    }
+  };
+
+  const handleSubmitDecision = async (event) => {
+    event.preventDefault();
+    setDecisionError("");
+
+    const numericSchemeId = Number(schemeId);
+    if (!schemeId || !Number.isSafeInteger(numericSchemeId) || numericSchemeId <= 0) {
+      setDecisionError("A valid scheme ID is required to submit this decision.");
+      return;
+    }
+
+    const pdRemarks = remarks.trim();
+    if (!pdRemarks) {
+      setDecisionError("Enter remarks or recommendations before submitting.");
+      return;
+    }
+
+    const token = sessionStorage.getItem("campaJwt");
+    if (!token) {
+      setDecisionError("Your session has expired. Please sign in again.");
+      return;
+    }
+
+    setDecisionSubmitting(true);
+    try {
+      const response = await fetch(apiUrls.updateRoleStatus, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          schemeId: numericSchemeId,
+          roleCode: "PD",
+          status: decision === "forward" ? "APPROVED" : "REVERTED",
+          hodRemarks: "",
+          pdRemarks,
+          campaRemarks: ""
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error((await response.text()) || `Request failed with status ${response.status}`);
+      }
+
+      const statusUpdate = await response.json();
+      setLatestStatusUpdate(statusUpdate);
+      setDecision("forward");
+      setRemarks("");
+      setProposalRefreshKey((currentKey) => currentKey + 1);
+      setDecisionSuccessOpen(true);
+    } catch (submitError) {
+      console.error("Error submitting PD decision:", submitError);
+      setDecisionError(submitError.message);
+    } finally {
+      setDecisionSubmitting(false);
     }
   };
 
@@ -299,30 +378,38 @@ function PdProposalListingPageContent() {
         </AppBar>
 
         <Container maxWidth="xl" sx={{ py: { xs: 2.5, md: 4 }, px: { xs: 2, md: 4 } }}>
-          <Paper
-            elevation={0}
-            sx={{ ...dashboardPanelSx, display: "flex", flexDirection: "column", height: { lg: "100%" }, overflow: "hidden" }}
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1fr) 320px" },
+              alignItems: "stretch",
+              gap: 2.5
+            }}
           >
-            <Stack sx={{ p: { xs: 2, md: 3 } }} spacing={2}>
-              <Typography component="h2" sx={{ fontSize: 18, fontWeight: 700, color: "#23332d" }}>
-                Proposals ({proposalsData.length})
-              </Typography>
-              {pdfError && <Alert severity="error" role="alert">{pdfError}</Alert>}
-              <TextField
-                placeholder="Search by scheme name or proposal ID..."
-                size="small"
-                value={searchText}
-                onChange={(event) => {
-                  setSearchText(event.target.value);
-                  setPage(0);
-                }}
-                InputProps={{ startAdornment: <SearchIcon sx={{ mr: 1, color: "#999" }} /> }}
-                sx={{ "& .MuiOutlinedInput-root": { bgcolor: "#f9faf9", borderRadius: 0.75, fontSize: 13 } }}
-              />
-            </Stack>
+            <Paper
+              elevation={0}
+              sx={{ ...dashboardPanelSx, display: "flex", flexDirection: "column", height: { lg: "100%" }, overflow: "hidden" }}
+            >
+              <Stack sx={{ p: { xs: 2, md: 3 } }} spacing={2}>
+                <Typography component="h2" sx={{ fontSize: 18, fontWeight: 700, color: "#23332d" }}>
+                  Proposals ({proposalsData.length})
+                </Typography>
+                {pdfError && <Alert severity="error" role="alert">{pdfError}</Alert>}
+                <TextField
+                  placeholder="Search by scheme name or proposal ID..."
+                  size="small"
+                  value={searchText}
+                  onChange={(event) => {
+                    setSearchText(event.target.value);
+                    setPage(0);
+                  }}
+                  InputProps={{ startAdornment: <SearchIcon sx={{ mr: 1, color: "#999" }} /> }}
+                  sx={{ "& .MuiOutlinedInput-root": { bgcolor: "#f9faf9", borderRadius: 0.75, fontSize: 13 } }}
+                />
+              </Stack>
 
-            <TableContainer sx={{ flexGrow: 1 }}>
-              <Table sx={{ minWidth: 780 }}>
+              <TableContainer sx={{ flexGrow: 1 }}>
+                <Table sx={{ minWidth: 780 }}>
                 <TableHead>
                   <TableRow sx={{ bgcolor: "#174b35", borderBottom: "2px solid #e1e9e3" }}>
                     {["S. No.", "Scheme Name", "Proposal ID", "Scheme Duration", "Total Outlay", "Submission Date", "Proposal Status", "Actions"].map((heading) => (
@@ -378,29 +465,120 @@ function PdProposalListingPageContent() {
                     </TableRow>
                   ))}
                 </TableBody>
-              </Table>
-            </TableContainer>
+                </Table>
+              </TableContainer>
 
-            <TablePagination
-              rowsPerPageOptions={[5, 10, 25]}
-              component="div"
-              count={filteredProposals.length}
-              rowsPerPage={rowsPerPage}
-              page={page}
-              onPageChange={(event, newPage) => setPage(newPage)}
-              onRowsPerPageChange={(event) => {
-                setRowsPerPage(parseInt(event.target.value, 10));
-                setPage(0);
-              }}
-              sx={{
-                mt: "auto",
-                borderTop: "1px solid #edf1ed",
-                "& .MuiTablePagination-root": { fontSize: 13 },
-                "& .MuiTablePagination-selectLabel": { margin: 0 }
-              }}
-            />
-          </Paper>
+              <TablePagination
+                rowsPerPageOptions={[5, 10, 25]}
+                component="div"
+                count={filteredProposals.length}
+                rowsPerPage={rowsPerPage}
+                page={page}
+                onPageChange={(event, newPage) => setPage(newPage)}
+                onRowsPerPageChange={(event) => {
+                  setRowsPerPage(parseInt(event.target.value, 10));
+                  setPage(0);
+                }}
+                sx={{
+                  mt: "auto",
+                  borderTop: "1px solid #edf1ed",
+                  "& .MuiTablePagination-root": { fontSize: 13 },
+                  "& .MuiTablePagination-selectLabel": { margin: 0 }
+                }}
+              />
+            </Paper>
+
+            <Paper
+              component="form"
+              elevation={0}
+              onSubmit={handleSubmitDecision}
+              sx={{ ...dashboardPanelSx, p: 2.5, height: { lg: "100%" }, display: "flex", flexDirection: "column" }}
+            >
+              <FormControl component="fieldset" sx={{ width: "100%" }}>
+                <FormLabel
+                  component="legend"
+                  sx={{ mb: 1.5, color: "#1d382b", fontSize: 14, fontWeight: 700, "&.Mui-focused": { color: "#1d382b" } }}
+                >
+                  Review & Decision by PD <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
+                </FormLabel>
+                <RadioGroup value={decision} onChange={(event) => setDecision(event.target.value)} sx={{ mb: 2 }}>
+                  <FormControlLabel
+                    value="forward"
+                    control={<Radio size="small" sx={{ color: "#c5cbd3", "&.Mui-checked": { color: "#16813b" } }} />}
+                    label={<Typography sx={{ fontSize: 12, fontWeight: 600, color: "#23332d" }}>Approve and Forward to CAMPA</Typography>}
+                    sx={{ alignItems: "center", ml: 0 }}
+                  />
+                  <FormControlLabel
+                    value="return"
+                    control={<Radio size="small" sx={{ color: "#c5cbd3", "&.Mui-checked": { color: "#16813b" } }} />}
+                    label={<Typography sx={{ fontSize: 12, fontWeight: 500, color: "#23332d" }}>Return to HOD with Recommendation</Typography>}
+                    sx={{ alignItems: "center", ml: 0 }}
+                  />
+                </RadioGroup>
+              </FormControl>
+
+              <Typography component="label" htmlFor="pd-decision-remarks" sx={{ display: "block", mb: 0.75, color: "#23332d", fontSize: 12, fontWeight: 700 }}>
+                Remarks / Recommendations <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
+              </Typography>
+              {decisionError && <Alert severity="error" role="alert" sx={{ mb: 1 }}>{decisionError}</Alert>}
+              <TextField
+                id="pd-decision-remarks"
+                data-gramm="false"
+                data-gramm_editor="false"
+                fullWidth
+                multiline
+                minRows={3}
+                value={remarks}
+                onChange={(event) => setRemarks(event.target.value.slice(0, 500))}
+                placeholder="Enter remarks / recommendations (max 500 words)"
+                slotProps={{
+                  htmlInput: {
+                    maxLength: 500,
+                    "aria-label": "Remarks or recommendations",
+                    "data-gramm": "false",
+                    "data-gramm_editor": "false"
+                  }
+                }}
+                sx={{
+                  "& .MuiOutlinedInput-root": { borderRadius: 1, fontSize: 12 },
+                  "& .MuiOutlinedInput-notchedOutline": { borderColor: "#d7dfe7" }
+                }}
+              />
+              <Typography sx={{ mt: 0.5, mb: 2, color: "#687789", fontSize: 11, textAlign: "right" }}>
+                {remarks.length} / 500
+              </Typography>
+
+              <Box sx={{ mt: "auto" }}>
+                <Stack direction="row" justifyContent="flex-end" spacing={1.5}>
+                  <Button
+                    type="submit"
+                    variant="contained"
+                    disabled={decisionSubmitting}
+                    endIcon={<ArrowForwardIcon />}
+                    sx={{
+                      px: 2.5,
+                      bgcolor: "#064b2a",
+                      fontSize: 12,
+                      fontWeight: 700,
+                      textTransform: "none",
+                      "&.Mui-disabled": { bgcolor: "#064b2a", color: "#fff", opacity: 0.55 }
+                    }}
+                  >
+                    {decisionSubmitting ? "Submitting..." : "Submit Decision"}
+                  </Button>
+                </Stack>
+              </Box>
+            </Paper>
+          </Box>
         </Container>
+
+        <SuccessModal
+          open={decisionSuccessOpen}
+          title="Submitted successfully"
+          message="PD decision has been submitted."
+          onClose={() => setDecisionSuccessOpen(false)}
+          buttonText="OK"
+        />
 
         <Dialog open={Boolean(selectedStatusProposal)} onClose={() => setSelectedStatusProposal(null)} maxWidth="xs" fullWidth>
           <DialogTitle sx={{ bgcolor: "#174b35", color: "#fff", fontWeight: 700 }}>Status Details</DialogTitle>
