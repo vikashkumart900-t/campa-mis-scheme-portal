@@ -56,6 +56,7 @@ import FinalReviewApprovalPage from "./FinalReviewApprovalPage";
 import ApprovalLetterPage from "./ApprovalLetterPage";
 import UserManagementPage from "./UserManagementPage";
 import CampaStateApoPage from "./CampaStateApoPage";
+import CampaCentralApoPage from "./CampaCentralApoPage";
 
 const drawerWidth = 256;
 const actionButtonSx = {
@@ -376,13 +377,15 @@ function NationalCampaDashboard() {
     ? "ecGbDecision"
     : location.pathname.endsWith("/state-apo")
       ? "stateApo"
-      : location.pathname.endsWith("/final-review-approval")
-        ? "finalReview"
-        : location.pathname.endsWith("/approval-letter")
-          ? "approvalLetter"
-          : location.pathname.endsWith("/user-management")
-            ? "userManagement"
-            : "dashboard";
+      : location.pathname.endsWith("/central-apo")
+        ? "centralApo"
+        : location.pathname.endsWith("/final-review-approval")
+          ? "finalReview"
+          : location.pathname.endsWith("/approval-letter")
+            ? "approvalLetter"
+            : location.pathname.endsWith("/user-management")
+              ? "userManagement"
+              : "dashboard";
   const [decision, setDecision] = useState("forward");
   const [remarks, setRemarks] = useState("");
   const [decisionError, setDecisionError] = useState("");
@@ -409,6 +412,9 @@ function NationalCampaDashboard() {
   const stateApoUrl = dashboardQuery
     ? `/dashboard/nationalCampa/state-apo?${dashboardQuery}`
     : "/dashboard/nationalCampa/state-apo";
+  const centralApoUrl = dashboardQuery
+    ? `/dashboard/nationalCampa/central-apo?${dashboardQuery}`
+    : "/dashboard/nationalCampa/central-apo";
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const userEmail = sessionStorage.getItem("campaUserEmail");
@@ -573,6 +579,16 @@ function NationalCampaDashboard() {
           <ListItemIcon sx={{ minWidth: 38, color: "inherit" }}><AccountBalanceOutlinedIcon fontSize="small" /></ListItemIcon>
           <ListItemText primary="State Apo" slotProps={{ primary: { sx: { fontSize: 13, fontWeight: 600 } } }} />
         </ListItemButton>
+        <ListItemButton
+          component={RouterLink}
+          to={centralApoUrl}
+          selected={activeSection === "centralApo"}
+          onClick={() => setMobileNavOpen(false)}
+          sx={{ mb: 0.5, borderRadius: 1, color: "#e4efe7", "&.Mui-selected": { bgcolor: "#286347" }, "&.Mui-selected:hover": { bgcolor: "#286347" }, "&:hover": { bgcolor: "#286347" } }}
+        >
+          <ListItemIcon sx={{ minWidth: 38, color: "inherit" }}><AccountBalanceOutlinedIcon fontSize="small" /></ListItemIcon>
+          <ListItemText primary="Central Apo" slotProps={{ primary: { sx: { fontSize: 13, fontWeight: 600 } } }} />
+        </ListItemButton>
       </List>
 
       <Box sx={{ flexGrow: 1 }} />
@@ -627,7 +643,9 @@ function NationalCampaDashboard() {
                         ? "Approval Letter"
                         : activeSection === "stateApo"
                           ? "State Apo"
-                          : "User Management"}
+                          : activeSection === "centralApo"
+                            ? "Central Apo"
+                            : "User Management"}
               </Typography>
             </Box>
             <Stack direction="row" alignItems="center" spacing={1} sx={{ minWidth: 0 }}>
@@ -653,6 +671,7 @@ function NationalCampaDashboard() {
           )}
           {activeSection === "approvalLetter" && <ApprovalLetterPage />}
           {activeSection === "stateApo" && <CampaStateApoPage />}
+          {activeSection === "centralApo" && <CampaCentralApoPage />}
           <Box
             sx={{
               display: activeSection === "dashboard" ? "grid" : "none",
