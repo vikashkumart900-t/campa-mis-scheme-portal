@@ -21,6 +21,7 @@ import CloseIcon from "@mui/icons-material/Close";
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
 import RemoveIcon from "@mui/icons-material/Remove";
 import { apiUrls } from "../../api/urls";
+import { SuccessModal } from "../../components/ui";
 
 const green = "#0b503b";
 const targetInputSx = {
@@ -586,7 +587,6 @@ function CreateIAApoPage() {
         </Typography>
       </Box>
 
-      {submitSuccess && <Alert severity="success" sx={{ mb: 1.5 }}>{submitSuccess}</Alert>}
       {isLoadingApo && <Alert severity="info" sx={{ mb: 1.5 }}>Loading central APO...</Alert>}
       {loadError && <Alert severity="error" sx={{ mb: 1.5 }}>{loadError}</Alert>}
       <Stack spacing={1.75}>
@@ -733,6 +733,14 @@ function CreateIAApoPage() {
           {isSubmitting ? "Submitting..." : "Submit"}
         </Button>
       </Stack>
+
+      <SuccessModal
+        open={Boolean(submitSuccess)}
+        title="Submitted successfully"
+        message={submitSuccess}
+        onClose={() => setSubmitSuccess("")}
+        buttonText="OK"
+      />
     </Paper>
   );
 }

@@ -8,10 +8,12 @@ export default function SuccessModal({ open, title, message, onClose, buttonText
       onClose={onClose}
       maxWidth="sm"
       fullWidth
-      PaperProps={{
-        sx: {
-          borderRadius: "16px",
-          boxShadow: "0 18px 40px rgba(15, 23, 42, 0.12)"
+      slotProps={{
+        paper: {
+          sx: {
+            borderRadius: "16px",
+            boxShadow: "0 18px 40px rgba(15, 23, 42, 0.12)"
+          }
         }
       }}
     >

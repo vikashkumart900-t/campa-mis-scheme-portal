@@ -371,9 +371,9 @@ function CampaCentralApoPage() {
         throw new Error((await response.text()) || `Request failed with status ${response.status}`);
       }
 
-      setDecisionSuccessOpen(true);
       setRemarks("");
       setProposalRefreshKey((current) => current + 1);
+      setDecisionSuccessOpen(true);
     } catch (submitError) {
       console.error("Error submitting Central Apo CAMPA decision:", submitError);
       setDecisionError(submitError instanceof Error ? submitError.message : "Failed to submit the CAMPA decision.");
