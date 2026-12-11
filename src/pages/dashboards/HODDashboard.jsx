@@ -38,6 +38,7 @@ import {
   useTheme
 } from "@mui/material";
 import DashboardOutlinedIcon from "@mui/icons-material/DashboardOutlined";
+import AccountBalanceOutlinedIcon from "@mui/icons-material/AccountBalanceOutlined";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import LogoutIcon from "@mui/icons-material/Logout";
 import MenuIcon from "@mui/icons-material/Menu";
@@ -348,6 +349,8 @@ function HODDashboard() {
   const [proposalRefreshKey, setProposalRefreshKey] = useState(0);
   const [latestStatusUpdate, setLatestStatusUpdate] = useState(null);
   const [searchParams] = useSearchParams();
+  const dashboardQuery = searchParams.toString();
+  const dashboardQuerySuffix = dashboardQuery ? `?${dashboardQuery}` : "";
   const schemeIdParam = searchParams.get("schemeId");
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
@@ -431,6 +434,15 @@ function HODDashboard() {
           <ListItemIcon sx={{ minWidth: 38, color: "inherit" }}><DashboardOutlinedIcon fontSize="small" /></ListItemIcon>
           <ListItemText primary="Dashboard" slotProps={{ primary: { sx: { fontSize: 13, fontWeight: 600 } } }} />
         </ListItemButton>
+        <ListItemButton
+          component={RouterLink}
+          to={`/dashboard/hod/central-apo${dashboardQuerySuffix}`}
+          onClick={() => setMobileNavOpen(false)}
+          sx={{ mb: 0.5, borderRadius: 1, color: "#fff", "&.Mui-selected": { bgcolor: "#286347" }, "&.Mui-selected:hover": { bgcolor: "#286347" } }}
+        >
+          <ListItemIcon sx={{ minWidth: 38, color: "inherit" }}><AccountBalanceOutlinedIcon fontSize="small" /></ListItemIcon>
+          <ListItemText primary="Central Apo" slotProps={{ primary: { sx: { fontSize: 13, fontWeight: 600 } } }} />
+        </ListItemButton>
       </List>
 
       <Box sx={{ flexGrow: 1 }} />
@@ -498,92 +510,92 @@ function HODDashboard() {
               gap: 2.5
             }}
           >
-            <HODProposalsTable refreshKey={proposalRefreshKey} latestStatusUpdate={latestStatusUpdate} />
-            <Paper
-              component="form"
-              elevation={0}
-              onSubmit={handleSubmitDecision}
-              sx={{ ...dashboardPanelSx, p: 2.5, height: { lg: "100%" }, display: "flex", flexDirection: "column" }}
-            >
-              <FormControl component="fieldset" sx={{ width: "100%" }}>
-                <FormLabel
-                  component="legend"
-                  sx={{ mb: 1.5, color: "#1d382b", fontSize: 14, fontWeight: 700, "&.Mui-focused": { color: "#1d382b" } }}
-                >
-                  Review & Decision by HOD <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
-                </FormLabel>
-                <RadioGroup
-                  value={decision}
-                  onChange={(event) => setDecision(event.target.value)}
-                  sx={{ mb: 2 }}
-                >
-                  <FormControlLabel
-                    value="forward"
-                    control={<Radio size="small" sx={{ color: "#c5cbd3", "&.Mui-checked": { color: "#16813b" } }} />}
-                    label={<Typography sx={{ fontSize: 12, fontWeight: 600, color: "#23332d" }}>Approve and Forward to PD</Typography>}
-                    sx={{ alignItems: "center", ml: 0 }}
-                  />
-                  <FormControlLabel
-                    value="return"
-                    control={<Radio size="small" sx={{ color: "#c5cbd3", "&.Mui-checked": { color: "#16813b" } }} />}
-                    label={<Typography sx={{ fontSize: 12, fontWeight: 500, color: "#23332d" }}>Return to IA with Recommendation</Typography>}
-                    sx={{ alignItems: "center", ml: 0 }}
-                  />
-                </RadioGroup>
-              </FormControl>
-
-              <Typography component="label" htmlFor="hod-decision-remarks" sx={{ display: "block", mb: 0.75, color: "#23332d", fontSize: 12, fontWeight: 700 }}>
-                Remarks / Recommendations <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
-              </Typography>
-              {decisionError && <Alert severity="error" role="alert" sx={{ mb: 1 }}>{decisionError}</Alert>}
-              <TextField
-                id="hod-decision-remarks"
-                data-gramm="false"
-                data-gramm_editor="false"
-                fullWidth
-                multiline
-                minRows={3}
-                value={remarks}
-                onChange={(event) => setRemarks(event.target.value.slice(0, 500))}
-                placeholder="Enter remarks / recommendations (max 500 words)"
-                slotProps={{
-                  htmlInput: {
-                    maxLength: 500,
-                    "aria-label": "Remarks or recommendations",
-                    "data-gramm": "false",
-                    "data-gramm_editor": "false"
-                  }
-                }}
-                sx={{
-                  "& .MuiOutlinedInput-root": { borderRadius: 1, fontSize: 12 },
-                  "& .MuiOutlinedInput-notchedOutline": { borderColor: "#d7dfe7" }
-                }}
-              />
-              <Typography sx={{ mt: 0.5, mb: 2, color: "#687789", fontSize: 11, textAlign: "right" }}>
-                {remarks.length} / 500
-              </Typography>
-
-              <Box sx={{ mt: "auto" }}>
-                <Stack direction="row" justifyContent="flex-end" spacing={1.5}>
-                  <Button
-                    type="submit"
-                    variant="contained"
-                    disabled={decisionSubmitting}
-                    endIcon={<ArrowForwardIcon />}
-                    sx={{
-                      px: 2.5,
-                      bgcolor: "#064b2a",
-                      fontSize: 12,
-                      fontWeight: 700,
-                      textTransform: "none",
-                      "&.Mui-disabled": { bgcolor: "#064b2a", color: "#fff", opacity: 0.55 }
-                    }}
+              <HODProposalsTable refreshKey={proposalRefreshKey} latestStatusUpdate={latestStatusUpdate} />
+              <Paper
+                component="form"
+                elevation={0}
+                onSubmit={handleSubmitDecision}
+                sx={{ ...dashboardPanelSx, p: 2.5, height: { lg: "100%" }, display: "flex", flexDirection: "column" }}
+              >
+                <FormControl component="fieldset" sx={{ width: "100%" }}>
+                  <FormLabel
+                    component="legend"
+                    sx={{ mb: 1.5, color: "#1d382b", fontSize: 14, fontWeight: 700, "&.Mui-focused": { color: "#1d382b" } }}
                   >
-                    {decisionSubmitting ? "Submitting..." : "Submit Decision"}
-                  </Button>
-                </Stack>
-              </Box>
-            </Paper>
+                    Review & Decision by HOD <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
+                  </FormLabel>
+                  <RadioGroup
+                    value={decision}
+                    onChange={(event) => setDecision(event.target.value)}
+                    sx={{ mb: 2 }}
+                  >
+                    <FormControlLabel
+                      value="forward"
+                      control={<Radio size="small" sx={{ color: "#c5cbd3", "&.Mui-checked": { color: "#16813b" } }} />}
+                      label={<Typography sx={{ fontSize: 12, fontWeight: 600, color: "#23332d" }}>Approve and Forward to PD</Typography>}
+                      sx={{ alignItems: "center", ml: 0 }}
+                    />
+                    <FormControlLabel
+                      value="return"
+                      control={<Radio size="small" sx={{ color: "#c5cbd3", "&.Mui-checked": { color: "#16813b" } }} />}
+                      label={<Typography sx={{ fontSize: 12, fontWeight: 500, color: "#23332d" }}>Return to IA with Recommendation</Typography>}
+                      sx={{ alignItems: "center", ml: 0 }}
+                    />
+                  </RadioGroup>
+                </FormControl>
+
+                <Typography component="label" htmlFor="hod-decision-remarks" sx={{ display: "block", mb: 0.75, color: "#23332d", fontSize: 12, fontWeight: 700 }}>
+                  Remarks / Recommendations <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
+                </Typography>
+                {decisionError && <Alert severity="error" role="alert" sx={{ mb: 1 }}>{decisionError}</Alert>}
+                <TextField
+                  id="hod-decision-remarks"
+                  data-gramm="false"
+                  data-gramm_editor="false"
+                  fullWidth
+                  multiline
+                  minRows={3}
+                  value={remarks}
+                  onChange={(event) => setRemarks(event.target.value.slice(0, 500))}
+                  placeholder="Enter remarks / recommendations (max 500 words)"
+                  slotProps={{
+                    htmlInput: {
+                      maxLength: 500,
+                      "aria-label": "Remarks or recommendations",
+                      "data-gramm": "false",
+                      "data-gramm_editor": "false"
+                    }
+                  }}
+                  sx={{
+                    "& .MuiOutlinedInput-root": { borderRadius: 1, fontSize: 12 },
+                    "& .MuiOutlinedInput-notchedOutline": { borderColor: "#d7dfe7" }
+                  }}
+                />
+                <Typography sx={{ mt: 0.5, mb: 2, color: "#687789", fontSize: 11, textAlign: "right" }}>
+                  {remarks.length} / 500
+                </Typography>
+
+                <Box sx={{ mt: "auto" }}>
+                  <Stack direction="row" justifyContent="flex-end" spacing={1.5}>
+                    <Button
+                      type="submit"
+                      variant="contained"
+                      disabled={decisionSubmitting}
+                      endIcon={<ArrowForwardIcon />}
+                      sx={{
+                        px: 2.5,
+                        bgcolor: "#064b2a",
+                        fontSize: 12,
+                        fontWeight: 700,
+                        textTransform: "none",
+                        "&.Mui-disabled": { bgcolor: "#064b2a", color: "#fff", opacity: 0.55 }
+                      }}
+                    >
+                      {decisionSubmitting ? "Submitting..." : "Submit Decision"}
+                    </Button>
+                  </Stack>
+                </Box>
+              </Paper>
           </Box>
         </Container>
 

@@ -43,6 +43,10 @@ export async function fetchApoPdf(schemeId, officeId) {
   return fetchPdf(apiUrls.apoPdf, schemeId, officeId);
 }
 
+export async function fetchCentralApoPdf(schemeId, organizationId) {
+  return fetchPdf(apiUrls.centralApoPdf, schemeId, organizationId);
+}
+
 async function openPdfPreview(loadPdf) {
   const previewWindow = window.open("", "_blank");
   if (!previewWindow) {
@@ -66,4 +70,8 @@ export async function openProposalPdfPreview(schemeId) {
 
 export async function openApoPdfPreview(schemeId, officeId) {
   return openPdfPreview(() => fetchApoPdf(schemeId, officeId));
+}
+
+export async function openCentralApoPdfPreview(schemeId, organizationId) {
+  return openPdfPreview(() => fetchCentralApoPdf(schemeId, organizationId));
 }

@@ -7,6 +7,7 @@ import { logoutAndNavigate } from "../api/logout";
 import AasthaVanProposalForm from "../features/aastha-van/AasthaVanProposalForm";
 import AasthaVanProjectInventory from "../features/aastha-van/AasthaVanProjectInventory";
 import HODDashboard from "./dashboards/HODDashboard";
+import HodCentralApoPage from "./dashboards/HodCentralApoPage";
 import IADashboard from "./dashboards/IADashboard";
 import PDDashboard from "./dashboards/PDDashboard";
 import NationalCampaDashboard from "./dashboards/NationalCampaDashboard";
@@ -197,6 +198,10 @@ function UserDashboard() {
   }
 
   if (userType === "hod") {
+    if (location.pathname.endsWith("/central-apo")) {
+      return <HodCentralApoPage />;
+    }
+
     return <HODDashboard />;
   }
 
