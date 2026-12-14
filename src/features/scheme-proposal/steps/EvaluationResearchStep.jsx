@@ -292,7 +292,7 @@ function EvaluationResearchStep() {
     watch,
     formState: { errors }
   } = useFormContext();
-  const [summaryStatus, setSummaryStatus] = useState("");
+  //const [summaryStatus, setSummaryStatus] = useState("");
   const [evaluationLoading, setEvaluationLoading] = useState(true);
   const [evaluationError, setEvaluationError] = useState("");
   const researchAspects = watch("evaluationResearch.researchAspects") || "";
@@ -401,19 +401,19 @@ function EvaluationResearchStep() {
     "evaluationResearch.midtermEvaluation"
   ]);
 
-  const summarizeResearch = () => {
-    const summary = extractiveSummary(researchAspects.trim());
-    if (!summary) {
-      setSummaryStatus("Enter research aspects before generating a summary.");
-      return;
-    }
+  // const summarizeResearch = () => {
+  //   const summary = extractiveSummary(researchAspects.trim());
+  //   if (!summary) {
+  //     setSummaryStatus("Enter research aspects before generating a summary.");
+  //     return;
+  //   }
 
-    setValue("evaluationResearch.researchHighlights", summary, {
-      shouldDirty: true,
-      shouldValidate: true
-    });
-    setSummaryStatus("Summary generated locally. Review and edit it before continuing.");
-  };
+  //   setValue("evaluationResearch.researchHighlights", summary, {
+  //     shouldDirty: true,
+  //     shouldValidate: true
+  //   });
+  //   setSummaryStatus("Summary generated locally. Review and edit it before continuing.");
+  // };
 
   return (
     <>
@@ -489,7 +489,7 @@ function EvaluationResearchStep() {
               })}
             />
           </Box>
-          <Button
+          {/* <Button
             type="button"
             onClick={summarizeResearch}
             startIcon={<Sparkles size={14} />}
@@ -509,8 +509,8 @@ function EvaluationResearchStep() {
             }}
           >
             Summarize for research aspects
-          </Button>
-          <Box sx={{ gridColumn: "1 / -1" }}>
+          </Button> */}
+          {/* <Box sx={{ gridColumn: "1 / -1" }}>
             <Typography component="label" htmlFor="research-highlights" sx={fieldLabelSx}>
               8.2 Unique Highlight Including Research Aspects
             </Typography>
@@ -529,7 +529,7 @@ function EvaluationResearchStep() {
                 {summaryStatus}
               </Typography>
             )}
-          </Box>
+          </Box> */}
         </Box>
       </Paper>
     </>

@@ -11,7 +11,7 @@ import {
   TextField,
   Typography
 } from "@mui/material";
-import { FileText } from "lucide-react";
+import { FileText, Info } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { useFormContext } from "react-hook-form";
 import { apiUrls } from "../../../api/urls";
@@ -153,6 +153,26 @@ function TechExitDeclarationStep() {
           <Box>
             <Typography component="label" sx={{ ...uploadTitleSx, color: "#132e4c" }}>
               12.1 DESCRIPTION OF TECHNOLOGICAL INTERVENTION IN IMPLEMENTING THE SCHEME <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
+              <Box
+                component="span"
+                title="DESCRIPTION OF TECHNOLOGICAL INTERVENTION"
+                sx={{
+                  ml: 0.5,
+                  width: 16,
+                  height: 16,
+                  borderRadius: "50%",
+                  bgcolor: "#eaf4ff",
+                  color: "#1e88e5",
+                  display: "inline-grid",
+                  placeItems: "center",
+                  verticalAlign: "middle",
+                  position: "relative",
+                  top: -2,
+                  cursor: "help"
+                }}
+                >
+                <Info size={10} />
+              </Box>
             </Typography>
             <TextField
               fullWidth
@@ -219,6 +239,26 @@ function TechExitDeclarationStep() {
           <Box>
             <Typography component="label" sx={{ ...uploadTitleSx, color: "#132e4c" }}>
               13.1 DESCRIPTION OF EXIT PROTOCOL OF THE SCHEME <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
+              <Box
+                component="span"
+                title="DESCRIPTION OF EXIT PROTOCOL"
+                sx={{
+                  ml: 0.5,
+                  width: 16,
+                  height: 16,
+                  borderRadius: "50%",
+                  bgcolor: "#eaf4ff",
+                  color: "#1e88e5",
+                  display: "inline-grid",
+                  placeItems: "center",
+                  verticalAlign: "middle",
+                  position: "relative",
+                  top: -2,
+                  cursor: "help"
+                }}
+              >
+                <Info size={10} />
+              </Box>
             </Typography>
             <TextField
               fullWidth

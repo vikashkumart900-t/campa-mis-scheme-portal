@@ -281,7 +281,7 @@ function InstallmentStep() {
         </Typography>
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(3, minmax(0, 1fr))" }, gap: 1.5 }}>
           <FormControl error={Boolean(errors?.installment?.bankDetails?.accountName)}>
-            <Typography component="label" sx={labelSx}>Account Name *</Typography>
+            <Typography component="label" sx={labelSx}>Account Name <Box component="span" sx={{ color: "#d32f2f" }}>*</Box></Typography>
             <TextField
               fullWidth
               size="small"
@@ -293,7 +293,7 @@ function InstallmentStep() {
             />
           </FormControl>
           <FormControl error={Boolean(errors?.installment?.bankDetails?.bankName)}>
-            <Typography component="label" sx={labelSx}>Bank Name *</Typography>
+            <Typography component="label" sx={labelSx}>Bank Name <Box component="span" sx={{ color: "#d32f2f" }}>*</Box></Typography>
             <TextField
               fullWidth
               size="small"
@@ -305,7 +305,7 @@ function InstallmentStep() {
             />
           </FormControl>
           <FormControl error={Boolean(errors?.installment?.bankDetails?.ifscCode)}>
-            <Typography component="label" sx={labelSx}>IFSC Code *</Typography>
+            <Typography component="label" sx={labelSx}>IFSC Code <Box component="span" sx={{ color: "#d32f2f" }}>*</Box></Typography>
             <TextField
               fullWidth
               size="small"
@@ -321,7 +321,7 @@ function InstallmentStep() {
             />
           </FormControl>
           <FormControl sx={{ gridColumn: { xs: "auto", md: "1 / -1" } }} error={Boolean(errors?.installment?.bankDetails?.branchNameAddress)}>
-            <Typography component="label" sx={labelSx}>Branch Name &amp; Address *</Typography>
+            <Typography component="label" sx={labelSx}>Branch Name &amp; Address <Box component="span" sx={{ color: "#d32f2f" }}>*</Box></Typography>
             <TextField
               fullWidth
               multiline
@@ -334,7 +334,7 @@ function InstallmentStep() {
             />
           </FormControl>
           <FormControl error={Boolean(errors?.installment?.bankDetails?.accountNumber)}>
-            <Typography component="label" sx={labelSx}>Account Number *</Typography>
+            <Typography component="label" sx={labelSx}>Account Number <Box component="span" sx={{ color: "#d32f2f" }}>*</Box></Typography>
             <TextField
               fullWidth
               size="small"
@@ -349,7 +349,7 @@ function InstallmentStep() {
             />
           </FormControl>
           <FormControl error={Boolean(errors?.installment?.bankDetails?.confirmAccountNumber)}>
-            <Typography component="label" sx={labelSx}>Confirm Account Number *</Typography>
+            <Typography component="label" sx={labelSx}>Confirm Account Number <Box component="span" sx={{ color: "#d32f2f" }}>*</Box></Typography>
             <TextField
               fullWidth
               size="small"

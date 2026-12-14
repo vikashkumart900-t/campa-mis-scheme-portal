@@ -4,7 +4,7 @@ import { Download, Eye, FileText, Info } from "lucide-react";
 import { useFormContext } from "react-hook-form";
 import { apiUrls } from "../../../api/urls";
 import { fetchProposalPdf, openProposalPdfPreview } from "../../../api/proposalPdf";
-
+ 
 function base64ToFile(fileName, fileData) {
   if (!fileData) return null;
 
@@ -39,7 +39,7 @@ function FileUploadRow({ label, fieldName, optional = false, info = false, error
       <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.75 }}>
         <Typography component="label" htmlFor={inputId} sx={{ fontSize: 10, fontWeight: 700, color: "#344457", textTransform: "uppercase" }}>
           {label}
-          {!optional && <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>}
+          {!optional && <Box component="span" sx={{ color: "#d32f2f" }}> *</Box>}
         </Typography>
         {optional ? (
           <Typography component="span" sx={{ fontSize: 10, color: "#4d5764" }}>(optional)</Typography>
@@ -49,21 +49,21 @@ function FileUploadRow({ label, fieldName, optional = false, info = false, error
             component="span"
             title={
               label === "Upload Signature"
-                ? "Upload your signature in png format"
-                : "Upload multiple files (.pdf, .doc, .docx, images)"
+                ? "Upload your signature in PNG format (max 40 MB)"
+                : "Upload supported files (.pdf, .doc, .docx, images; max 40 MB)"
             }
             sx={{
-              width: 18,
-              height: 18,
+              width: 16,
+              height: 16,
               borderRadius: "50%",
-              background: "#1e88e5",
-              color: "#fff",
+              bgcolor: "#eaf4ff",
+              color: "#1e88e5",
               display: "grid",
               placeItems: "center",
               cursor: "help"
             }}
           >
-            <Info size={11} />
+            <Info size={10} />
           </Box>
         ) : null}
       </Box>
@@ -100,7 +100,11 @@ function FileUploadRow({ label, fieldName, optional = false, info = false, error
             type="file"
             hidden
             {...register(fieldName, {
-              required: !optional ? `${label} is required.` : false
+              required: !optional ? `${label} is required.` : false,
+              validate: (files) =>
+                !files?.[0] ||
+                files[0].size <= 40 * 1024 * 1024 ||
+                "File must be 40 MB or smaller."
             })}
           />
         </Button>
@@ -353,7 +357,7 @@ function ReviewSubmissionStep({ schemeId }) {
         <FileUploadRow
           label="Upload Signature"
           fieldName="signatureFile"
-          info
+          info 
           error={errors.signatureFile}
         />
         <FileUploadRow

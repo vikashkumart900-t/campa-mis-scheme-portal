@@ -94,13 +94,13 @@ function parseDeliverablesWorksheet(rows, dateOfProposal, expectedCompletionDate
     unit: headers.indexOf("unit"),
     initiationDate: headers.indexOf("initiation date"),
     closingDate: headers.indexOf("closing date"),
-    financialOutlay: headers.indexOf("financial outlay (rs. in lakhs)"),
+    financialOutlay: headers.indexOf("financial outlay (Rs)"),
     remarks: headers.indexOf("remarks")
   };
   const requiredHeaders = Object.entries(columns).filter(([key]) => key !== "remarks");
   const missingHeader = requiredHeaders.find(([, index]) => index < 0);
   if (missingHeader) {
-    throw new Error("Excel must have columns: Deliverable, Unit, Initiation Date, Closing Date, Financial Outlay (Rs. in Lakhs), Remarks.");
+    throw new Error("Excel must have columns: Deliverable, Unit, Initiation Date, Closing Date, Financial Outlay (Rs), Remarks.");
   }
 
   const deliverables = rows.slice(1).flatMap((row, index) => {
@@ -322,7 +322,7 @@ function GanttPreview({ items }) {
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(3, minmax(0, 1fr))" }, gap: 1, p: 1.5, bgcolor: "#f8f9fa" }}>
         {[
           ["Deliverables", items.length],
-          ["Total outlay (Lakhs)", `₹${totalOutlay.toFixed(2)}`],
+          ["Total outlay (RS)", `₹${totalOutlay.toFixed(2)}`],
           ["Timeline span", `${timelineMonths}mo`]
         ].map(([label, value]) => (
           <Box key={label} sx={{ px: 1, py: 0.5 }}>
@@ -629,7 +629,7 @@ function DeliverablesStep() {
       const { default: writeXlsxFile } = await import("write-excel-file/browser");
       const workbook = writeXlsxFile(
         [
-          ["Deliverable", "Unit", "Initiation Date", "Closing Date", "Financial Outlay (Rs. in Lakhs)", "Remarks"],
+          ["Deliverable", "Unit", "Initiation Date", "Closing Date", "Financial Outlay (Rs)", "Remarks"],
           ["Example deliverable", "Number", "01-04-2026", "31-03-2027", 10, "Example remarks"]
         ],
         { sheet: "Deliverables" }
