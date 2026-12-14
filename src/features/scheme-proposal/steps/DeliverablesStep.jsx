@@ -463,11 +463,12 @@ function DeliverablesStep() {
   const items = watch("deliverables.items") || [];
   const nationalImportance = watch("deliverables.nationalImportance") || [];
   const internationalFootprints = watch("deliverables.internationalFootprints") || [];
-  const yearlyExpenditures = watch("deliverables.yearWiseExpenditures") || [];
-  const expenditureType = watch("deliverables.expenditureType");
   const dateOfProposal = watch("dateOfProposal");
   const expectedCompletionDate = watch("expectedCompletionDate");
   const financialYears = getFinancialYears(dateOfProposal, expectedCompletionDate);
+  const expenditureRows = yearWiseFields.length
+    ? yearWiseFields
+    : financialYears.map((financialYear) => ({ financialYear }));
   const [uploadError, setUploadError] = useState("");
   const [uploadStatus, setUploadStatus] = useState("");
   const [isReadingFile, setIsReadingFile] = useState(false);
@@ -529,14 +530,7 @@ function DeliverablesStep() {
           if (deliverable.id) {
             setValue("deliverables.id", deliverable.id, { shouldDirty: false });
           }
-          if (deliverable.expenditureType) {
-            const expenditureTypeValue = deliverable.expenditureType === "YEAR_WISE" ? "yearWise" : 
-                                        deliverable.expenditureType === "ACTIVITY_WISE" ? "activityWise" : 
-                                        deliverable.expenditureType;
-            setValue("deliverables.expenditureType", expenditureTypeValue, { shouldDirty: false });
-          } else {
-            setValue("deliverables.expenditureType", "yearWise", { shouldDirty: false });
-          }
+          setValue("deliverables.expenditureType", "yearWise", { shouldDirty: false });
           if (deliverable.totalOutlay) {
             setValue("deliverables.totalOutlay", deliverable.totalOutlay, { shouldDirty: false });
           }
@@ -731,7 +725,7 @@ function DeliverablesStep() {
 
       <Box sx={{ mt: 2.5 }}>
         <Typography sx={{ mb: 0.75, color: "#344457", fontSize: 10, fontWeight: 700, textTransform: "uppercase" }}>
-          6.2 Year-wise Estimated Expenditure (Select Anyone)
+          6.2 Year-wise Estimated Expenditure
         </Typography>
         <FormControl error={Boolean(errors?.deliverables?.expenditureType)}>
           <Controller
@@ -746,12 +740,6 @@ function DeliverablesStep() {
                 sx={{ columnGap: 1.5, rowGap: 0, flexWrap: "wrap" }}
               >
                 <FormControlLabel
-                  value="activityWise"
-                  control={<Radio size="small" />}
-                  label="Activity-wise (from Deliverables)"
-                  sx={{ mr: 1, "& .MuiFormControlLabel-label": { color: "#7a8798", fontSize: 11 } }}
-                />
-                <FormControlLabel
                   value="yearWise"
                   control={<Radio size="small" />}
                   label="Year-wise (Financial Year)"
@@ -764,118 +752,67 @@ function DeliverablesStep() {
         </FormControl>
       </Box>
 
-      {expenditureType === "activityWise" && (
-        <TableContainer sx={{ mt: 1.5, border: "1px solid #e0e4ea", borderRadius: 1, bgcolor: "#fff" }}>
-          <Table size="small" aria-label="Activity-wise estimated expenditure">
+      <Box sx={{ mt: 1.5 }}>
+        <Box sx={{ mb: 1.5, display: "flex", alignItems: "center", gap: 0.75, p: 1.25, border: "1px solid #b8dfc8", borderRadius: 1, bgcolor: "#eaf5ee", color: "#075b35" }}>
+          <Info size={13} />
+          <Typography sx={{ fontSize: 10 }}>
+            Financial years will be calculated based on Date of Proposal and Expected Date of Completion
+          </Typography>
+        </Box>
+        <TableContainer sx={{ border: "1px solid #e0e4ea", borderRadius: 1, bgcolor: "#fff" }}>
+          <Table size="small" aria-label="Year-wise estimated expenditure">
             <TableHead>
               <TableRow>
-                <TableCell sx={{ ...tableHeaderSx, width: "18%" }}>S. No.</TableCell>
-                <TableCell sx={{ ...tableHeaderSx, width: "34%" }}>Deliverable</TableCell>
-                <TableCell sx={{ ...tableHeaderSx, borderRight: 0 }}>Financial Outlay (Rs. in Lakhs)</TableCell>
+                <TableCell sx={{ ...tableHeaderSx, width: "38%" }}>Financial Year</TableCell>
+                <TableCell sx={{ ...tableHeaderSx, borderRight: 0 }}>Expenditure (Rs)</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
-              {items.map((item, index) => (
-                <TableRow key={`${item?.description || "deliverable"}-${index}`}>
-                  <TableCell sx={{ ...tableCellSx, width: "18%", fontSize: 11 }}>{index + 1}</TableCell>
-                  <TableCell sx={{ ...tableCellSx, width: "34%", fontSize: 11 }}>{item?.description || ""}</TableCell>
-                  <TableCell sx={{ ...tableCellSx, borderRight: 0, fontSize: 11 }}>{item?.financialOutlay ?? ""}</TableCell>
+              {expenditureRows.length ? expenditureRows.map((row, index) => (
+                <TableRow key={row.financialYear || index}>
+                  <TableCell sx={{ ...tableCellSx, width: "38%", fontSize: 11 }}>{row.financialYear || financialYears[index]}</TableCell>
+                  <TableCell sx={{ ...tableCellSx, borderRight: 0 }}>
+                    <input
+                      type="hidden"
+                      {...register(`deliverables.yearWiseExpenditures.${index}.financialYear`)}
+                      value={row.financialYear || financialYears[index] || ""}
+                    />
+                    <Controller
+                      name={`deliverables.yearWiseExpenditures.${index}.expenditure`}
+                      control={control}
+                      rules={{
+                        required: "Expenditure is required.",
+                        min: { value: 0, message: "Expenditure cannot be negative." }
+                      }}
+                      render={({ field, fieldState: { error } }) => (
+                        <TextField
+                          {...field}
+                          type="number"
+                          placeholder="Enter amount"
+                          fullWidth
+                          size="small"
+                          sx={inputSx}
+                          error={Boolean(error)}
+                          helperText={error?.message}
+                          slotProps={{ htmlInput: { min: 0, step: "any" } }}
+                          value={field.value || ""}
+                          onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : "")}
+                        />
+                      )}
+                    />
+                  </TableCell>
                 </TableRow>
-              ))}
+              )) : (
+                <TableRow>
+                  <TableCell colSpan={2} sx={{ py: 1.25, color: "#65758b", fontSize: 11 }}>
+                    Enter the Date of Proposal and Expected Completion Date in Section 3 to generate financial years.
+                  </TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
         </TableContainer>
-      )}
-
-      {expenditureType === "yearWise" && (
-        <Box sx={{ mt: 1.5 }}>
-          <Box sx={{ mb: 1.5, display: "flex", alignItems: "center", gap: 0.75, p: 1.25, border: "1px solid #b8dfc8", borderRadius: 1, bgcolor: "#eaf5ee", color: "#075b35" }}>
-            <Info size={13} />
-            <Typography sx={{ fontSize: 10 }}>
-              Financial years will be calculated based on Date of Proposal and Expected Date of Completion
-            </Typography>
-          </Box>
-          <TableContainer sx={{ border: "1px solid #e0e4ea", borderRadius: 1, bgcolor: "#fff" }}>
-            <Table size="small" aria-label="Year-wise estimated expenditure">
-              <TableHead>
-                <TableRow>
-                  <TableCell sx={{ ...tableHeaderSx, width: "38%" }}>Financial Year</TableCell>
-                  <TableCell sx={{ ...tableHeaderSx, borderRight: 0 }}>Expenditure (Rs)</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {yearlyExpenditures.length ? yearlyExpenditures.map((row, index) => (
-                  <TableRow key={row.financialYear || index}>
-                    <TableCell sx={{ ...tableCellSx, width: "38%", fontSize: 11 }}>{row.financialYear}</TableCell>
-                    <TableCell sx={{ ...tableCellSx, borderRight: 0 }}>
-                      <input type="hidden" {...register(`deliverables.yearWiseExpenditures.${index}.financialYear`)} value={row.financialYear} />
-                      <Controller
-                        name={`deliverables.yearWiseExpenditures.${index}.expenditure`}
-                        control={control}
-                        rules={{
-                          required: "Expenditure is required.",
-                          min: { value: 0, message: "Expenditure cannot be negative." }
-                        }}
-                        render={({ field, fieldState: { error } }) => (
-                          <TextField
-                            {...field}
-                            type="number"
-                            placeholder="Enter amount"
-                            fullWidth
-                            size="small"
-                            sx={inputSx}
-                            error={Boolean(error)}
-                            helperText={error?.message}
-                            slotProps={{ htmlInput: { min: 0, step: "any" } }}
-                            value={field.value || ""}
-                            onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : "")}
-                          />
-                        )}
-                      />
-                    </TableCell>
-                  </TableRow>
-                )) : financialYears.length ? financialYears.map((financialYear, index) => (
-                  <TableRow key={financialYear}>
-                    <TableCell sx={{ ...tableCellSx, width: "38%", fontSize: 11 }}>{financialYear}</TableCell>
-                    <TableCell sx={{ ...tableCellSx, borderRight: 0 }}>
-                      <input type="hidden" {...register(`deliverables.yearWiseExpenditures.${index}.financialYear`)} value={financialYear} />
-                      <Controller
-                        name={`deliverables.yearWiseExpenditures.${index}.expenditure`}
-                        control={control}
-                        rules={{
-                          required: "Expenditure is required.",
-                          min: { value: 0, message: "Expenditure cannot be negative." }
-                        }}
-                        render={({ field, fieldState: { error } }) => (
-                          <TextField
-                            {...field}
-                            type="number"
-                            placeholder="Enter amount"
-                            fullWidth
-                            size="small"
-                            sx={inputSx}
-                            error={Boolean(error)}
-                            helperText={error?.message}
-                            slotProps={{ htmlInput: { min: 0, step: "any" } }}
-                            value={field.value || ""}
-                            onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : "")}
-                          />
-                        )}
-                      />
-                    </TableCell>
-                  </TableRow>
-                )) : (
-                  <TableRow>
-                    <TableCell colSpan={2} sx={{ py: 1.25, color: "#65758b", fontSize: 11 }}>
-                      Enter the Date of Proposal and Expected Completion Date in Section 3 to generate financial years.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        </Box>
-      )}
+      </Box>
 
       <Box sx={{ mt: 2.5, display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(2, minmax(0, 1fr))" }, gap: 2 }}>
         <DescriptionList

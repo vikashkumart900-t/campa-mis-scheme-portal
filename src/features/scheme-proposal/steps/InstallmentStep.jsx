@@ -157,17 +157,17 @@ function InstallmentStep() {
 
   return (
     <Box sx={{ width: "100%" }}>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, mb: 1.5, pb: 1.5, borderBottom: "1px solid #e8d7a4" }}>
+      {/* <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, mb: 1.5, pb: 1.5, borderBottom: "1px solid #e8d7a4" }}>
         <Box sx={{ width: 18, height: 18, borderRadius: "50%", border: "1.5px solid #1b8d63", bgcolor: "#dfeee5", display: "grid", placeItems: "center", flexShrink: 0 }}>
           <Box sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: "#1b8d63" }} />
         </Box>
         <Typography component="h1" sx={{ fontSize: 14, fontWeight: 700, color: "#132e4c", lineHeight: 1.2 }}>
           Installment Report
         </Typography>
-      </Box>
+      </Box> */}
 
       <Typography sx={{ mb: 2, color: "#425162", fontSize: 12, lineHeight: 1.5 }}>
-        Please provide the installments yet to be released (New) and the bank details.
+        Please provide the bank details below for the scheme.
       </Typography>
       {bankDetailsLoadError && (
         <Typography role="alert" sx={{ mb: 1, color: "error.main", fontSize: 12 }}>
@@ -194,7 +194,7 @@ function InstallmentStep() {
           </Box>
         </Box>
 
-        <Typography component="h2" sx={{ mb: 0.75, color: "#132e4c", fontSize: 12, fontWeight: 700 }}>
+        {/* <Typography component="h2" sx={{ mb: 0.75, color: "#132e4c", fontSize: 12, fontWeight: 700 }}>
           New Installments
         </Typography>
         <TableContainer sx={{ mb: 2.5, border: "1px solid #e0e4ea", borderRadius: 1, bgcolor: "#fff" }}>
@@ -274,7 +274,7 @@ function InstallmentStep() {
           <FormHelperText error sx={{ mt: -2, mb: 1.5 }}>
             {errors.installment.installments.message}
           </FormHelperText>
-        )}
+        )} */}
 
         <Typography component="h2" sx={{ mb: 0.75, color: "#132e4c", fontSize: 12, fontWeight: 700 }}>
           Bank Details

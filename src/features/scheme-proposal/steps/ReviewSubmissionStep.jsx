@@ -231,17 +231,17 @@ function ReviewSubmissionStep({ schemeId }) {
       </Box>
 
       <Typography sx={{ fontSize: 12, color: "#425162", mb: 2.5, lineHeight: 1.6 }}>
-        Please review all the entries above before submitting. Use the "Previous" button to visit previous sections if any corrections are needed.
+        Please review all the entries before submitting. Use the "Previous" button to visit previous sections if any corrections are needed.
       </Typography>
 
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2.5 }}>
+      {/* <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2.5 }}>
         <Box sx={{ width: 18, height: 18, borderRadius: "50%", background: "#d52d2d", color: "#fff", display: "grid", placeItems: "center", fontSize: 12, fontWeight: 700 }}>
           !
         </Box>
         <Typography sx={{ fontSize: 12, color: "#d52d2d", fontWeight: 700 }}>
           Note: Submitting from this section will perform the final submission of your scheme.
         </Typography>
-      </Box>
+      </Box> */}
 
       <Box
         sx={{
@@ -277,12 +277,12 @@ function ReviewSubmissionStep({ schemeId }) {
                 flexShrink: 0
               }}
             >
-              <FileText size={38} color="#d32f2f" strokeWidth={1.8} />
+              <FileText size={38} color="#29864d" strokeWidth={1.8} />
             </Box>
 
             <Box sx={{ minWidth: 0 }}>
               <Typography sx={{ fontSize: 13, fontWeight: 700, color: "#26384a", lineHeight: 1.2 }}>
-                Proposal_DPR_Preview.pdf
+                Scheme_Proposal_Preview.pdf
               </Typography>
               <Typography sx={{ mt: 0.5, fontSize: 10, color: "#6b7785", lineHeight: 1.2 }}>
                 Size: 11.2 MB &nbsp;|&nbsp; Last updated: Nov 19, 2026 11:42 AM

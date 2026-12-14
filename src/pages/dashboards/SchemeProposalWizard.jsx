@@ -16,6 +16,7 @@ import TechExitDeclarationStep from "../../features/scheme-proposal/steps/TechEx
 import InstallmentStep from "../../features/scheme-proposal/steps/InstallmentStep";
 import ReviewSubmissionStep from "../../features/scheme-proposal/steps/ReviewSubmissionStep";
 import { proposalSteps } from "../../features/scheme-proposal/config/proposalSteps";
+import { getFinancialYears } from "../../features/scheme-proposal/utils/financialYears";
 import { apiUrls } from "../../api/urls";
 
 const laterStepComponents = [
@@ -450,10 +451,33 @@ function SchemeProposalWizard() {
           throw new Error("Your session is missing an access token. Please sign in again.");
         }
         const expenditureType = values.expenditureType === "activityWise" ? "ACTIVITY_WISE" : "YEAR_WISE";
+        const generatedFinancialYears = getFinancialYears(
+          getValues("dateOfProposal"),
+          getValues("expectedCompletionDate")
+        );
+        const yearlyExpenditures = expenditureType === "YEAR_WISE"
+          ? (values.yearWiseExpenditures || []).map((row, index) => {
+            const financialYear = row.financialYear || generatedFinancialYears[index];
+            const rawExpenditure = row.expenditure;
+            const expenditure = Number(rawExpenditure);
+
+            if (!financialYear || rawExpenditure === "" || rawExpenditure === null || rawExpenditure === undefined
+              || !Number.isFinite(expenditure) || expenditure < 0) {
+              throw new Error("Enter a valid financial year and non-negative expenditure for every year.");
+            }
+
+            return { financialYear, expenditure };
+          })
+          : [];
+
+        if (expenditureType === "YEAR_WISE" && yearlyExpenditures.length === 0) {
+          throw new Error("No yearly expenditure rows were found. Check the proposal and completion dates.");
+        }
+
         const payload = {
           expenditureType,
           deliverables: (values.items || []).map((item) => ({
-            id: item.id ?? null,
+            ...(item.id !== undefined && item.id !== null ? { id: item.id } : {}),
             deliverable: item.description.trim(),
             unit: item.unit.trim(),
             initiationDate: item.initiationDate,
@@ -461,12 +485,7 @@ function SchemeProposalWizard() {
             financialOutlay: Number(item.financialOutlay),
             remarks: (item.remarks || "").trim()
           })),
-          yearlyExpenditures: expenditureType === "YEAR_WISE"
-            ? (values.yearWiseExpenditures || []).map((row) => ({
-              financialYear: row.financialYear,
-              expenditure: Number(row.expenditure)
-            }))
-            : [],
+          yearlyExpenditures,
           nationalImportance: (values.nationalImportance || []).map((item) => item.description.trim()),
           internationalFootprints: (values.internationalFootprints || []).map((item) => item.description.trim())
         };

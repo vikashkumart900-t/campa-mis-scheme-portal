@@ -277,12 +277,12 @@ function TechExitDeclarationStep() {
       </Paper>
 
       <Paper elevation={0} sx={sectionSx}>
-        <Typography component="h2" sx={{ ...titleSx, mb: 1.5 }}>
+        {/* <Typography component="h2" sx={{ ...titleSx, mb: 1.5 }}>
           14. Declaration
-        </Typography>
+        </Typography> */}
 
         <Box sx={{ display: "grid", gap: 1.25 }}>
-          <Box>
+          {/* <Box>
             <Typography sx={formLabelSx}>
               14.1 DECLARATION <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
             </Typography>
@@ -309,13 +309,13 @@ function TechExitDeclarationStep() {
                 <FormHelperText sx={{ mt: 0.5 }}>{errors.techExitDeclaration.declaration1.message}</FormHelperText>
               )}
             </FormControl>
-          </Box>
+          </Box> */}
 
           <Box>
             <Typography sx={{ ...formLabelSx, mt: 2 }}>
-              14.2 DECLARATION <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
+              14 DECLARATION <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
             </Typography>
-            <FormControl error={Boolean(errors?.techExitDeclaration?.declaration2)}>
+            <FormControl fullWidth error={Boolean(errors?.techExitDeclaration?.declaration2)}>
               <Box sx={{ border: "1px solid #e0e4ea", borderRadius: 1, bgcolor: "#fff", px: 1.25, py: 0.75 }}>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1, justifyContent: "space-between" }}>
                   <FormControlLabel
@@ -330,11 +330,11 @@ function TechExitDeclarationStep() {
                     }
                     label={
                       <Typography sx={{ mt: 1.5, fontSize: 12, lineHeight: 1.5, color: "#244056" }}>
-                        The Implementing Agency (IA) is required to comply with the provisions as stated in the OM no. NA-13/13/2022-NA dated 29.12.2022 issued by the National Authority.
+                        The Implementing Agency (IA) is required to comply with the provisions as stated in the OM no. NA-13/13/2025-NA dated 29.12.2025 issued by the National Authority.
                       </Typography>
                     }
                   />
-                  <IconButton
+                  {/* <IconButton
                     component="a"
                     href={revisedGuidelinesPdf}
                     target="_blank"
@@ -351,7 +351,7 @@ function TechExitDeclarationStep() {
                     }}
                   >
                     <FileText size={14} />
-                  </IconButton>
+                  </IconButton> */}
                 </Box>
               </Box>
               {errors?.techExitDeclaration?.declaration2 && (
