@@ -45,6 +45,31 @@ const sectionTitleSx = {
   fontWeight: 700
 };
 
+function base64ToFile(fileName, fileData) {
+  if (typeof fileData !== "string" || !fileData) return null;
+
+  const dataUrlMatch = fileData.match(/^data:([^;,]+)?;base64,([\s\S]*)$/);
+  let base64 = (dataUrlMatch ? dataUrlMatch[2] : fileData)
+    .replace(/\s/g, "")
+    .replace(/-/g, "+")
+    .replace(/_/g, "/");
+  while (base64.length % 4) base64 += "=";
+
+  const binary = atob(base64);
+  const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  const extension = fileName.split(".").pop()?.toLowerCase();
+  const mimeType = dataUrlMatch?.[1] || ({
+    pdf: "application/pdf",
+    doc: "application/msword",
+    docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    png: "image/png",
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg"
+  })[extension] || "application/octet-stream";
+
+  return new File([bytes], fileName, { type: mimeType });
+}
+
 function parseObjectivesWorksheet(rows) {
   const headers = rows[0]?.map((value) => String(value ?? "").trim().toLowerCase()) ?? [];
   const majorColumn = headers.indexOf("major objective");
@@ -238,7 +263,10 @@ function SupportingDocumentUpload({ id, name, register, fileName, error }) {
             type="file"
             accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
             hidden
-            {...register(name, { required: "Choose a supporting document." })}
+            {...register(name, {
+              validate: (files) => (typeof File !== "undefined" && files?.[0] instanceof File)
+                || "Choose a supporting document."
+            })}
           />
         </Button>
         <Typography
@@ -301,11 +329,10 @@ function ObjectivesFundingStep() {
         return response.json();
       })
       .then((apiResponse) => {
-        console.log("Objectives API Response:", apiResponse);
-
         // Handle both old (array) and new (object with stateFunding and objectives) formats
         let objectivesArray = [];
         let stateFunding = null;
+        let documentRestoreError = "";
 
         if (Array.isArray(apiResponse)) {
           // Old format - array of objectives
@@ -337,8 +364,6 @@ function ObjectivesFundingStep() {
 
         // Process and set state funding data if available
         if (stateFunding) {
-          console.log("Processing State Funding:", stateFunding);
-          
           // Set hasStateComponents
           if (stateFunding.hasStateComponents !== undefined) {
             setValue("objectivesFunding.hasStateComponents", stateFunding.hasStateComponents ? "yes" : "no", {
@@ -346,11 +371,17 @@ function ObjectivesFundingStep() {
             });
           }
 
-          // Set stateAgreementDocument if fileName exists
           if (stateFunding.stateAgreementFileName) {
-            setValue("objectivesFunding.stateAgreementDocument", [
-              { name: stateFunding.stateAgreementFileName, path: stateFunding.stateAgreementFileName }
-            ], { shouldDirty: false });
+            const stateAgreementFile = base64ToFile(
+              stateFunding.stateAgreementFileName,
+              stateFunding.stateAgreementFileData
+            );
+            if (stateAgreementFile) {
+              setValue("objectivesFunding.stateAgreementDocument", [stateAgreementFile], { shouldDirty: false });
+            } else {
+              setValue("objectivesFunding.stateAgreementDocument", null, { shouldDirty: false });
+              documentRestoreError = `Unable to restore ${stateFunding.stateAgreementFileName}. Choose the state agreement document again before saving.`;
+            }
           }
 
           // Set hasOtherFundingAgency
@@ -367,15 +398,21 @@ function ObjectivesFundingStep() {
             });
           }
 
-          // Set otherFundingAgencyDocument if fileName exists
           if (stateFunding.fundingDocumentFileName) {
-            setValue("objectivesFunding.otherFundingAgencyDocument", [
-              { name: stateFunding.fundingDocumentFileName, path: stateFunding.fundingDocumentFileName }
-            ], { shouldDirty: false });
+            const fundingDocumentFile = base64ToFile(
+              stateFunding.fundingDocumentFileName,
+              stateFunding.fundingAgreementFileData
+            );
+            if (fundingDocumentFile) {
+              setValue("objectivesFunding.otherFundingAgencyDocument", [fundingDocumentFile], { shouldDirty: false });
+            } else {
+              setValue("objectivesFunding.otherFundingAgencyDocument", null, { shouldDirty: false });
+              documentRestoreError = `Unable to restore ${stateFunding.fundingDocumentFileName}. Choose the funding agency document again before saving.`;
+            }
           }
         }
 
-        setObjectivesError("");
+        setObjectivesError(documentRestoreError);
       })
       .catch((error) => {
         if (error.name !== "AbortError") {

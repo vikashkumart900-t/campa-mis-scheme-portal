@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import {
+  Alert,
   Box,
   Button,
   IconButton,
@@ -90,6 +91,30 @@ const fallbackFinancialYears = Array.from({ length: 11 }, (_, index) => {
 
 function fileListMessage(fileList) {
   return Array.from(fileList || []).map((file) => file.name).join(", ") || "No file chosen";
+}
+
+function base64ToFile(fileName, fileData, contentType) {
+  if (typeof fileData !== "string" || !fileData) return null;
+
+  const dataUrlMatch = fileData.match(/^data:([^;,]+)?;base64,([\s\S]*)$/);
+  let base64 = (dataUrlMatch ? dataUrlMatch[2] : fileData)
+    .replace(/\s/g, "")
+    .replace(/-/g, "+")
+    .replace(/_/g, "/");
+  while (base64.length % 4) base64 += "=";
+
+  const binary = atob(base64);
+  const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  const extension = fileName.split(".").pop()?.toLowerCase();
+  const mimeType = dataUrlMatch?.[1] || contentType || ({
+    kml: "application/vnd.google-earth.kml+xml",
+    kmz: "application/vnd.google-earth.kmz",
+    png: "image/png",
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg"
+  })[extension] || "application/octet-stream";
+
+  return new File([bytes], fileName, { type: mimeType });
 }
 
 function DocumentFilePicker({ accept, registration, fileName, error }) {
@@ -208,38 +233,53 @@ function DocumentsEmploymentStep() {
         return response.json();
       })
       .then((data) => {
-        console.log("Document Details API Response:", data);
-
         if (data) {
-          // Set capacity building program details
+          let documentRestoreError = "";
           if (data.capacityBuildingDetails) {
             setValue("documentsEmployment.capacityProgramDetails", data.capacityBuildingDetails, { shouldDirty: false });
           }
 
-          // Set documents (KML and Image files)
           if (data.documents && Array.isArray(data.documents)) {
             const kmlDocs = data.documents.filter((doc) => doc.documentType === "KML");
             const imageDocs = data.documents.filter((doc) => doc.documentType === "IMAGE");
+            const missingFiles = [];
 
-            // Restore saved document metadata; browsers do not allow restoring file inputs.
             if (kmlDocs.length > 0) {
-              replaceKml(kmlDocs.map((doc) => ({
-                description: doc.description || "",
-                file: null,
-                uploadedFileName: doc.fileName || ""
-              })));
+              replaceKml(kmlDocs.map((doc) => {
+                const file = base64ToFile(
+                  doc.fileName || "supporting-document.kml",
+                  doc.supportingDocumentData,
+                  doc.contentType
+                );
+                if (!file && doc.fileName) missingFiles.push(doc.fileName);
+                return {
+                  description: doc.description || "",
+                  file: file ? [file] : null,
+                  uploadedFileName: doc.fileName || ""
+                };
+              }));
             }
 
             if (imageDocs.length > 0) {
-              replaceImageGallery(imageDocs.map((doc) => ({
-                description: doc.description || "",
-                files: null,
-                uploadedFileName: doc.fileName || ""
-              })));
+              replaceImageGallery(imageDocs.map((doc) => {
+                const file = base64ToFile(
+                  doc.fileName || "supporting-image.png",
+                  doc.supportingDocumentData,
+                  doc.contentType
+                );
+                if (!file && doc.fileName) missingFiles.push(doc.fileName);
+                return {
+                  description: doc.description || "",
+                  files: file ? [file] : null,
+                  uploadedFileName: doc.fileName || ""
+                };
+              }));
             }
+            documentRestoreError = missingFiles.length
+              ? `Unable to restore saved file content for: ${missingFiles.join(", ")}. Choose those files again before saving.`
+              : "";
           }
 
-          // Set employment rows data
           if (Array.isArray(data.employmentDetails)) {
             replaceEmployment(data.employmentDetails.map((emp) => ({
               financialYear: emp.financialYear || "",
@@ -252,7 +292,7 @@ function DocumentsEmploymentStep() {
             })));
           }
 
-          setDocumentError("");
+          setDocumentError(documentRestoreError);
         }
       })
       .catch((error) => {
@@ -298,6 +338,8 @@ function DocumentsEmploymentStep() {
 
   return (
     <>
+      {documentLoading && <Alert severity="info" sx={{ mb: 1 }}>Loading documents and employment details...</Alert>}
+      {documentError && <Alert severity="error" role="alert" sx={{ mb: 1 }}>{documentError}</Alert>}
       <Paper elevation={0} sx={sectionSx}>
         <Typography component="h1" sx={sectionTitleSx}>
           9. Capacity Building &amp; Awareness Programmes information collection &amp; Communication
@@ -351,9 +393,9 @@ function DocumentsEmploymentStep() {
             const baseName = `documentsEmployment.kmlFiles.${index}`;
             const rowError = documentErrors.kmlFiles?.[index];
             const fileRegistration = register(`${baseName}.file`, {
+              onChange: () => setDocumentError(""),
               validate: (files) => {
-                if (!files?.length && !getValues(`${baseName}.uploadedFileName`)) return "A KML or KMZ file is required.";
-                if (!files?.length) return true;
+                if (!files?.length) return "A KML or KMZ file is required.";
                 const file = files[0];
                 if (!/\.(kml|kmz)$/i.test(file.name)) return "Choose a KML or KMZ file.";
                 if (file.size > 20 * 1024 * 1024) return "File must be 20 MB or smaller.";
@@ -436,9 +478,9 @@ function DocumentsEmploymentStep() {
             const baseName = `documentsEmployment.imageGallery.${index}`;
             const rowError = documentErrors.imageGallery?.[index];
             const fileRegistration = register(`${baseName}.files`, {
+              onChange: () => setDocumentError(""),
               validate: (files) => {
-                if (!files?.length && !getValues(`${baseName}.uploadedFileName`)) return "Select an image for this row.";
-                if (!files?.length) return true;
+                if (!files?.length) return "Select an image for this row.";
                 const selectedFiles = Array.from(files);
                 if (!selectedFiles.every((file) => /\.(jpe?g|png)$/i.test(file.name))) {
                   return "Only JPG, JPEG, or PNG images are allowed.";

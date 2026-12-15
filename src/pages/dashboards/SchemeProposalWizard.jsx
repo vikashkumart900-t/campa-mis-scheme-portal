@@ -67,6 +67,17 @@ function SchemeProposalWizard() {
         ],
         expenditureType: "",
         yearWiseExpenditures: [],
+        activityPlan: {
+          years: [1],
+          components: [{
+            id: "component-1",
+            name: "",
+            unit: "",
+            justification: "",
+            targets: [{ physical: "" }],
+            activities: [{ id: "component-1-activity-1", name: "", subActivities: [] }]
+          }]
+        },
         nationalImportance: [{ description: "" }],
         internationalFootprints: [{ description: "" }]
       },
@@ -385,7 +396,7 @@ function SchemeProposalWizard() {
         }
         const stateAgreementFile = values.stateAgreementDocument?.[0];
         const fundingDocumentFile = values.otherFundingAgencyDocument?.[0];
-        if (!stateAgreementFile || !fundingDocumentFile) {
+        if (!(stateAgreementFile instanceof File) || !(fundingDocumentFile instanceof File)) {
           throw new Error("Upload both the state agreement and funding agency documents.");
         }
         const authorization = /^Bearer\s/i.test(accessToken) ? accessToken : `Bearer ${accessToken}`;
@@ -474,6 +485,22 @@ function SchemeProposalWizard() {
           throw new Error("No yearly expenditure rows were found. Check the proposal and completion dates.");
         }
 
+        const activityPlan = values.activityPlan || {};
+        const activityYears = Array.isArray(activityPlan.years) && activityPlan.years.length
+          ? activityPlan.years
+          : [1];
+        const positiveNumber = (value) => {
+          const number = Number(value);
+          return Number.isFinite(number) && number > 0 ? number : 0;
+        };
+        const mapTargets = (targets, unit) => activityYears.map((yearNumber, index) => {
+          const physicalTarget = positiveNumber(targets?.[index]?.physical);
+          return {
+            yearNumber,
+            physicalTarget,
+            financialTarget: Number((positiveNumber(unit) * physicalTarget).toFixed(2))
+          };
+        });
         const payload = {
           expenditureType,
           deliverables: (values.items || []).map((item) => ({
@@ -487,7 +514,26 @@ function SchemeProposalWizard() {
           })),
           yearlyExpenditures,
           nationalImportance: (values.nationalImportance || []).map((item) => item.description.trim()),
-          internationalFootprints: (values.internationalFootprints || []).map((item) => item.description.trim())
+          internationalFootprints: (values.internationalFootprints || []).map((item) => item.description.trim()),
+          years: activityYears.map((yearNumber) => ({ yearNumber, yearLabel: `Year ${yearNumber}` })),
+          components: (activityPlan.components || []).map((component, componentIndex) => ({
+            componentName: String(component.name || "").trim(),
+            unit: String(component.unit || "").trim(),
+            justification: String(component.justification || "").trim(),
+            displayOrder: componentIndex + 1,
+            targets: mapTargets(component.targets, component.unit),
+            activities: (component.activities || []).map((activity, activityIndex) => ({
+              activityName: String(activity.name || "").trim(),
+              displayOrder: activityIndex + 1,
+              subActivities: (activity.subActivities || []).map((subActivity, subActivityIndex) => ({
+                subActivityName: String(subActivity.name || "").trim(),
+                unit: String(subActivity.unit || "").trim(),
+                justification: String(subActivity.justification || "").trim(),
+                displayOrder: subActivityIndex + 1,
+                targets: mapTargets(subActivity.targets, subActivity.unit)
+              }))
+            }))
+          }))
         };
         const formData = new FormData();
         formData.append("request", JSON.stringify(payload));
@@ -556,7 +602,7 @@ function SchemeProposalWizard() {
         if (!evaluationDetails.length) {
           throw new Error("Enter at least one evaluation detail.");
         }
-        if (!supportingDocument) {
+        if (!(supportingDocument instanceof File)) {
           throw new Error("Upload a supporting document.");
         }
 
@@ -685,7 +731,7 @@ function SchemeProposalWizard() {
 
         const technologicalDocument = values.technologyDocument?.[0];
         const exitProtocolDocument = values.exitProtocolDocument?.[0];
-        if (!technologicalDocument || !exitProtocolDocument) {
+        if (!(technologicalDocument instanceof File) || !(exitProtocolDocument instanceof File)) {
           throw new Error("Upload both required supporting documents.");
         }
 

@@ -373,6 +373,7 @@ function NationalCampaDashboard() {
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [apoDialogOpen, setApoDialogOpen] = useState(false);
   const activeSection = location.pathname.endsWith("/ec-gb-decision")
     ? "ecGbDecision"
     : location.pathname.endsWith("/state-apo")
@@ -523,7 +524,7 @@ function NationalCampaDashboard() {
         >
           <ListItemIcon sx={{ minWidth: 38, color: "inherit" }}><GavelOutlinedIcon fontSize="small" /></ListItemIcon>
           <ListItemText
-            primary="Nomination of Participating States"
+            primary="Preliminary Review & Recommendation"
             slotProps={{ primary: { sx: { fontSize: 13, fontWeight: 600 } } }}
           />
         </ListItemButton>
@@ -570,24 +571,16 @@ function NationalCampaDashboard() {
           />
         </ListItemButton>
         <ListItemButton
-          component={RouterLink}
-          to={stateApoUrl}
-          selected={activeSection === "stateApo"}
-          onClick={() => setMobileNavOpen(false)}
+          selected={activeSection === "stateApo" || activeSection === "centralApo"}
+          onClick={() => {
+            setMobileNavOpen(false);
+            setApoDialogOpen(true);
+          }}
+          aria-haspopup="dialog"
           sx={{ mb: 0.5, borderRadius: 1, color: "#e4efe7", "&.Mui-selected": { bgcolor: "#286347" }, "&.Mui-selected:hover": { bgcolor: "#286347" }, "&:hover": { bgcolor: "#286347" } }}
         >
           <ListItemIcon sx={{ minWidth: 38, color: "inherit" }}><AccountBalanceOutlinedIcon fontSize="small" /></ListItemIcon>
-          <ListItemText primary="State Apo" slotProps={{ primary: { sx: { fontSize: 13, fontWeight: 600 } } }} />
-        </ListItemButton>
-        <ListItemButton
-          component={RouterLink}
-          to={centralApoUrl}
-          selected={activeSection === "centralApo"}
-          onClick={() => setMobileNavOpen(false)}
-          sx={{ mb: 0.5, borderRadius: 1, color: "#e4efe7", "&.Mui-selected": { bgcolor: "#286347" }, "&.Mui-selected:hover": { bgcolor: "#286347" }, "&:hover": { bgcolor: "#286347" } }}
-        >
-          <ListItemIcon sx={{ minWidth: 38, color: "inherit" }}><AccountBalanceOutlinedIcon fontSize="small" /></ListItemIcon>
-          <ListItemText primary="Central Apo" slotProps={{ primary: { sx: { fontSize: 13, fontWeight: 600 } } }} />
+          <ListItemText primary="Annual Plan Operation" slotProps={{ primary: { sx: { fontSize: 13, fontWeight: 600 } } }} />
         </ListItemButton>
       </List>
 
@@ -620,6 +613,20 @@ function NationalCampaDashboard() {
         </Box>
       )}
 
+      <Dialog open={apoDialogOpen} onClose={() => setApoDialogOpen(false)} aria-labelledby="apo-dialog-title" maxWidth="xs" fullWidth>
+        <DialogTitle id="apo-dialog-title" sx={{ bgcolor: "#174b35", color: "#fff", fontWeight: 700 }}>Select : Annual Plan Operation</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ pt: 2 }}>
+            <Button component={RouterLink} to={centralApoUrl} variant="outlined" onClick={() => setApoDialogOpen(false)} sx={{ textTransform: "none" }}>
+              CENTRAL APO
+            </Button>
+            <Button component={RouterLink} to={stateApoUrl} variant="outlined" onClick={() => setApoDialogOpen(false)} sx={{ textTransform: "none" }}>
+              STATE APO
+            </Button>
+          </Stack>
+        </DialogContent>
+      </Dialog>
+
       <Box component="main" sx={{ minWidth: 0, height: "100vh", flexGrow: 1, overflowY: "auto" }}>
         <AppBar position="sticky" elevation={0} sx={{ bgcolor: "#fff", color: "#1d382b", borderBottom: "1px solid #e1e9e3" }}>
           <Toolbar sx={{ minHeight: 76, gap: 1.5 }}>
@@ -636,15 +643,15 @@ function NationalCampaDashboard() {
                 {activeSection === "dashboard"
                   ? "Dashboard"
                   : activeSection === "ecGbDecision"
-                    ? "Nomination of Participating States"
+                    ? "Preliminary Review & Recommendation"
                     : activeSection === "finalReview"
                       ? "Final Review and Approval"
                       : activeSection === "approvalLetter"
                         ? "Approval Letter"
                         : activeSection === "stateApo"
-                          ? "State Apo"
+                          ? "State Annual Plan Operation"
                           : activeSection === "centralApo"
-                            ? "Central Apo"
+                            ? "Central Annual Plan Operation"
                             : "User Management"}
               </Typography>
             </Box>

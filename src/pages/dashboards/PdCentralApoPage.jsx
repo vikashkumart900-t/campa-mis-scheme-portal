@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Alert,
   AppBar,
@@ -150,7 +150,9 @@ function CentralApoProposalTable({ refreshKey, onProposalLoaded }) {
           hodRemarks: data.hodRemarks,
           pdRemarks: data.pdRemarks,
           campaRemarks: data.campaRemarks,
-          lastUpdatedAt: data.lastUpdatedAt
+          lastUpdatedAt: data.lastUpdatedAt,
+          pdfData: data.pdfData,
+          fileName: data.fileName
         };
         setProposals([proposal]);
         onProposalLoaded(proposal);
@@ -334,6 +336,8 @@ function PdCentralApoPage() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [decision, setDecision] = useState("forward");
   const [remarks, setRemarks] = useState("");
+  const [uploadMom, setUploadMom] = useState(null);
+  const uploadMomInputRef = useRef(null);
   const [proposal, setProposal] = useState(null);
   const [decisionError, setDecisionError] = useState("");
   const [decisionSuccessOpen, setDecisionSuccessOpen] = useState(false);
@@ -371,24 +375,29 @@ function PdCentralApoPage() {
 
     setDecisionSubmitting(true);
     try {
+      const request = {
+        schemeId,
+        schemeName: proposal.schemeName,
+        iaDecision: proposal.iaDecision,
+        hodDecision: proposal.hodDecision,
+        pdDecision: decision === "forward" ? "APPROVED" : "REVERTED",
+        campaDecision: proposal.campaDecision,
+        hodRemarks: proposal.hodRemarks,
+        pdRemarks,
+        campaRemarks: proposal.campaRemarks,
+        lastUpdatedAt: null,
+        fileName: uploadMom?.name || null
+      };
+      const formData = new FormData();
+      formData.append("request", JSON.stringify(request));
+      if (uploadMom) {
+        formData.append("pdfData", uploadMom);
+      }
+
       const response = await fetch(apiUrls.centralApoDecision(schemeId, organizationId), {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          schemeId,
-          schemeName: proposal.schemeName,
-          iaDecision: proposal.iaDecision,
-          hodDecision: proposal.hodDecision,
-          pdDecision: decision === "forward" ? "APPROVED" : "REVERTED",
-          campaDecision: proposal.campaDecision,
-          hodRemarks: proposal.hodRemarks,
-          pdRemarks,
-          campaRemarks: proposal.campaRemarks,
-          lastUpdatedAt: null
-        })
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData
       });
 
       if (!response.ok) {
@@ -397,6 +406,10 @@ function PdCentralApoPage() {
 
       setDecisionSuccessOpen(true);
       setRemarks("");
+      setUploadMom(null);
+      if (uploadMomInputRef.current) {
+        uploadMomInputRef.current.value = "";
+      }
       setProposalRefreshKey((current) => current + 1);
     } catch (submitError) {
       console.error("Error submitting Central Apo PD decision:", submitError);
@@ -522,7 +535,16 @@ function PdCentralApoPage() {
                 <FormLabel component="legend" sx={{ mb: 1.5, color: "#1d382b", fontSize: 14, fontWeight: 700, "&.Mui-focused": { color: "#1d382b" } }}>
                   Review &amp; Decision by PD <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
                 </FormLabel>
-                <RadioGroup value={decision} onChange={(event) => setDecision(event.target.value)} sx={{ mb: 2 }}>
+                <RadioGroup
+                  value={decision}
+                  onChange={(event) => {
+                    setDecision(event.target.value);
+                    if (event.target.value !== "forward") {
+                      setUploadMom(null);
+                    }
+                  }}
+                  sx={{ mb: 2 }}
+                >
                   <FormControlLabel
                     value="forward"
                     control={<Radio size="small" sx={{ color: "#c5cbd3", "&.Mui-checked": { color: "#16813b" } }} />}
@@ -567,6 +589,59 @@ function PdCentralApoPage() {
               <Typography sx={{ mt: 0.5, mb: 2, color: "#687789", fontSize: 11, textAlign: "right" }}>
                 {remarks.length} / 500
               </Typography>
+
+              {decision === "forward" && (
+                <Box sx={{ mb: 2 }}>
+                  <Typography component="label" htmlFor="central-apo-upload-mom" sx={{ display: "block", mb: 0.75, color: "#23332d", fontSize: 12, fontWeight: 700 }}>
+                    Upload Minutes of Meeting (max 40 MB)
+                  </Typography>
+                  <Button
+                    component="label"
+                    variant="outlined"
+                    sx={{
+                      borderColor: "#d7dfe7",
+                      color: "#23332d",
+                      fontSize: 12,
+                      textTransform: "none"
+                    }}
+                  >
+                    Choose file
+                    <input
+                      id="central-apo-upload-mom"
+                      type="file"
+                      name="pdfData"
+                      ref={uploadMomInputRef}
+                      accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                      hidden
+                      onChange={(event) => {
+                        const file = event.target.files?.[0] || null;
+                        if (file && file.size > 40 * 1024 * 1024) {
+                          setUploadMom(null);
+                          setDecisionError("File must be 40 MB or smaller.");
+                          event.target.value = "";
+                          return;
+                        }
+                        setUploadMom(file);
+                        setDecisionError("");
+                      }}
+                    />
+                  </Button>
+                  <Typography component="span" sx={{ ml: 1, color: "#687789", fontSize: 11 }}>
+                    {uploadMom?.name || proposal?.fileName || "No file selected"}
+                  </Typography>
+                  {!uploadMom && proposal?.pdfData && proposal?.fileName && (
+                    <Button
+                      component="a"
+                      href={`data:application/octet-stream;base64,${proposal.pdfData}`}
+                      download={proposal.fileName}
+                      size="small"
+                      sx={{ ml: 1, fontSize: 11, textTransform: "none" }}
+                    >
+                      Download
+                    </Button>
+                  )}
+                </Box>
+              )}
 
               <Box sx={{ mt: "auto" }}>
                 <Stack direction="row" justifyContent="flex-end">

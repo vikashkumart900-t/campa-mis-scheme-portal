@@ -183,7 +183,7 @@ function DFODashboard() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [years, setYears] = useState([1, 2, 3, 4, 5]);
+  const [years, setYears] = useState([1]);
   const [components, setComponents] = useState(createInitialComponents);
   const [isLoadingApo, setIsLoadingApo] = useState(false);
   const [loadError, setLoadError] = useState("");
@@ -308,7 +308,7 @@ function DFODashboard() {
   };
 
   const removeYear = () => {
-    if (years.length <= 5) return;
+    if (years.length <= 1) return;
 
     setYears((currentYears) => currentYears.slice(0, -1));
     setComponents((currentComponents) => currentComponents.map((component) => ({
@@ -330,6 +330,12 @@ function DFODashboard() {
       ...currentComponents,
       createComponent(componentId, years.length)
     ]);
+  };
+
+  const removeComponent = (componentId) => {
+    setComponents((currentComponents) => (
+      currentComponents.filter((component) => component.id !== componentId)
+    ));
   };
 
   const addActivity = (componentId) => {
@@ -566,6 +572,7 @@ function DFODashboard() {
               removeSubActivity={removeSubActivity}
               addActivity={addActivity}
               addComponent={addComponent}
+              removeComponent={removeComponent}
               handleSubmitApo={handleSubmitApo}
             />
           ) : (

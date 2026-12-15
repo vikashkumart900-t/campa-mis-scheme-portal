@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import {
+  Alert,
   Box,
   Button,
   FormControl,
@@ -42,6 +43,31 @@ const inputSx = {
   "& .MuiInputBase-input": { py: 0.125, px: 1.25, fontSize: 12 },
   "& .MuiOutlinedInput-notchedOutline": { borderColor: "#dce2e8" }
 };
+
+function base64ToFile(fileName, fileData, contentType) {
+  if (typeof fileData !== "string" || !fileData) return null;
+
+  const dataUrlMatch = fileData.match(/^data:([^;,]+)?;base64,([\s\S]*)$/);
+  let base64 = (dataUrlMatch ? dataUrlMatch[2] : fileData)
+    .replace(/\s/g, "")
+    .replace(/-/g, "+")
+    .replace(/_/g, "/");
+  while (base64.length % 4) base64 += "=";
+
+  const binary = atob(base64);
+  const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  const extension = fileName.split(".").pop()?.toLowerCase();
+  const mimeType = dataUrlMatch?.[1] || contentType || ({
+    pdf: "application/pdf",
+    doc: "application/msword",
+    docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    png: "image/png",
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg"
+  })[extension] || "application/octet-stream";
+
+  return new File([bytes], fileName, { type: mimeType });
+}
 
 function extractiveSummary(text) {
   const sentences = (text.match(/[^.!?]+[.!?]*/g) || [])
@@ -251,7 +277,10 @@ function EvaluationDetailFields({ name, label }) {
                     <input
                       type="file"
                       hidden
-                      {...register(attachmentPath, { required: "A supporting document is required." })}
+                      {...register(attachmentPath, {
+                        validate: (files) => (typeof File !== "undefined" && files?.[0] instanceof File)
+                          || "A supporting document is required."
+                      })}
                     />
                   </Button>
                   <Typography
@@ -328,10 +357,8 @@ function EvaluationResearchStep() {
         return response.json();
       })
       .then((data) => {
-        console.log("Evaluation Research API Response:", data);
-
         if (data) {
-          // Set evaluation type (ANNUAL or MIDTERM)
+          let documentRestoreError = "";
           if (data.evaluationType) {
             if (data.evaluationType === "ANNUAL") {
               setValue("evaluationResearch.monitoringAnnually", "yes", { shouldDirty: false });
@@ -347,33 +374,35 @@ function EvaluationResearchStep() {
             const detailsFieldName = data.evaluationType === "ANNUAL" 
               ? "evaluationResearch.monitoringAnnuallyItems"
               : "evaluationResearch.midtermEvaluationItems";
+            const supportingDocument = base64ToFile(
+              data.documentFileName || "evaluation-supporting-document.pdf",
+              data.supportingDocumentData,
+              data.documentContentType
+            );
             
             const formattedDetails = data.evaluationDetails.map((detail) => ({
               details: detail || "",
-              attachment: data.documentFileName ? [{ name: data.documentFileName, path: data.documentFileName }] : []
+              attachment: supportingDocument ? [supportingDocument] : null
             }));
 
-            // We need to use the fieldArray replace function, but we don't have access to it here
-            // So we'll set them individually
             formattedDetails.forEach((detail, index) => {
               setValue(`${detailsFieldName}.${index}.details`, detail.details, { shouldDirty: false });
-              if (detail.attachment.length > 0) {
-                setValue(`${detailsFieldName}.${index}.attachment`, detail.attachment, { shouldDirty: false });
-              }
+              setValue(`${detailsFieldName}.${index}.attachment`, index === 0 ? detail.attachment : null, { shouldDirty: false });
             });
+            if (data.documentFileName && !supportingDocument) {
+              documentRestoreError = `Unable to restore ${data.documentFileName}. Choose the supporting document again before saving.`;
+            }
           }
 
-          // Set research aspects
           if (data.researchAspects) {
             setValue("evaluationResearch.researchAspects", data.researchAspects, { shouldDirty: false });
           }
 
-          // Set research highlights/unique highlights
           if (data.uniqueHighlights) {
             setValue("evaluationResearch.researchHighlights", data.uniqueHighlights, { shouldDirty: false });
           }
 
-          setEvaluationError("");
+          setEvaluationError(documentRestoreError);
         }
       })
       .catch((error) => {
@@ -417,6 +446,8 @@ function EvaluationResearchStep() {
 
   return (
     <>
+      {evaluationLoading && <Alert severity="info" sx={{ mb: 1 }}>Loading evaluation and research details...</Alert>}
+      {evaluationError && <Alert severity="error" role="alert" sx={{ mb: 1 }}>{evaluationError}</Alert>}
       <Paper elevation={0} sx={sectionSx}>
         <Typography component="h1" sx={sectionTitleSx}>
           7. Envisaged Monitoring and Evaluation Framework

@@ -74,13 +74,16 @@ function EcGbDecisionPage({ schemeId }) {
   const [ecForm, setEcForm] = useState(initialMeetingForm);
   const [gbForm, setGbForm] = useState(initialGbMeetingForm);
   const [stateDecisions, setStateDecisions] = useState([]);
+  const [hasSavedGbDecision, setHasSavedGbDecision] = useState(false);
   const [formError, setFormError] = useState("");
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchProposal = async () => {
       if (!schemeId) {
+        setProposal(null);
         setError("No scheme ID provided");
         setLoading(false);
         return;
@@ -89,22 +92,47 @@ function EcGbDecisionPage({ schemeId }) {
       try {
         setLoading(true);
         setError("");
+        setProposal(null);
+        setHasSavedGbDecision(false);
+        setEcForm(initialMeetingForm);
+        setGbForm(initialGbMeetingForm);
         const token = sessionStorage.getItem("campaJwt");
-        const response = await fetch(apiUrls.getListingProposalById(schemeId), {
+        const requestOptions = {
           headers: {
             Authorization: `Bearer ${token}`,
             "Content-Type": "application/json"
-          }
-        });
+          },
+          signal: controller.signal
+        };
+        const [response, gbResponse] = await Promise.all([
+          fetch(apiUrls.getListingProposalById(schemeId), requestOptions),
+          fetch(apiUrls.gbDecision(schemeId), requestOptions)
+        ]);
 
         if (!response.ok) {
           throw new Error(`Failed to fetch proposal: ${response.status}`);
         }
+        if (!gbResponse.ok && gbResponse.status !== 404) {
+          throw new Error(`Failed to fetch GB decision: ${gbResponse.status}`);
+        }
 
         const data = await response.json();
+        const gbData = gbResponse.status === 404 || gbResponse.status === 204
+          ? null
+          : await gbResponse.json();
+        if (gbResponse.status !== 404 && gbResponse.status !== 204
+          && (!gbData || typeof gbData !== "object" || Array.isArray(gbData)
+          || !Array.isArray(gbData.stateDecisions)
+          || gbData.stateDecisions.some((state) => !state || typeof state !== "object"
+            || state.stateCode == null || String(state.stateCode).trim() === ""
+            || !Number.isInteger(Number(state.stateCode))
+            || typeof state.isSelectedForStateApo !== "boolean"
+            || typeof state.stateGbDecision !== "string"))) {
+          throw new Error("The GB decision API returned unexpected state decisions.");
+        }
         const participatingStates = getParticipatingStates(data.stateNames);
         if (participatingStates.some((state) => state.stateCode == null)) {
-          const statesResponse = await fetch(apiUrls.states);
+          const statesResponse = await fetch(apiUrls.states, { signal: controller.signal });
           if (!statesResponse.ok) {
             throw new Error(`Failed to fetch state codes: ${statesResponse.status}`);
           }
@@ -138,20 +166,36 @@ function EcGbDecisionPage({ schemeId }) {
           participatingStates,
           proposedFinancialOutlay: data.proposedFinancialOutlay
         });
-        setStateDecisions(participatingStates.map(({ name, stateCode }) => ({
-          name,
-          stateCode: Number(stateCode),
-          selected: false
-        })));
+        const restoredStateDecisions = participatingStates.map(({ name, stateCode }) => {
+          const savedState = gbData?.stateDecisions.find((state) =>
+            Number(state.stateCode) === Number(stateCode)
+          );
+          return {
+            name,
+            stateCode: Number(stateCode),
+            selected: savedState?.isSelectedForStateApo ?? false,
+            approved: savedState?.stateGbDecision.toUpperCase() === "APPROVED"
+          };
+        });
+        setStateDecisions(restoredStateDecisions);
+        if (restoredStateDecisions.some((state) => state.approved)) {
+          setEcForm({ ...initialMeetingForm, decision: "approved" });
+        }
+        setHasSavedGbDecision(Boolean(gbData));
       } catch (fetchError) {
-        setProposal(null);
-        setError(fetchError.message);
+        if (fetchError.name !== "AbortError") {
+          setProposal(null);
+          setError(fetchError.message);
+        }
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     };
 
     fetchProposal();
+    return () => controller.abort();
   }, [schemeId]);
 
   const handleReview = async () => {
@@ -267,6 +311,12 @@ function EcGbDecisionPage({ schemeId }) {
       if (!response.ok || result?.success === false) {
         throw new Error(result?.message || result?.error || `Request failed with status ${response.status}`);
       }
+      if (gbDecisionRequired) {
+        setHasSavedGbDecision(true);
+        setStateDecisions((currentStates) =>
+          currentStates.map((state) => ({ ...state, approved: state.selected }))
+        );
+      }
       setSubmitSuccess(true);
     } catch (submitError) {
       setFormError(`Unable to submit EC/GB decisions: ${submitError.message}`);
@@ -279,7 +329,7 @@ function EcGbDecisionPage({ schemeId }) {
     setEcForm(initialMeetingForm);
     setGbForm(initialGbMeetingForm);
     setStateDecisions((currentStates) =>
-      currentStates.map((state) => ({ ...state, selected: false }))
+      currentStates.map((state) => ({ ...state, selected: false, approved: false }))
     );
     setFormError("");
     setSubmitSuccess(false);
@@ -502,8 +552,7 @@ function EcGbDecisionPage({ schemeId }) {
               </Box>
             </Paper>
 
-            {/* Governing Body (GB) Decision Section will be enabled only if the EC decision is "approved" */}
-            {ecForm.decision === "approved" && (
+            {(ecForm.decision === "approved" || (hasSavedGbDecision && !ecForm.decision)) && (
               <Paper elevation={0} sx={meetingSectionSx}>
                 <Box sx={{ ...sectionHeadingSx, bgcolor: "#edf0f4", color: "#263238" }}>
                   <Box sx={{ width: 25, height: 25, display: "grid", placeItems: "center", borderRadius: "50%", bgcolor: "#4b5158", color: "#fff", fontSize: 13, fontWeight: 700 }}>2</Box>
@@ -623,7 +672,11 @@ function EcGbDecisionPage({ schemeId }) {
                                     indeterminate={stateDecisions.some((state) => state.selected) && !stateDecisions.every((state) => state.selected)}
                                     onChange={(event) => {
                                       setStateDecisions((currentStates) =>
-                                        currentStates.map((state) => ({ ...state, selected: event.target.checked }))
+                                        currentStates.map((state) => ({
+                                          ...state,
+                                          selected: event.target.checked,
+                                          approved: event.target.checked
+                                        }))
                                       );
                                       setSubmitSuccess(false);
                                     }}
@@ -646,7 +699,7 @@ function EcGbDecisionPage({ schemeId }) {
                                         setStateDecisions((currentStates) =>
                                           currentStates.map((item, itemIndex) =>
                                             itemIndex === index
-                                              ? { ...item, selected: event.target.checked }
+                                              ? { ...item, selected: event.target.checked, approved: event.target.checked }
                                               : item
                                           )
                                         );
@@ -659,14 +712,14 @@ function EcGbDecisionPage({ schemeId }) {
                                   <TableCell sx={{ py: 0.5 }}>
                                     <Chip
                                       size="small"
-                                      label={state.selected ? "Approved" : "Not Approved"}
+                                      label={state.approved ? "Approved" : "Not Approved"}
                                       sx={{
                                         minWidth: 90,
                                         height: 24,
                                         fontSize: 11,
                                         fontWeight: 700,
-                                        bgcolor: state.selected ? "#d4f8d8" : "#ffe1e1",
-                                        color: state.selected ? "#17633d" : "#9b3232"
+                                        bgcolor: state.approved ? "#d4f8d8" : "#ffe1e1",
+                                        color: state.approved ? "#17633d" : "#9b3232"
                                       }}
                                     />
                                   </TableCell>
@@ -676,7 +729,7 @@ function EcGbDecisionPage({ schemeId }) {
                           </Table>
                         </TableContainer>
                         <Typography sx={{ mt: 1, px: 1.5, py: 0.75, borderRadius: 1, bgcolor: "#fff1c2", textAlign: "center", fontSize: 12, fontWeight: 700, color: "#5b4610" }}>
-                          GB-approved States: {stateDecisions.filter((state) => state.selected).length} of {stateDecisions.length}
+                          GB-approved States: {stateDecisions.filter((state) => state.approved).length} of {stateDecisions.length}
                         </Typography>
                       </>
                     ) : (

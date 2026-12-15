@@ -102,6 +102,8 @@ function PdProposalListingPageContent() {
   const [selectedStatusProposal, setSelectedStatusProposal] = useState(null);
   const [decision, setDecision] = useState("forward");
   const [remarks, setRemarks] = useState("");
+  const [uploadMom, setUploadMom] = useState(null);
+  const uploadMomInputRef = useRef(null);
   const [decisionError, setDecisionError] = useState("");
   const [decisionSuccessOpen, setDecisionSuccessOpen] = useState(false);
   const [decisionSubmitting, setDecisionSubmitting] = useState(false);
@@ -167,7 +169,9 @@ function PdProposalListingPageContent() {
           campaUpdatedAt: statusData.campaUpdatedAt,
           campaStatus: statusData.campaStatus,
           hodStatus: statusData.hodStatus,
-          pdStatus: statusData.pdStatus
+          pdStatus: statusData.pdStatus,
+          pdfData: roleStatusData.pdfData ?? data.pdfData,
+          fileName: roleStatusData.pdfFileName ?? roleStatusData.fileName ?? data.fileName
         };
         setProposalsData([proposal]);
         setSelectedStatusProposal((currentProposal) =>
@@ -230,20 +234,28 @@ function PdProposalListingPageContent() {
 
     setDecisionSubmitting(true);
     try {
+      const request = {
+        schemeId: numericSchemeId,
+        roleCode: "PD",
+        status: decision === "forward" ? "APPROVED" : "REVERTED",
+        hodRemarks: "",
+        pdRemarks,
+        campaRemarks: ""
+      };
+      let body = JSON.stringify(request);
+      const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+      if (uploadMom) {
+        const formData = new FormData();
+        formData.append("request", JSON.stringify({ ...request, fileName: uploadMom.name }));
+        formData.append("uploadMom", uploadMom);
+        body = formData;
+        delete headers["Content-Type"];
+      }
+
       const response = await fetch(apiUrls.updateRoleStatus, {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          schemeId: numericSchemeId,
-          roleCode: "PD",
-          status: decision === "forward" ? "APPROVED" : "REVERTED",
-          hodRemarks: "",
-          pdRemarks,
-          campaRemarks: ""
-        })
+        headers,
+        body
       });
 
       if (!response.ok) {
@@ -254,6 +266,10 @@ function PdProposalListingPageContent() {
       setLatestStatusUpdate(statusUpdate);
       setDecision("forward");
       setRemarks("");
+      setUploadMom(null);
+      if (uploadMomInputRef.current) {
+        uploadMomInputRef.current.value = "";
+      }
       setProposalRefreshKey((currentKey) => currentKey + 1);
       setDecisionSuccessOpen(true);
     } catch (submitError) {
@@ -501,7 +517,16 @@ function PdProposalListingPageContent() {
                 >
                   Review & Decision by PD <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
                 </FormLabel>
-                <RadioGroup value={decision} onChange={(event) => setDecision(event.target.value)} sx={{ mb: 2 }}>
+                <RadioGroup
+                  value={decision}
+                  onChange={(event) => {
+                    setDecision(event.target.value);
+                    if (event.target.value !== "forward") {
+                      setUploadMom(null);
+                    }
+                  }}
+                  sx={{ mb: 2 }}
+                >
                   <FormControlLabel
                     value="forward"
                     control={<Radio size="small" sx={{ color: "#c5cbd3", "&.Mui-checked": { color: "#16813b" } }} />}
@@ -547,6 +572,54 @@ function PdProposalListingPageContent() {
               <Typography sx={{ mt: 0.5, mb: 2, color: "#687789", fontSize: 11, textAlign: "right" }}>
                 {remarks.length} / 500
               </Typography>
+
+              {decision === "forward" && (
+                <Box sx={{ mb: 2 }}>
+                  <Typography component="label" htmlFor="pd-proposal-upload-mom" sx={{ display: "block", mb: 0.75, color: "#23332d", fontSize: 12, fontWeight: 700 }}>
+                    Upload Minutes of Meeting (max 40 MB)
+                  </Typography>
+                  <Button
+                    component="label"
+                    variant="outlined"
+                    sx={{ borderColor: "#d7dfe7", color: "#23332d", fontSize: 12, textTransform: "none" }}
+                  >
+                    Choose file
+                    <input
+                      id="pd-proposal-upload-mom"
+                      type="file"
+                      name="uploadMom"
+                      ref={uploadMomInputRef}
+                      accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                      hidden
+                      onChange={(event) => {
+                        const file = event.target.files?.[0] || null;
+                        if (file && file.size > 40 * 1024 * 1024) {
+                          setUploadMom(null);
+                          setDecisionError("File must be 40 MB or smaller.");
+                          event.target.value = "";
+                          return;
+                        }
+                        setUploadMom(file);
+                        setDecisionError("");
+                      }}
+                    />
+                  </Button>
+                  <Typography component="span" sx={{ ml: 1, color: "#687789", fontSize: 11 }}>
+                    {uploadMom?.name || proposalsData[0]?.fileName || "No file selected"}
+                  </Typography>
+                  {!uploadMom && proposalsData[0]?.pdfData && proposalsData[0]?.fileName && (
+                    <Button
+                      component="a"
+                      href={`data:application/octet-stream;base64,${proposalsData[0].pdfData}`}
+                      download={proposalsData[0].fileName}
+                      size="small"
+                      sx={{ ml: 1, fontSize: 11, textTransform: "none" }}
+                    >
+                      Download
+                    </Button>
+                  )}
+                </Box>
+              )}
 
               <Box sx={{ mt: "auto" }}>
                 <Stack direction="row" justifyContent="flex-end" spacing={1.5}>

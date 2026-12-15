@@ -40,10 +40,6 @@ function numericValue(value) {
   return Number.isFinite(parsedValue) && parsedValue > 0 ? parsedValue : 0;
 }
 
-function totalFor(targets, field) {
-  return targets.reduce((total, target) => total + numericValue(target?.[field]), 0);
-}
-
 function financialTargetFor(unit, physicalTarget) {
   return String(Number((numericValue(unit) * numericValue(physicalTarget)).toFixed(2)));
 }
@@ -83,14 +79,6 @@ function TargetCells({ targets, years, unit, onChange }) {
           />
         </TableCell>
       ])}
-      {["physical", "financial"].map((field) => (
-        <TableCell
-          key={`total-${field}`}
-          sx={{ width: 68, minWidth: 68, p: 0.75, borderColor: "#dce5e0", bgcolor: "#eff3f1", color: "#64766e", textAlign: "center", fontSize: 12, fontWeight: 700 }}
-        >
-          {totalFor(field === "physical" ? safeTargets : calculatedTargets, field)}
-        </TableCell>
-      ))}
     </>
   );
 }
@@ -114,7 +102,7 @@ function ActivityRows({
         <TableCell sx={{ borderColor: "#f0e2bd", borderLeft: "5px solid #e5a317", textAlign: "center", color: "#8d6810", fontSize: 11, fontWeight: 700 }}>
           {componentIndex + 1}.{activityIndex + 1}
         </TableCell>
-        <TableCell colSpan={years.length * 2 + 5} sx={{ p: 0.5, borderColor: "#f0e2bd" }}>
+        <TableCell colSpan={years.length * 2 + 3} sx={{ p: 0.5, borderColor: "#f0e2bd" }}>
           <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ xs: "stretch", sm: "center" }}>
             <TextField
               size="small"
@@ -213,6 +201,7 @@ function CreateDfoApoPage({
   removeSubActivity,
   addActivity,
   addComponent,
+  removeComponent,
   handleSubmitApo
 }) {
   return (
@@ -239,7 +228,6 @@ function CreateDfoApoPage({
         {isLoadingApo && <Alert severity="info">Loading annual plan operation...</Alert>}
         {loadError && <Alert severity="error">{loadError}</Alert>}
         {components.map((component, componentIndex) => {
-          const tableWidth = 1380 + Math.max(0, years.length - 5) * 128;
           return (
             <Paper
               key={component.id}
@@ -270,7 +258,7 @@ function CreateDfoApoPage({
                       Component, Activities &amp; Sub Activities
                     </Typography>
                     <Typography sx={{ color: "#64736b", fontSize: 11.5 }}>
-                      Enter year-wise targets for the component, then add its activities and sub activities with their targets. Year 1–5 are shown by default; add more years if required.
+                      Enter year-wise targets for the component, then add its activities and sub activities with their targets.
                     </Typography>
                   </Box>
                   <Stack
@@ -286,7 +274,7 @@ function CreateDfoApoPage({
                       aria-label="Remove last added year"
                       title="Remove last added year"
                       onClick={removeYear}
-                      disabled={years.length <= 5}
+                      disabled={years.length <= 1}
                       size="small"
                       sx={{
                         width: 28,
@@ -310,6 +298,16 @@ function CreateDfoApoPage({
                     >
                       Add Year
                     </Button>
+                    <IconButton
+                      type="button"
+                      aria-label={`Remove component ${componentIndex + 1}`}
+                      title={`Remove component ${componentIndex + 1}`}
+                      onClick={() => removeComponent(component.id)}
+                      size="small"
+                      sx={{ color: "#d64c51", "&:hover": { bgcolor: "#fff1f1" } }}
+                    >
+                      <DeleteOutlinedIcon fontSize="small" />
+                    </IconButton>
                   </Stack>
                 </Box>
 
@@ -317,9 +315,7 @@ function CreateDfoApoPage({
                   <Table
                     size="small"
                     sx={{
-                      width: years.length <= 5 ? "100%" : tableWidth,
-                      minWidth: tableWidth,
-                      tableLayout: "fixed",
+                      minWidth: 900,
                       "& .MuiTableHead-root .MuiTableCell-root": {
                         borderRight: "1px solid rgba(255,255,255,0.5)",
                         borderBottom: "1px solid rgba(255,255,255,0.5)"
@@ -328,13 +324,13 @@ function CreateDfoApoPage({
                   >
                     <TableHead>
                       <TableRow>
-                        <TableCell rowSpan={2} sx={{ width: 54, textAlign: "center", bgcolor: green, color: "#fff", borderColor: "#ffffff45", fontSize: 10, fontWeight: 700 }}>
+                        <TableCell rowSpan={2} sx={{ width: 42, minWidth: 42, textAlign: "center", bgcolor: green, color: "#fff", borderColor: "#ffffff45", fontSize: 10, fontWeight: 700 }}>
                           S. No.
                         </TableCell>
-                        <TableCell rowSpan={2} sx={{ width: 250, textAlign: "center", bgcolor: green, color: "#fff", borderColor: "#ffffff45", fontSize: 10, fontWeight: 700 }}>
+                        <TableCell rowSpan={2} sx={{ minWidth: 250, textAlign: "center", bgcolor: green, color: "#fff", borderColor: "#ffffff45", fontSize: 10, fontWeight: 700 }}>
                           Component / Activity /<br /> Sub Activity
                         </TableCell>
-                        <TableCell rowSpan={2} sx={{ width: 78, textAlign: "center", bgcolor: green, color: "#fff", borderColor: "#ffffff45", fontSize: 10, fontWeight: 700 }}>
+                        <TableCell rowSpan={2} sx={{ width: 80, minWidth: 80, textAlign: "center", bgcolor: green, color: "#fff", borderColor: "#ffffff45", fontSize: 10, fontWeight: 700 }}>
                           Unit
                         </TableCell>
                         {years.map((year) => (
@@ -342,13 +338,10 @@ function CreateDfoApoPage({
                             Year {year}
                           </TableCell>
                         ))}
-                        <TableCell colSpan={2} sx={{ textAlign: "center", bgcolor: green, color: "#fff", borderColor: "#ffffff45", fontSize: 10, fontWeight: 700 }}>
-                          Total
-                        </TableCell>
-                        <TableCell rowSpan={2} sx={{ width: 170, textAlign: "center", bgcolor: green, color: "#fff", borderColor: "#ffffff45", fontSize: 10, fontWeight: 700 }}>
+                        <TableCell rowSpan={2} sx={{ minWidth: 190, textAlign: "center", bgcolor: green, color: "#fff", borderColor: "#ffffff45", fontSize: 10, fontWeight: 700 }}>
                           JUSTIFICATION
                         </TableCell>
-                        <TableCell rowSpan={2} sx={{ width: 52, textAlign: "center", bgcolor: green, color: "#fff", borderColor: "#ffffff45", fontSize: 10, fontWeight: 700 }}>
+                        <TableCell rowSpan={2} sx={{ width: 52, minWidth: 52, textAlign: "center", bgcolor: green, color: "#fff", borderColor: "#ffffff45", fontSize: 10, fontWeight: 700 }}>
                           Action
                         </TableCell>
                       </TableRow>
@@ -361,12 +354,6 @@ function CreateDfoApoPage({
                             Financial Target<br />(INR)
                           </TableCell>
                         ])}
-                        <TableCell sx={{ width: 68, minWidth: 68, textAlign: "center", bgcolor: green, color: "#fff", borderColor: "#ffffff45", fontSize: 9, fontWeight: 700, lineHeight: 1.2 }}>
-                          Physical<br />Target
-                        </TableCell>
-                        <TableCell sx={{ width: 68, minWidth: 68, textAlign: "center", bgcolor: green, color: "#fff", borderColor: "#ffffff45", fontSize: 9, fontWeight: 700, lineHeight: 1.2 }}>
-                          Financial Target<br />(INR)
-                        </TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>

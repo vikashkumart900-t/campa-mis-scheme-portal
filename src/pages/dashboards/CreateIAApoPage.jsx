@@ -25,7 +25,8 @@ import { SuccessModal } from "../../components/ui";
 
 const green = "#0b503b";
 const targetInputSx = {
-  minWidth: 52,
+  minWidth: 0,
+  width: "100%",
   "& .MuiInputBase-root": { height: 30, bgcolor: "#fff", fontSize: 11 },
   "& .MuiInputBase-input": { px: 0.75, py: 0.5, textAlign: "center" },
   "& .MuiOutlinedInput-notchedOutline": { borderColor: "#d8e0dc" }
@@ -35,6 +36,19 @@ const textInputSx = {
   "& .MuiInputBase-root": { height: 32, bgcolor: "#fff", fontSize: 11 },
   "& .MuiInputBase-input": { px: 1, py: 0.75 },
   "& .MuiOutlinedInput-notchedOutline": { borderColor: "#d8e0dc" }
+};
+const tableHeaderSx = {
+  px: 1,
+  py: 1.25,
+  bgcolor: green,
+  color: "#fff",
+  borderRight: "1px solid rgba(255,255,255,0.5)",
+  borderBottom: "1px solid rgba(255,255,255,0.5)",
+  textAlign: "center",
+  fontSize: 10,
+  fontWeight: 700,
+  lineHeight: 1.25,
+  whiteSpace: "nowrap"
 };
 
 const createTarget = () => ({ physical: "0" });
@@ -62,10 +76,6 @@ function numericValue(value) {
 
 function financialTargetFor(unit, physicalTarget) {
   return String(Number((numericValue(unit) * numericValue(physicalTarget)).toFixed(2)));
-}
-
-function totalFor(targets, field) {
-  return targets.reduce((total, target) => total + numericValue(target?.[field]), 0);
 }
 
 function buildCentralApoPayload(years, components) {
@@ -198,24 +208,6 @@ function TargetCells({ targets, years, unit, onChange }) {
           />
         </TableCell>
       ])}
-      {["physical", "financial"].map((field) => (
-        <TableCell
-          key={`total-${field}`}
-          sx={{
-            width: 68,
-            minWidth: 68,
-            p: 0.75,
-            borderColor: "#dce5e0",
-            bgcolor: "#eff3f1",
-            color: "#64766e",
-            textAlign: "center",
-            fontSize: 12,
-            fontWeight: 700
-          }}
-        >
-          {totalFor(field === "physical" ? safeTargets : calculatedTargets, field)}
-        </TableCell>
-      ))}
     </>
   );
 }
@@ -239,7 +231,7 @@ function ActivityRows({
         <TableCell sx={{ borderColor: "#f0e2bd", borderLeft: "5px solid #e5a317", textAlign: "center", color: "#8d6810", fontSize: 11, fontWeight: 700 }}>
           {componentIndex + 1}.{activityIndex + 1}
         </TableCell>
-        <TableCell colSpan={years.length * 2 + 5} sx={{ p: 0.5, borderColor: "#f0e2bd" }}>
+        <TableCell colSpan={years.length * 2 + 3} sx={{ p: 0.5, borderColor: "#f0e2bd" }}>
           <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ xs: "stretch", sm: "center" }}>
             <TextField
               size="small"
@@ -294,7 +286,7 @@ function ActivityRows({
               placeholder="Unit"
               value={subActivity.unit}
               onChange={(event) => onSubActivityFieldChange(component.id, subActivity.id, "unit", event.target.value)}
-              sx={textInputSx}
+              sx={{ ...textInputSx, minWidth: 0, width: "100%" }}
             />
           </TableCell>
           <TargetCells
@@ -333,7 +325,7 @@ function ActivityRows({
 
 function CreateIAApoPage() {
   const [searchParams] = useSearchParams();
-  const [years, setYears] = useState([1, 2, 3, 4, 5]);
+  const [years, setYears] = useState([1]);
   const [components, setComponents] = useState([]);
   const [submitError, setSubmitError] = useState("");
   const [submitSuccess, setSubmitSuccess] = useState("");
@@ -439,7 +431,7 @@ function CreateIAApoPage() {
   };
 
   const removeYear = () => {
-    if (years.length <= 5) return;
+    if (years.length <= 1) return;
     setYears((currentYears) => currentYears.slice(0, -1));
     setComponents((currentComponents) => currentComponents.map((component) => ({
       ...component,
@@ -459,6 +451,12 @@ function CreateIAApoPage() {
       ...currentComponents,
       createComponent(`component-${nextItemId.current++}`, years.length)
     ]);
+  };
+
+  const removeComponent = (componentId) => {
+    setComponents((currentComponents) => (
+      currentComponents.filter((component) => component.id !== componentId)
+    ));
   };
 
   const addActivity = (componentId) => {
@@ -591,7 +589,6 @@ function CreateIAApoPage() {
       {loadError && <Alert severity="error" sx={{ mb: 1.5 }}>{loadError}</Alert>}
       <Stack spacing={1.75}>
         {components.map((component, componentIndex) => {
-          const tableWidth = 1380 + Math.max(0, years.length - 5) * 128;
           return (
             <Paper key={component.id} variant="outlined" sx={{ overflow: "hidden", borderColor: "#1a6048", borderRadius: 2, bgcolor: "#eff6f2" }}>
               <Box sx={{ px: 2, py: 1, bgcolor: green, color: "#fff" }}>
@@ -615,7 +612,7 @@ function CreateIAApoPage() {
                       type="button"
                       aria-label="Remove last added year"
                       onClick={removeYear}
-                      disabled={years.length <= 5}
+                      disabled={years.length <= 1}
                       size="small"
                       sx={{ width: 28, height: 28, border: "1px solid #d5e0da", borderRadius: 1, color: "#a33c3c" }}
                     >
@@ -631,41 +628,40 @@ function CreateIAApoPage() {
                     >
                       Add Year
                     </Button>
+                    <IconButton
+                      type="button"
+                      aria-label={`Remove component ${componentIndex + 1}`}
+                      onClick={() => removeComponent(component.id)}
+                      size="small"
+                      sx={{ color: "#d64c51" }}
+                    >
+                      <DeleteOutlinedIcon fontSize="small" />
+                    </IconButton>
                   </Stack>
                 </Box>
 
                 <TableContainer sx={{ mt: 1, width: "100%", borderRadius: 0.75, bgcolor: "#fff", overflowX: "auto" }}>
                   <Table
                     size="small"
-                    sx={{
-                      width: years.length <= 5 ? "100%" : tableWidth,
-                      minWidth: tableWidth,
-                      tableLayout: "fixed",
-                      "& .MuiTableHead-root .MuiTableCell-root": {
-                        borderRight: "1px solid rgba(255,255,255,0.5)",
-                        borderBottom: "1px solid rgba(255,255,255,0.5)"
-                      }
-                    }}
+                    aria-label={`Component ${componentIndex + 1} activities and targets`}
+                    sx={{ minWidth: 900 }}
                   >
                     <TableHead>
                       <TableRow>
-                        <TableCell rowSpan={2} sx={{ width: 54, textAlign: "center", bgcolor: green, color: "#fff", fontSize: 10, fontWeight: 700 }}>S. No.</TableCell>
-                        <TableCell rowSpan={2} sx={{ width: 250, textAlign: "center", bgcolor: green, color: "#fff", fontSize: 10, fontWeight: 700 }}>Component / Activity /<br />Sub Activity</TableCell>
-                        <TableCell rowSpan={2} sx={{ width: 78, textAlign: "center", bgcolor: green, color: "#fff", fontSize: 10, fontWeight: 700 }}>Unit</TableCell>
+                        <TableCell rowSpan={2} sx={{ ...tableHeaderSx, width: 42, minWidth: 42 }}>S. No.</TableCell>
+                        <TableCell rowSpan={2} sx={{ ...tableHeaderSx, minWidth: 250 }}>Component / Activity /<br />Sub Activity</TableCell>
+                        <TableCell rowSpan={2} sx={{ ...tableHeaderSx, width: 80, minWidth: 80 }}>Unit</TableCell>
                         {years.map((year) => (
-                          <TableCell key={year} colSpan={2} sx={{ textAlign: "center", bgcolor: green, color: "#fff", fontSize: 10, fontWeight: 700 }}>Year {year}</TableCell>
+                          <TableCell key={year} colSpan={2} sx={tableHeaderSx}>Year {year}</TableCell>
                         ))}
-                        <TableCell colSpan={2} sx={{ textAlign: "center", bgcolor: green, color: "#fff", fontSize: 10, fontWeight: 700 }}>Total</TableCell>
-                        <TableCell rowSpan={2} sx={{ width: 170, textAlign: "center", bgcolor: green, color: "#fff", fontSize: 10, fontWeight: 700 }}>JUSTIFICATION</TableCell>
-                        <TableCell rowSpan={2} sx={{ width: 52, textAlign: "center", bgcolor: green, color: "#fff", fontSize: 10, fontWeight: 700 }}>Action</TableCell>
+                        <TableCell rowSpan={2} sx={{ ...tableHeaderSx, minWidth: 190 }}>Justification</TableCell>
+                        <TableCell rowSpan={2} sx={{ ...tableHeaderSx, width: 52, minWidth: 52 }}>Action</TableCell>
                       </TableRow>
                       <TableRow>
                         {years.flatMap((year) => [
-                          <TableCell key={`${year}-physical`} sx={{ width: 64, textAlign: "center", bgcolor: green, color: "#fff", fontSize: 9, fontWeight: 700 }}>Physical<br />Target</TableCell>,
-                          <TableCell key={`${year}-financial`} sx={{ width: 64, textAlign: "center", bgcolor: green, color: "#fff", fontSize: 9, fontWeight: 700 }}>Financial Target<br />(INR)</TableCell>
+                          <TableCell key={`${year}-physical`} sx={{ ...tableHeaderSx, width: 64, minWidth: 64 }}>Physical<br />Target</TableCell>,
+                          <TableCell key={`${year}-financial`} sx={{ ...tableHeaderSx, width: 64, minWidth: 64 }}>Financial Target<br />(INR)</TableCell>
                         ])}
-                        <TableCell sx={{ width: 68, textAlign: "center", bgcolor: green, color: "#fff", fontSize: 9, fontWeight: 700 }}>Physical<br />Target</TableCell>
-                        <TableCell sx={{ width: 68, textAlign: "center", bgcolor: green, color: "#fff", fontSize: 9, fontWeight: 700 }}>Financial Target<br />(INR)</TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>
@@ -675,7 +671,14 @@ function CreateIAApoPage() {
                           <TextField size="small" fullWidth placeholder="Enter Component" value={component.name} onChange={(event) => updateComponentField(component.id, "name", event.target.value)} sx={textInputSx} />
                         </TableCell>
                         <TableCell sx={{ p: 0.5 }}>
-                          <TextField size="small" fullWidth placeholder="Unit" value={component.unit} onChange={(event) => updateComponentField(component.id, "unit", event.target.value)} sx={textInputSx} />
+                          <TextField
+                            size="small"
+                            fullWidth
+                            placeholder="Unit"
+                            value={component.unit}
+                            onChange={(event) => updateComponentField(component.id, "unit", event.target.value)}
+                            sx={{ ...textInputSx, minWidth: 0, width: "100%" }}
+                          />
                         </TableCell>
                         <TargetCells targets={component.targets} years={years} unit={component.unit} onChange={(yearIndex, field, value) => updateTarget(component.id, null, yearIndex, field, value)} />
                         <TableCell sx={{ p: 0.5 }}>

@@ -99,6 +99,8 @@ function mapStateApoListing(responseData, index) {
     officeId,
     outlay: new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(stateFund),
     status: displayStatus,
+    pdfData: responseData.pdfData,
+    fileName: responseData.fileName,
     lastUpdated: responseData.lastUpdatedAt && !Number.isNaN(lastUpdatedAt.getTime())
       ? new Intl.DateTimeFormat("en-IN", {
         day: "2-digit",
@@ -189,6 +191,8 @@ function PdStateApoPage() {
   const [listingRefreshKey, setListingRefreshKey] = useState(0);
   const [decision, setDecision] = useState("approve");
   const [remarks, setRemarks] = useState("");
+  const [uploadMom, setUploadMom] = useState(null);
+  const uploadMomInputRef = useRef(null);
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(5);
   const schemeId = searchParams.get("schemeId");
@@ -365,19 +369,23 @@ function PdStateApoPage() {
       stateCode: stateApo.stateCode,
       pdDecision: decision === "approve" ? "APPROVE_FORWARD_TO_CAMPA" : "RETURN_TO_CWLW",
       pdRemarks: decisionRemarks,
+      fileName: uploadMom?.name || stateApo.fileName || null,
       role
     }));
 
     setDecisionSubmitting(true);
     try {
       const authorization = /^Bearer\s/i.test(token) ? token : `Bearer ${token}`;
+      const formData = new FormData();
+      formData.append("request", JSON.stringify(requestBody));
+      if (uploadMom) {
+        formData.append("uploadMom", uploadMom);
+      }
+
       const response = await fetch(apiUrls.cwlwDecision, {
         method: "POST",
-        headers: {
-          Authorization: authorization,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(requestBody)
+        headers: { Authorization: authorization },
+        body: formData
       });
 
       if (!response.ok) {
@@ -387,6 +395,10 @@ function PdStateApoPage() {
       setDecisionSuccess(`Decision submitted for ${selectedStateApos.length} State APO(s).`);
       setSelectedApoIds([]);
       setRemarks("");
+      setUploadMom(null);
+      if (uploadMomInputRef.current) {
+        uploadMomInputRef.current.value = "";
+      }
       setListingRefreshKey((currentKey) => currentKey + 1);
     } catch (error) {
       console.error("Error submitting PD State APO decision:", error);
@@ -893,6 +905,12 @@ function PdStateApoPage() {
                   value={decision}
                   onChange={(event) => {
                     setDecision(event.target.value);
+                    if (event.target.value !== "approve") {
+                      setUploadMom(null);
+                      if (uploadMomInputRef.current) {
+                        uploadMomInputRef.current.value = "";
+                      }
+                    }
                     setDecisionError("");
                     setDecisionSuccess("");
                   }}
@@ -942,6 +960,61 @@ function PdStateApoPage() {
               <Typography sx={{ mt: 0.5, mb: 2, color: "#687789", fontSize: 11, textAlign: "right" }}>
                 {remarks.length} / 500
               </Typography>
+
+              {decision === "approve" && (
+                <Box sx={{ mb: 2 }}>
+                  <Typography component="label" htmlFor="pd-state-apo-upload-mom" sx={{ display: "block", mb: 0.75, color: "#23332d", fontSize: 12, fontWeight: 700 }}>
+                    Upload Minutes of Meeting (max 40 MB)
+                  </Typography>
+                  <Button
+                    component="label"
+                    variant="outlined"
+                    sx={{
+                      borderColor: "#d7dfe7",
+                      color: "#23332d",
+                      fontSize: 12,
+                      textTransform: "none"
+                    }}
+                  >
+                    Choose file
+                    <input
+                      id="pd-state-apo-upload-mom"
+                      type="file"
+                      name="uploadMom"
+                      ref={uploadMomInputRef}
+                      accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                      hidden
+                      onChange={(event) => {
+                        const file = event.target.files?.[0] || null;
+                        if (file && file.size > 40 * 1024 * 1024) {
+                          setUploadMom(null);
+                          setDecisionError("File must be 40 MB or smaller.");
+                          event.target.value = "";
+                          return;
+                        }
+                        setUploadMom(file);
+                        setDecisionError("");
+                        setDecisionSuccess("");
+                      }}
+                    />
+                  </Button>
+                  <Typography component="span" sx={{ ml: 1, color: "#687789", fontSize: 11 }}>
+                    {uploadMom?.name || selectedStateApos.map((stateApo) => stateApo.fileName).filter(Boolean).join(", ") || "No file selected"}
+                  </Typography>
+                  {!uploadMom && selectedStateApos.filter((stateApo) => stateApo.pdfData && stateApo.fileName).map((stateApo) => (
+                    <Button
+                      key={stateApo.selectionId}
+                      component="a"
+                      href={`data:application/octet-stream;base64,${stateApo.pdfData}`}
+                      download={stateApo.fileName}
+                      size="small"
+                      sx={{ ml: 1, fontSize: 11, textTransform: "none" }}
+                    >
+                      Download
+                    </Button>
+                  ))}
+                </Box>
+              )}
 
               <Box sx={{ mt: "auto", display: "flex", justifyContent: "flex-end" }}>
                 <Button

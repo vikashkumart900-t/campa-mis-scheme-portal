@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import {
+  Alert,
   Box,
   Button,
   Checkbox,
@@ -55,6 +56,31 @@ const formLabelSx = {
   mb: 0.75
 };
 
+function base64ToFile(fileName, fileData, fileType) {
+  if (typeof fileData !== "string" || !fileData) return null;
+
+  const dataUrlMatch = fileData.match(/^data:([^;,]+)?;base64,([\s\S]*)$/);
+  let base64 = (dataUrlMatch ? dataUrlMatch[2] : fileData)
+    .replace(/\s/g, "")
+    .replace(/-/g, "+")
+    .replace(/_/g, "/");
+  while (base64.length % 4) base64 += "=";
+
+  const binary = atob(base64);
+  const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  const extension = fileName.split(".").pop()?.toLowerCase();
+  const mimeType = dataUrlMatch?.[1] || fileType || ({
+    pdf: "application/pdf",
+    doc: "application/msword",
+    docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    png: "image/png",
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg"
+  })[extension] || "application/octet-stream";
+
+  return new File([bytes], fileName, { type: mimeType });
+}
+
 function TechExitDeclarationStep() {
   const [searchParams] = useSearchParams();
   const {
@@ -95,32 +121,48 @@ function TechExitDeclarationStep() {
         return response.json();
       })
       .then((data) => {
-        console.log("Tech Exit API Response:", data);
-
         if (data) {
-          // Set technological intervention description
           if (data.technologicalInterventionDescription) {
             setValue("techExitDeclaration.technologyIntervention", data.technologicalInterventionDescription, { shouldDirty: false });
           }
 
-          // Set technological document
-          if (data.technologicalDocumentName) {
+          const technologicalDocument = base64ToFile(
+            data.technologicalDocumentName || "technological-supporting-document",
+            data.technologicalDocumentData,
+            data.technologicalDocumentType
+          );
+          if (technologicalDocument) {
+            setTechnologyDocumentName(technologicalDocument.name);
+            setValue("techExitDeclaration.technologyDocument", [technologicalDocument], { shouldDirty: false });
+          } else if (data.technologicalDocumentName) {
             setTechnologyDocumentName(data.technologicalDocumentName);
-            setValue("techExitDeclaration.technologyDocument", [{ name: data.technologicalDocumentName, path: data.technologicalDocumentName }], { shouldDirty: false });
+            setValue("techExitDeclaration.technologyDocument", null, { shouldDirty: false });
           }
 
-          // Set exit protocol description
           if (data.exitProtocolDescription) {
             setValue("techExitDeclaration.exitProtocol", data.exitProtocolDescription, { shouldDirty: false });
           }
 
-          // Set exit protocol document
-          if (data.exitProtocolDocumentName) {
+          const exitProtocolDocument = base64ToFile(
+            data.exitProtocolDocumentName || "exit-protocol-supporting-document",
+            data.exitProtocolDocumentData,
+            data.exitProtocolDocumentType
+          );
+          if (exitProtocolDocument) {
+            setExitProtocolDocumentName(exitProtocolDocument.name);
+            setValue("techExitDeclaration.exitProtocolDocument", [exitProtocolDocument], { shouldDirty: false });
+          } else if (data.exitProtocolDocumentName) {
             setExitProtocolDocumentName(data.exitProtocolDocumentName);
-            setValue("techExitDeclaration.exitProtocolDocument", [{ name: data.exitProtocolDocumentName, path: data.exitProtocolDocumentName }], { shouldDirty: false });
+            setValue("techExitDeclaration.exitProtocolDocument", null, { shouldDirty: false });
           }
 
-          setTechExitError("");
+          const missingDocumentNames = [
+            data.technologicalDocumentName && !technologicalDocument,
+            data.exitProtocolDocumentName && !exitProtocolDocument
+          ].filter(Boolean);
+          setTechExitError(missingDocumentNames.length
+            ? "A saved document could not be restored. Choose the supporting document again before saving."
+            : "");
         }
       })
       .catch((error) => {
@@ -144,6 +186,8 @@ function TechExitDeclarationStep() {
 
   return (
     <>
+      {techExitLoading && <Alert severity="info" sx={{ mb: 1 }}>Loading tech-exit details...</Alert>}
+      {techExitError && <Alert severity="error" role="alert" sx={{ mb: 1 }}>{techExitError}</Alert>}
       <Paper elevation={0} sx={sectionSx}>
         <Typography component="h1" sx={titleSx}>
           12. Technological Intervention in implementing the scheme
@@ -211,7 +255,8 @@ function TechExitDeclarationStep() {
                     accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
                     hidden
                     {...register("techExitDeclaration.technologyDocument", {
-                      required: "A supporting document is required.",
+                      validate: (files) => (typeof File !== "undefined" && files?.[0] instanceof File)
+                        || "A supporting document is required.",
                       onChange: (event) => {
                         setFileName(setTechnologyDocumentName, event);
                       }
@@ -297,7 +342,8 @@ function TechExitDeclarationStep() {
                     accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
                     hidden
                     {...register("techExitDeclaration.exitProtocolDocument", {
-                      required: "A supporting document is required.",
+                      validate: (files) => (typeof File !== "undefined" && files?.[0] instanceof File)
+                        || "A supporting document is required.",
                       onChange: (event) => {
                         setFileName(setExitProtocolDocumentName, event);
                       }
