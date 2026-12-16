@@ -13,6 +13,7 @@ import {
   TextField,
   Typography
 } from "@mui/material";
+import { Info, Landmark } from "lucide-react";
 import { useFieldArray, useFormContext } from "react-hook-form";
 import { useSearchParams } from "react-router-dom";
 import { apiUrls } from "../../../api/urls";
@@ -25,9 +26,11 @@ const sectionSx = {
   bgcolor: "#f9fafb"
 };
 const inputSx = {
-  "& .MuiInputBase-root": { bgcolor: "#fff", fontSize: 12 },
+  "& .MuiInputBase-root": { bgcolor: "#fff", borderRadius: 1, fontSize: 12 },
   "& .MuiInputBase-input": { py: 1 },
-  "& .MuiOutlinedInput-notchedOutline": { borderColor: "#dce2e8" }
+  "& .MuiOutlinedInput-notchedOutline": { borderColor: "#dce2e8" },
+  "& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline": { borderColor: "#a9bcb4" },
+  "& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: "#1f7b67" }
 };
 const readOnlyInputSx = {
   ...inputSx,
@@ -36,9 +39,9 @@ const readOnlyInputSx = {
 };
 const labelSx = {
   display: "block",
-  mb: 0.5,
+  mb: 0.75,
   color: "#344457",
-  fontSize: 9,
+  fontSize: 10,
   fontWeight: 700,
   textTransform: "uppercase"
 };
@@ -157,26 +160,35 @@ function InstallmentStep() {
 
   return (
     <Box sx={{ width: "100%" }}>
-      {/* <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, mb: 1.5, pb: 1.5, borderBottom: "1px solid #e8d7a4" }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, mb: 1.5 }}>
         <Box sx={{ width: 18, height: 18, borderRadius: "50%", border: "1.5px solid #1b8d63", bgcolor: "#dfeee5", display: "grid", placeItems: "center", flexShrink: 0 }}>
           <Box sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: "#1b8d63" }} />
         </Box>
         <Typography component="h1" sx={{ fontSize: 14, fontWeight: 700, color: "#132e4c", lineHeight: 1.2 }}>
-          Installment Report
+          Bank Details
         </Typography>
-      </Box> */}
+      </Box>
 
-      <Typography sx={{ mb: 2, color: "#425162", fontSize: 12, lineHeight: 1.5 }}>
-        Please provide the bank details below for the scheme.
-      </Typography>
+      <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1, mb: 2, p: 1.5, borderRadius: 2, bgcolor: "#edf7f3", color: "#1f6b55" }}>
+        <Box sx={{ display: "flex", pt: 0.25, flexShrink: 0 }}><Info size={16} /></Box>
+        <Typography sx={{ fontSize: 12, lineHeight: 1.6 }}>
+          Please provide the bank details below for the scheme.
+        </Typography>
+      </Box>
       {bankDetailsLoadError && (
         <Typography role="alert" sx={{ mb: 1, color: "error.main", fontSize: 12 }}>
           {bankDetailsLoadError}
         </Typography>
       )}
 
-      <Paper elevation={0} sx={sectionSx}>
-        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))" }, gap: 1.5, mb: 1.5 }}>
+      <Paper elevation={0} sx={{ ...sectionSx, mb: 1.5 }}>
+        <Typography component="h2" sx={{ mb: 0.5, color: "#132e4c", fontSize: 14, fontWeight: 700 }}>
+          Scheme Summary
+        </Typography>
+        <Typography sx={{ mb: 2, color: "#6b7785", fontSize: 11, lineHeight: 1.5 }}>
+          Scheme details are shown from the information provided earlier.
+        </Typography>
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))" }, gap: 2 }}>
           <Box>
             <Typography sx={labelSx}>Scheme Type</Typography>
             <TextField fullWidth size="small" value={schemeName || ""} sx={readOnlyInputSx} slotProps={{ input: { readOnly: true } }} />
@@ -276,10 +288,23 @@ function InstallmentStep() {
           </FormHelperText>
         )} */}
 
-        <Typography component="h2" sx={{ mb: 0.75, color: "#132e4c", fontSize: 12, fontWeight: 700 }}>
-          Bank Details
-        </Typography>
-        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(3, minmax(0, 1fr))" }, gap: 1.5 }}>
+      </Paper>
+
+      <Paper elevation={0} sx={sectionSx}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 2 }}>
+          <Box sx={{ width: 40, height: 40, borderRadius: 1.5, bgcolor: "#e7f5ef", color: "#29864d", display: "grid", placeItems: "center", flexShrink: 0 }}>
+            <Landmark size={21} />
+          </Box>
+          <Box>
+            <Typography component="h2" sx={{ color: "#132e4c", fontSize: 14, fontWeight: 700 }}>
+              Bank Details
+            </Typography>
+            <Typography sx={{ mt: 0.25, color: "#6b7785", fontSize: 11, lineHeight: 1.5 }}>
+              Enter the account details for the scheme.
+            </Typography>
+          </Box>
+        </Box>
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))", md: "repeat(3, minmax(0, 1fr))" }, gap: 2 }}>
           <FormControl error={Boolean(errors?.installment?.bankDetails?.accountName)}>
             <Typography component="label" sx={labelSx}>Account Name <Box component="span" sx={{ color: "#d32f2f" }}>*</Box></Typography>
             <TextField
@@ -320,7 +345,7 @@ function InstallmentStep() {
               })}
             />
           </FormControl>
-          <FormControl sx={{ gridColumn: { xs: "auto", md: "1 / -1" } }} error={Boolean(errors?.installment?.bankDetails?.branchNameAddress)}>
+          <FormControl sx={{ gridColumn: { xs: "auto", sm: "1 / -1" } }} error={Boolean(errors?.installment?.bankDetails?.branchNameAddress)}>
             <Typography component="label" sx={labelSx}>Branch Name &amp; Address <Box component="span" sx={{ color: "#d32f2f" }}>*</Box></Typography>
             <TextField
               fullWidth

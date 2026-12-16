@@ -55,5 +55,5 @@ export const proposalSteps = [
     ]
   },
   { id: "installment", label: "Installment", fields: [] },
-  { id: "reviewSubmission", label: "Review & Final Submission", fields: [] }
+  { id: "reviewSubmission", label: "Review & Final Submission", fields: ["reviewSubmission.declarationAccepted"] }
 ];

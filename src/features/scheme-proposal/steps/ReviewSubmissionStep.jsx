@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Box, Button, Typography, FormHelperText } from "@mui/material";
+import { Box, Button, Checkbox, FormControlLabel, Typography, FormHelperText, Paper } from "@mui/material";
 import { Download, Eye, FileText, Info } from "lucide-react";
-import { useFormContext } from "react-hook-form";
+import { Controller, useFormContext } from "react-hook-form";
 import { apiUrls } from "../../../api/urls";
 import { fetchProposalPdf, openProposalPdfPreview } from "../../../api/proposalPdf";
  
@@ -35,7 +35,7 @@ function FileUploadRow({ label, fieldName, optional = false, info = false, error
   const fileName = fileList?.[0]?.name || "";
 
   return (
-    <Box sx={{ mb: 2.5 }}>
+    <Box sx={{ minWidth: 0 }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.75 }}>
         <Typography component="label" htmlFor={inputId} sx={{ fontSize: 10, fontWeight: 700, color: "#344457", textTransform: "uppercase" }}>
           {label}
@@ -71,7 +71,8 @@ function FileUploadRow({ label, fieldName, optional = false, info = false, error
       <Box
         sx={{
           display: "flex",
-          minHeight: 34,
+          minHeight: 40,
+          minWidth: 0,
           alignItems: "center",
           overflow: "hidden",
           border: `1px solid ${error ? "#d32f2f" : "#cfd7e2"}`,
@@ -83,7 +84,7 @@ function FileUploadRow({ label, fieldName, optional = false, info = false, error
           component="label"
           htmlFor={inputId}
           sx={{
-            height: 34,
+            height: 40,
             px: 1.5,
             borderRight: `1px solid ${error ? "#d32f2f" : "#cfd7e2"}`,
             borderRadius: 0,
@@ -112,6 +113,7 @@ function FileUploadRow({ label, fieldName, optional = false, info = false, error
           aria-live="polite"
           sx={{
             overflow: "hidden",
+            minWidth: 0,
             px: 1.25,
             color: "#344457",
             fontSize: 11,
@@ -131,7 +133,7 @@ function ReviewSubmissionStep({ schemeId }) {
   const [pdfLoading, setPdfLoading] = useState(false);
   const [pdfError, setPdfError] = useState("");
   const [finalDocumentsLoadError, setFinalDocumentsLoadError] = useState("");
-  const { getValues, setValue, formState: { errors } } = useFormContext();
+  const { control, getValues, setValue, clearErrors, formState: { errors } } = useFormContext();
 
   useEffect(() => {
     if (!schemeId || schemeId === "authenticated") return undefined;
@@ -214,7 +216,7 @@ function ReviewSubmissionStep({ schemeId }) {
 
   return (
     <Box sx={{ width: "100%" }}>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, mb: 1.5, pb: 1.5, borderBottom: "1px solid #ecdfb8" }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, mb: 1.5 }}>
         <Box
           sx={{
             width: 18,
@@ -234,76 +236,59 @@ function ReviewSubmissionStep({ schemeId }) {
         </Typography>
       </Box>
 
-      <Typography sx={{ fontSize: 12, color: "#425162", mb: 2.5, lineHeight: 1.6 }}>
-        Please review all the entries before submitting. Use the "Previous" button to visit previous sections if any corrections are needed.
-      </Typography>
-
-      {/* <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2.5 }}>
-        <Box sx={{ width: 18, height: 18, borderRadius: "50%", background: "#d52d2d", color: "#fff", display: "grid", placeItems: "center", fontSize: 12, fontWeight: 700 }}>
-          !
-        </Box>
-        <Typography sx={{ fontSize: 12, color: "#d52d2d", fontWeight: 700 }}>
-          Note: Submitting from this section will perform the final submission of your scheme.
+      <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1, mb: 2, p: 1.5, borderRadius: 2, bgcolor: "#edf7f3", color: "#1f6b55" }}>
+        <Box sx={{ display: "flex", pt: 0.25, flexShrink: 0 }}><Info size={16} /></Box>
+        <Typography sx={{ fontSize: 12, lineHeight: 1.6 }}>
+          Please review all the entries before submitting. Use the "Previous" button to visit previous sections if any corrections are needed.
         </Typography>
-      </Box> */}
+      </Box>
 
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "flex-start",
-          gap: 1,
-          mb: 2,
-          flexWrap: "wrap"
-        }}
-      >
-        <Box
-          sx={{
-            width: { xs: "100%", sm: 330 },
-            flexShrink: 0
-          }}
-        >
+      <Paper elevation={0} sx={{ mb: 1.5, p: { xs: 2, md: 2.5 }, border: "1px solid #e0e4ea", borderRadius: 2, bgcolor: "#f9fafb" }}>
+        <Typography component="h2" sx={{ mb: 1.5, color: "#132e4c", fontSize: 14, fontWeight: 700 }}>
+          Proposal Preview
+        </Typography>
+        <Box sx={{ p: 2, border: "1px solid #e0e4ea", borderRadius: 2, bgcolor: "#fff" }}>
           <Box
             sx={{
               display: "flex",
               alignItems: "center",
               gap: 1.5,
-              mb: 1
+              mb: 1.5
             }}
           >
             <Box
               sx={{
-                width: 38,
-                height: 46,
-                borderRadius: 0.75,
-                background: "#fff",
+                width: 44,
+                height: 48,
+                borderRadius: 1.5,
+                background: "#e7f5ef",
                 display: "grid",
                 placeItems: "center",
                 flexShrink: 0
               }}
             >
-              <FileText size={38} color="#29864d" strokeWidth={1.8} />
+              <FileText size={25} color="#29864d" strokeWidth={1.8} />
             </Box>
 
             <Box sx={{ minWidth: 0 }}>
-              <Typography sx={{ fontSize: 13, fontWeight: 700, color: "#26384a", lineHeight: 1.2 }}>
+              <Typography sx={{ fontSize: 13, fontWeight: 700, color: "#26384a", lineHeight: 1.4, overflowWrap: "anywhere" }}>
                 Scheme_Proposal_Preview.pdf
               </Typography>
-              <Typography sx={{ mt: 0.5, fontSize: 10, color: "#6b7785", lineHeight: 1.2 }}>
-                Size: 11.2 MB &nbsp;|&nbsp; Last updated: Nov 19, 2026 11:42 AM
+              <Typography sx={{ mt: 0.5, fontSize: 11, color: "#6b7785", lineHeight: 1.4 }}>
+                Open or download your proposal for review.
               </Typography>
             </Box>
           </Box>
 
-          <Box sx={{ display: "flex", gap: 1, width: "100%" }}>
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
             <Button
               type="button"
               onClick={openPdfPreview}
               disabled={pdfLoading}
               startIcon={<Eye size={14} />}
               sx={{
-                flex: 1,
-                minHeight: 31,
-                px: 1,
+                minHeight: 36,
+                px: 1.5,
                 border: "1.5px solid #1f7b67",
                 borderRadius: 1,
                 color: "#1f7b67",
@@ -323,9 +308,8 @@ function ReviewSubmissionStep({ schemeId }) {
               disabled={pdfLoading}
               startIcon={<Download size={14} />}
               sx={{
-                flex: 1,
-                minHeight: 31,
-                px: 1,
+                minHeight: 36,
+                px: 1.5,
                 borderRadius: 1,
                 background: "#075c3a",
                 color: "#fff",
@@ -345,34 +329,82 @@ function ReviewSubmissionStep({ schemeId }) {
             </Typography>
           ) : null}
         </Box>
-      </Box>
+      </Paper>
 
-      <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: { xs: "1fr", md: "repeat(2, minmax(0, 1fr))" },
-          gap: 2
-        }}
-      >
-        <FileUploadRow
-          label="Upload Signature"
-          fieldName="signatureFile"
-          info 
-          error={errors.signatureFile}
-        />
-        <FileUploadRow
-          label="Upload Supporting Document"
-          fieldName="supportingDocument"
-          optional
-          info
-          error={errors.supportingDocument}
-        />
-      </Box>
-      {finalDocumentsLoadError && (
-        <Typography role="alert" sx={{ mt: 1, fontSize: 11, color: "error.main" }}>
-          {finalDocumentsLoadError}
+      <Paper elevation={0} sx={{ mb: 1.5, p: { xs: 2, md: 2.5 }, border: "1px solid #e0e4ea", borderRadius: 2, bgcolor: "#f9fafb" }}>
+        <Typography component="h2" sx={{ mb: 0.5, color: "#132e4c", fontSize: 14, fontWeight: 700 }}>
+          Final Documents
         </Typography>
-      )}
+        <Typography sx={{ mb: 2, color: "#6b7785", fontSize: 11, lineHeight: 1.5 }}>
+          Upload your signature and any supporting document.
+        </Typography>
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(2, minmax(0, 1fr))" }, gap: 2 }}>
+          <FileUploadRow
+            label="Upload Signature"
+            fieldName="signatureFile"
+            info
+            error={errors.signatureFile}
+          />
+          <FileUploadRow
+            label="Upload Supporting Document"
+            fieldName="supportingDocument"
+            optional
+            info
+            error={errors.supportingDocument}
+          />
+        </Box>
+        {finalDocumentsLoadError && (
+          <Typography role="alert" sx={{ mt: 1, fontSize: 11, color: "error.main" }}>
+            {finalDocumentsLoadError}
+          </Typography>
+        )}
+      </Paper>
+
+      <Paper elevation={0} sx={{ p: { xs: 2, md: 2.5 }, border: "1px solid #cfe5da", borderRadius: 2, bgcolor: "#f4faf7" }}>
+        <Typography component="h2" sx={{ mb: 1, color: "#132e4c", fontSize: 14, fontWeight: 700 }}>
+          Declaration <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
+        </Typography>
+        <Controller
+          name="reviewSubmission.declarationAccepted"
+          control={control}
+          defaultValue={true}
+          rules={{ required: "Please accept the declaration before submitting." }}
+          render={({ field }) => (
+            <FormControlLabel
+              sx={{ alignItems: "center", m: 0 }}
+              control={
+                <Checkbox
+                  size="small"
+                  name={field.name}
+                  checked={field.value}
+                  onBlur={field.onBlur}
+                  onChange={(event) => {
+                    field.onChange(event.target.checked);
+                    if (event.target.checked) clearErrors(field.name);
+                  }}
+                  inputRef={field.ref}
+                  slotProps={{ input: {
+                    required: true,
+                    "aria-invalid": Boolean(errors?.reviewSubmission?.declarationAccepted),
+                    "aria-describedby": errors?.reviewSubmission?.declarationAccepted ? "declaration-error" : undefined
+                  } }}
+                  sx={{ color: "#808080", "&.Mui-checked": { color: "#0b6037" } }}
+                />
+              }
+              label={
+                <Typography sx={{ fontSize: 12, lineHeight: 1.5, color: "#244056" }}>
+                  I hereby declare that the information provided above is true and correct to the best of my knowledge and belief.
+                </Typography>
+              }
+            />
+          )}
+        />
+        {errors?.reviewSubmission?.declarationAccepted && (
+          <FormHelperText id="declaration-error" error role="alert">
+            {errors.reviewSubmission.declarationAccepted.message}
+          </FormHelperText>
+        )}
+      </Paper>
     </Box>
   );
 }

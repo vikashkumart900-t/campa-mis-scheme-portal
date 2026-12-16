@@ -416,7 +416,7 @@ function TechExitDeclarationStep() {
                     }
                     label={
                       <Typography sx={{ mt: 1.5, fontSize: 12, lineHeight: 1.5, color: "#244056" }}>
-                        The Implementing Agency (IA) is required to comply with the provisions as stated in the OM no. NA-13/13/2025-NA dated 29.12.2025 issued by the National Authority.
+                        I hereby declare that the information provided above is true and correct to the best of my knowledge and belief.
                       </Typography>
                     }
                   />
