@@ -67,17 +67,6 @@ function SchemeProposalWizard() {
         ],
         expenditureType: "",
         yearWiseExpenditures: [],
-        activityPlan: {
-          years: [1],
-          components: [{
-            id: "component-1",
-            name: "",
-            unit: "",
-            justification: "",
-            targets: [{ physical: "" }],
-            activities: [{ id: "component-1-activity-1", name: "", subActivities: [] }]
-          }]
-        },
         nationalImportance: [{ description: "" }],
         internationalFootprints: [{ description: "" }]
       },
@@ -461,46 +450,28 @@ function SchemeProposalWizard() {
         if (!accessToken || accessToken.toLowerCase() === "authenticated") {
           throw new Error("Your session is missing an access token. Please sign in again.");
         }
-        const expenditureType = values.expenditureType === "activityWise" ? "ACTIVITY_WISE" : "YEAR_WISE";
+        const expenditureType = "YEAR_WISE";
         const generatedFinancialYears = getFinancialYears(
           getValues("dateOfProposal"),
           getValues("expectedCompletionDate")
         );
-        const yearlyExpenditures = expenditureType === "YEAR_WISE"
-          ? (values.yearWiseExpenditures || []).map((row, index) => {
-            const financialYear = row.financialYear || generatedFinancialYears[index];
-            const rawExpenditure = row.expenditure;
-            const expenditure = Number(rawExpenditure);
+        const yearlyExpenditures = (values.yearWiseExpenditures || []).map((row, index) => {
+          const financialYear = row.financialYear || generatedFinancialYears[index];
+          const rawExpenditure = row.expenditure;
+          const expenditure = Number(rawExpenditure);
 
-            if (!financialYear || rawExpenditure === "" || rawExpenditure === null || rawExpenditure === undefined
-              || !Number.isFinite(expenditure) || expenditure < 0) {
-              throw new Error("Enter a valid financial year and non-negative expenditure for every year.");
-            }
+          if (!financialYear || rawExpenditure === "" || rawExpenditure === null || rawExpenditure === undefined
+            || !Number.isFinite(expenditure) || expenditure < 0) {
+            throw new Error("Enter a valid financial year and non-negative expenditure for every year.");
+          }
 
-            return { financialYear, expenditure };
-          })
-          : [];
+          return { financialYear, expenditure };
+        });
 
-        if (expenditureType === "YEAR_WISE" && yearlyExpenditures.length === 0) {
+        if (yearlyExpenditures.length === 0) {
           throw new Error("No yearly expenditure rows were found. Check the proposal and completion dates.");
         }
 
-        const activityPlan = values.activityPlan || {};
-        const activityYears = Array.isArray(activityPlan.years) && activityPlan.years.length
-          ? activityPlan.years
-          : [1];
-        const positiveNumber = (value) => {
-          const number = Number(value);
-          return Number.isFinite(number) && number > 0 ? number : 0;
-        };
-        const mapTargets = (targets, unit) => activityYears.map((yearNumber, index) => {
-          const physicalTarget = positiveNumber(targets?.[index]?.physical);
-          return {
-            yearNumber,
-            physicalTarget,
-            financialTarget: Number((positiveNumber(unit) * physicalTarget).toFixed(2))
-          };
-        });
         const payload = {
           expenditureType,
           deliverables: (values.items || []).map((item) => ({
@@ -514,26 +485,7 @@ function SchemeProposalWizard() {
           })),
           yearlyExpenditures,
           nationalImportance: (values.nationalImportance || []).map((item) => item.description.trim()),
-          internationalFootprints: (values.internationalFootprints || []).map((item) => item.description.trim()),
-          years: activityYears.map((yearNumber) => ({ yearNumber, yearLabel: `Year ${yearNumber}` })),
-          components: (activityPlan.components || []).map((component, componentIndex) => ({
-            componentName: String(component.name || "").trim(),
-            unit: String(component.unit || "").trim(),
-            justification: String(component.justification || "").trim(),
-            displayOrder: componentIndex + 1,
-            targets: mapTargets(component.targets, component.unit),
-            activities: (component.activities || []).map((activity, activityIndex) => ({
-              activityName: String(activity.name || "").trim(),
-              displayOrder: activityIndex + 1,
-              subActivities: (activity.subActivities || []).map((subActivity, subActivityIndex) => ({
-                subActivityName: String(subActivity.name || "").trim(),
-                unit: String(subActivity.unit || "").trim(),
-                justification: String(subActivity.justification || "").trim(),
-                displayOrder: subActivityIndex + 1,
-                targets: mapTargets(subActivity.targets, subActivity.unit)
-              }))
-            }))
-          }))
+          internationalFootprints: (values.internationalFootprints || []).map((item) => item.description.trim())
         };
         const formData = new FormData();
         formData.append("request", JSON.stringify(payload));
