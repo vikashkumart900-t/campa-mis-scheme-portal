@@ -46,6 +46,8 @@ import SearchIcon from "@mui/icons-material/Search";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import GavelOutlinedIcon from "@mui/icons-material/GavelOutlined";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
+import AddCircleOutlinedIcon from "@mui/icons-material/AddCircleOutlined";
+import CloseIcon from "@mui/icons-material/Close";
 import { Link as RouterLink, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { apiUrls } from "../../api/urls";
 import { logoutAndNavigate } from "../../api/logout";
@@ -57,6 +59,7 @@ import ApprovalLetterPage from "./ApprovalLetterPage";
 import UserManagementPage from "./UserManagementPage";
 import CampaStateApoPage from "./CampaStateApoPage";
 import CampaCentralApoPage from "./CampaCentralApoPage";
+import AddNewScheme from "./AddNewScheme";
 
 const drawerWidth = 256;
 const actionButtonSx = {
@@ -386,7 +389,9 @@ function NationalCampaDashboard() {
             ? "approvalLetter"
             : location.pathname.endsWith("/user-management")
               ? "userManagement"
-              : "dashboard";
+              : location.pathname.endsWith("/add-new-scheme")
+                ? "addNewScheme"
+                : "dashboard";
   const [decision, setDecision] = useState("forward");
   const [remarks, setRemarks] = useState("");
   const [decisionError, setDecisionError] = useState("");
@@ -410,6 +415,9 @@ function NationalCampaDashboard() {
   const userManagementUrl = dashboardQuery
     ? `/dashboard/nationalCampa/user-management?${dashboardQuery}`
     : "/dashboard/nationalCampa/user-management";
+  const addNewSchemeUrl = dashboardQuery
+    ? `/dashboard/nationalCampa/add-new-scheme?${dashboardQuery}`
+    : "/dashboard/nationalCampa/add-new-scheme";
   const stateApoUrl = dashboardQuery
     ? `/dashboard/nationalCampa/state-apo?${dashboardQuery}`
     : "/dashboard/nationalCampa/state-apo";
@@ -582,6 +590,16 @@ function NationalCampaDashboard() {
           <ListItemIcon sx={{ minWidth: 38, color: "inherit" }}><AccountBalanceOutlinedIcon fontSize="small" /></ListItemIcon>
           <ListItemText primary="Annual Plan Operation" slotProps={{ primary: { sx: { fontSize: 13, fontWeight: 600 } } }} />
         </ListItemButton>
+        <ListItemButton
+          component={RouterLink}
+          to={addNewSchemeUrl}
+          selected={activeSection === "addNewScheme"}
+          onClick={() => setMobileNavOpen(false)}
+          sx={{ mb: 0.5, borderRadius: 1, color: "#e4efe7", "&.Mui-selected": { bgcolor: "#286347" }, "&.Mui-selected:hover": { bgcolor: "#286347" }, "&:hover": { bgcolor: "#286347" } }}
+        >
+          <ListItemIcon sx={{ minWidth: 38, color: "inherit" }}><AddCircleOutlinedIcon fontSize="small" /></ListItemIcon>
+          <ListItemText primary="Add New Scheme" slotProps={{ primary: { sx: { fontSize: 13, fontWeight: 600 } } }} />
+        </ListItemButton>
       </List>
 
       <Box sx={{ flexGrow: 1 }} />
@@ -614,7 +632,12 @@ function NationalCampaDashboard() {
       )}
 
       <Dialog open={apoDialogOpen} onClose={() => setApoDialogOpen(false)} aria-labelledby="apo-dialog-title" maxWidth="xs" fullWidth>
-        <DialogTitle id="apo-dialog-title" sx={{ bgcolor: "#174b35", color: "#fff", fontWeight: 700 }}>Select : Annual Plan Operation</DialogTitle>
+        <Box sx={{ display: "flex", alignItems: "center", bgcolor: "#174b35", color: "#fff" }}>
+          <DialogTitle id="apo-dialog-title" sx={{ flexGrow: 1, fontWeight: 700 }}>Select : Annual Plan Operation</DialogTitle>
+          <IconButton aria-label="Close dialog" onClick={() => setApoDialogOpen(false)} sx={{ color: "inherit", mr: 1 }}>
+            <CloseIcon />
+          </IconButton>
+        </Box>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 2 }}>
             <Button component={RouterLink} to={centralApoUrl} variant="outlined" onClick={() => setApoDialogOpen(false)} sx={{ textTransform: "none" }}>
@@ -652,7 +675,9 @@ function NationalCampaDashboard() {
                           ? "State Annual Plan Operation"
                           : activeSection === "centralApo"
                             ? "Central Annual Plan Operation"
-                            : "User Management"}
+                            : activeSection === "addNewScheme"
+                              ? "Add New Scheme"
+                              : "User Management"}
               </Typography>
             </Box>
             <Stack direction="row" alignItems="center" spacing={1} sx={{ minWidth: 0 }}>
@@ -679,6 +704,7 @@ function NationalCampaDashboard() {
           {activeSection === "approvalLetter" && <ApprovalLetterPage />}
           {activeSection === "stateApo" && <CampaStateApoPage />}
           {activeSection === "centralApo" && <CampaCentralApoPage />}
+          {activeSection === "addNewScheme" && <AddNewScheme />}
           <Box
             sx={{
               display: activeSection === "dashboard" ? "grid" : "none",

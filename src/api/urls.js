@@ -10,6 +10,7 @@ export const apiUrls = {
   states: `${campaApiBaseUrl}/states`,
   registrationDropdownMetadata: `${campaApiBaseUrl}/dropdown-metadata`,
   //post apis
+  createScheme: `${afterLoginBaseUrl}/createScheme`,
   registrationDistricts: (stateCode) => `${campaApiBaseUrl}/districts/${encodeURIComponent(stateCode)}`,
   misObjectives: (schemeId) => `${afterLoginBaseUrl}/${encodeURIComponent(schemeId)}/objective-details`,
   misDeliverables: (schemeId) => `${afterLoginBaseUrl}/${encodeURIComponent(schemeId)}/deliverables`,
