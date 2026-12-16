@@ -40,6 +40,7 @@ export const apiUrls = {
   documentDetails: (schemeId) => `${afterLoginBaseUrl}/document-details/${encodeURIComponent(schemeId)}`,
   bankDetails: (schemeId) => `${afterLoginBaseUrl}/bank-details/${encodeURIComponent(schemeId)}`,
   finalDocuments: (schemeId) => `${afterLoginBaseUrl}/final-documents/${encodeURIComponent(schemeId)}`,
+  ecDecision: (schemeId) => `${afterLoginBaseUrl}/ec-decision/${encodeURIComponent(schemeId)}`,
   gbDecision: (schemeId) => `${afterLoginBaseUrl}/gb-decision/${encodeURIComponent(schemeId)}`,
   stateHodStatus: (schemeId) => `${afterLoginBaseUrl}/state/hod-status/${encodeURIComponent(schemeId)}`,
   nominatedStates: (schemeId) => `${afterLoginBaseUrl}/fetch-nominated-states/${encodeURIComponent(schemeId)}`,

@@ -43,6 +43,46 @@ const initialGbMeetingForm = {
   stateApprovedAmount: ""
 };
 
+const restoreMeetingMinutes = (committee, fileName, fileData) => {
+  if (!fileData) {
+    if (fileName) throw new Error(`The saved ${committee} meeting minutes are missing file data.`);
+    return null;
+  }
+  if (typeof fileData !== "string") {
+    throw new Error(`The saved ${committee} meeting minutes have invalid file data.`);
+  }
+
+  const dataUrlMatch = fileData.match(/^data:([^;,]+)?;base64,([\s\S]*)$/);
+  let base64 = (dataUrlMatch ? dataUrlMatch[2] : fileData)
+    .replace(/\s/g, "")
+    .replace(/-/g, "+")
+    .replace(/_/g, "/");
+  while (base64.length % 4) base64 += "=";
+
+  let binary;
+  try {
+    binary = atob(base64);
+  } catch {
+    throw new Error(`The saved ${committee} meeting minutes have invalid file data.`);
+  }
+  if (!binary.length) throw new Error(`The saved ${committee} meeting minutes file is empty.`);
+  const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  return new File([bytes], fileName || `${committee.toLowerCase()}-meeting-minutes.pdf`, { type: "application/pdf" });
+};
+
+const restoreMeetingForm = (data, committee) => {
+  const prefix = committee.toLowerCase();
+  const decision = String(data[`${prefix}Decision`] || "").trim().toLowerCase();
+  return {
+    meetingDate: data.meetingDate || "",
+    agendaItem: data.agendaItemNo == null ? "" : String(data.agendaItemNo),
+    agendaSubject: data.agendaSubject || "",
+    decision: decision === "approved" || decision === "returned" ? decision : "",
+    remarks: data[`${prefix}Remarks`] || "",
+    minutes: restoreMeetingMinutes(committee, data.meetingMinutesFileName, data.meetingMinutesFileData)
+  };
+};
+
 const normalizeStateName = (name) => name.trim().toLowerCase();
 
 const getParticipatingStates = (stateNames) => {
@@ -104,19 +144,30 @@ function EcGbDecisionPage({ schemeId }) {
           },
           signal: controller.signal
         };
-        const [response, gbResponse] = await Promise.all([
+        const [response, ecResponse, gbResponse] = await Promise.all([
           fetch(apiUrls.getListingProposalById(schemeId), requestOptions),
+          fetch(apiUrls.ecDecision(schemeId), requestOptions),
           fetch(apiUrls.gbDecision(schemeId), requestOptions)
         ]);
 
         if (!response.ok) {
           throw new Error(`Failed to fetch proposal: ${response.status}`);
         }
+        if (!ecResponse.ok && ecResponse.status !== 404) {
+          throw new Error(`Failed to fetch EC decision: ${ecResponse.status}`);
+        }
         if (!gbResponse.ok && gbResponse.status !== 404) {
           throw new Error(`Failed to fetch GB decision: ${gbResponse.status}`);
         }
 
         const data = await response.json();
+        const ecData = ecResponse.status === 404 || ecResponse.status === 204
+          ? null
+          : await ecResponse.json();
+        if (ecResponse.status !== 404 && ecResponse.status !== 204
+          && (!ecData || typeof ecData !== "object" || Array.isArray(ecData))) {
+          throw new Error("The EC decision API returned unexpected data.");
+        }
         const gbData = gbResponse.status === 404 || gbResponse.status === 204
           ? null
           : await gbResponse.json();
@@ -178,8 +229,19 @@ function EcGbDecisionPage({ schemeId }) {
           };
         });
         setStateDecisions(restoredStateDecisions);
-        if (restoredStateDecisions.some((state) => state.approved)) {
-          setEcForm({ ...initialMeetingForm, decision: "approved" });
+        if (ecData) {
+          setEcForm(restoreMeetingForm(ecData, "EC"));
+        }
+        if (gbData) {
+          setGbForm({
+            ...restoreMeetingForm(gbData, "GB"),
+            centralApprovedAmount: gbData.centralApprovedAmount == null
+              ? ""
+              : String(gbData.centralApprovedAmount),
+            stateApprovedAmount: gbData.stateApprovedAmount == null
+              ? ""
+              : String(gbData.stateApprovedAmount)
+          });
         }
         setHasSavedGbDecision(Boolean(gbData));
       } catch (fetchError) {
@@ -218,6 +280,7 @@ function EcGbDecisionPage({ schemeId }) {
 
   const handleMinutesChange = (setForm, maxSizeMb = 10) => (event) => {
     const file = event.target.files?.[0] || null;
+    if (!file) return;
     if (file && file.size > maxSizeMb * 1024 * 1024) {
       setFormError(`Meeting minutes must be ${maxSizeMb} MB or smaller.`);
       event.target.value = "";
@@ -233,6 +296,17 @@ function EcGbDecisionPage({ schemeId }) {
     setForm((currentForm) => ({ ...currentForm, minutes: file }));
     setFormError("");
     setSubmitSuccess(false);
+  };
+
+  const handleViewMinutes = (file) => {
+    const previewWindow = window.open("", "_blank");
+    if (!previewWindow) {
+      setFormError("Your browser blocked the PDF preview window. Please allow pop-ups and try again.");
+      return;
+    }
+    const objectUrl = URL.createObjectURL(file);
+    previewWindow.location.href = objectUrl;
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
   };
 
   const handleSubmitDecisions = async (event) => {
@@ -290,8 +364,8 @@ function EcGbDecisionPage({ schemeId }) {
       const authorization = /^Bearer\s/i.test(token) ? token : `Bearer ${token}`;
       const formData = new FormData();
       formData.append("request", JSON.stringify(request));
-      formData.append("ecMinutesFile", ecForm.minutes);
-      if (gbDecisionRequired) formData.append("gbMinutesFile", gbForm.minutes);
+      if (ecForm.minutes) formData.append("ecMinutesFile", ecForm.minutes);
+      if (gbDecisionRequired && gbForm.minutes) formData.append("gbMinutesFile", gbForm.minutes);
 
       setSubmitting(true);
       const response = await fetch(apiUrls.misEcGbDecision(proposal.schemeId), {
@@ -323,16 +397,6 @@ function EcGbDecisionPage({ schemeId }) {
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const resetDecisionForms = () => {
-    setEcForm(initialMeetingForm);
-    setGbForm(initialGbMeetingForm);
-    setStateDecisions((currentStates) =>
-      currentStates.map((state) => ({ ...state, selected: false, approved: false }))
-    );
-    setFormError("");
-    setSubmitSuccess(false);
   };
 
   const meetingSectionSx = {
@@ -459,7 +523,7 @@ function EcGbDecisionPage({ schemeId }) {
 
       {proposal && (
         <Box component="form" onSubmit={handleSubmitDecisions} sx={{ mt: 3 }}>
-          <Typography component="h2" sx={{ mb: 2, color: "#23332d", fontSize: 18, fontWeight: 700, color: "#174b35", ml: 1 }}>
+          <Typography component="h2" sx={{ mb: 2, fontSize: 18, fontWeight: 700, color: "#174b35", ml: 1 }}>
             Proposal Summary
           </Typography>
 
@@ -548,6 +612,11 @@ function EcGbDecisionPage({ schemeId }) {
                     {ecForm.minutes?.name || "Choose EC meeting minutes"}
                     <input hidden type="file" accept="application/pdf,.pdf" onChange={handleMinutesChange(setEcForm, 40)} />
                   </Button>
+                  {ecForm.minutes && (
+                    <Button type="button" aria-label="View EC meeting minutes PDF" onClick={() => handleViewMinutes(ecForm.minutes)} startIcon={<VisibilityOutlinedIcon />} sx={{ ml: 1, textTransform: "none" }}>
+                      View PDF
+                    </Button>
+                  )}
                 </Box>
               </Box>
             </Paper>
@@ -621,7 +690,14 @@ function EcGbDecisionPage({ schemeId }) {
                       onChange={updateMeetingField(setGbForm, "remarks")}
                       multiline
                       minRows={2}
-                      inputProps={{ maxLength: 500 }}
+                      slotProps={{
+                        htmlInput: {
+                          maxLength: 500,
+                          "data-gramm": "false",
+                          "data-gramm_editor": "false",
+                          "data-enable-grammarly": "false"
+                        }
+                      }}
                       helperText={`${gbForm.remarks.length} / 500`}
                       sx={fieldSx}
                     />
@@ -651,6 +727,11 @@ function EcGbDecisionPage({ schemeId }) {
                         {gbForm.minutes?.name || "Choose GB meeting minutes"}
                         <input hidden type="file" accept="application/pdf,.pdf" onChange={handleMinutesChange(setGbForm, 40)} />
                       </Button>
+                      {gbForm.minutes && (
+                        <Button type="button" aria-label="View GB meeting minutes PDF" onClick={() => handleViewMinutes(gbForm.minutes)} startIcon={<VisibilityOutlinedIcon />} sx={{ ml: 1, textTransform: "none" }}>
+                          View PDF
+                        </Button>
+                      )}
                     </Box>
                   </Stack>
 
