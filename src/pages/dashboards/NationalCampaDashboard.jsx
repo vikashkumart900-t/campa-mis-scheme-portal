@@ -48,6 +48,7 @@ import GavelOutlinedIcon from "@mui/icons-material/GavelOutlined";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import AddCircleOutlinedIcon from "@mui/icons-material/AddCircleOutlined";
 import CloseIcon from "@mui/icons-material/Close";
+import LocationOnOutlinedIcon from "@mui/icons-material/LocationOnOutlined";
 import { Link as RouterLink, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { apiUrls } from "../../api/urls";
 import { logoutAndNavigate } from "../../api/logout";
@@ -631,20 +632,104 @@ function NationalCampaDashboard() {
         </Box>
       )}
 
-      <Dialog open={apoDialogOpen} onClose={() => setApoDialogOpen(false)} aria-labelledby="apo-dialog-title" maxWidth="xs" fullWidth>
-        <Box sx={{ display: "flex", alignItems: "center", bgcolor: "#174b35", color: "#fff" }}>
-          <DialogTitle id="apo-dialog-title" sx={{ flexGrow: 1, fontWeight: 700 }}>Select : Annual Plan Operation</DialogTitle>
-          <IconButton aria-label="Close dialog" onClick={() => setApoDialogOpen(false)} sx={{ color: "inherit", mr: 1 }}>
+      <Dialog
+        open={apoDialogOpen}
+        onClose={() => setApoDialogOpen(false)}
+        aria-labelledby="apo-dialog-title"
+        maxWidth="sm"
+        fullWidth
+        sx={{ "& .MuiDialog-paper": { borderRadius: 3, overflow: "hidden" } }}
+      >
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "flex-start",
+            gap: 1.5,
+            p: { xs: 2.5, sm: 3 },
+            background: "linear-gradient(135deg, #174b35 0%, #286347 100%)",
+            color: "#fff"
+          }}
+        >
+          <Box sx={{ flexGrow: 1 }}>
+            <Typography sx={{ color: "#c5e1cc", fontSize: 10, fontWeight: 700, letterSpacing: 1.2 }}>
+              ANNUAL PLAN OPERATION
+            </Typography>
+            <DialogTitle id="apo-dialog-title" sx={{ p: 0, pt: 0.5, fontSize: 20, fontWeight: 700 }}>
+              Choose your workspace
+            </DialogTitle>
+            <Typography sx={{ mt: 0.5, color: "#e1eee4", fontSize: 13 }}>
+              Select the APO area you want to open.
+            </Typography>
+          </Box>
+          <IconButton
+            aria-label="Close dialog"
+            onClick={() => setApoDialogOpen(false)}
+            sx={{ color: "inherit", mt: -0.75, mr: -0.75, "&:hover": { bgcolor: "rgba(255,255,255,0.12)" } }}
+          >
             <CloseIcon />
           </IconButton>
         </Box>
-        <DialogContent>
-          <Stack spacing={2} sx={{ pt: 2 }}>
-            <Button component={RouterLink} to={centralApoUrl} variant="outlined" onClick={() => setApoDialogOpen(false)} sx={{ textTransform: "none" }}>
-              CENTRAL APO
+        <DialogContent sx={{ p: { xs: 2, sm: 3 } }}>
+          <Stack spacing={1.5}>
+            <Button
+              component={RouterLink}
+              to={centralApoUrl}
+              variant="outlined"
+              onClick={() => setApoDialogOpen(false)}
+              sx={{
+                justifyContent: "flex-start",
+                gap: 1.75,
+                p: 2,
+                borderColor: "#dce8df",
+                borderRadius: 2,
+                color: "#23332d",
+                textAlign: "left",
+                textTransform: "none",
+                "&:hover": { borderColor: "#16813b", bgcolor: "#f5faf6" }
+              }}
+            >
+              <Box sx={{ width: 44, height: 44, flexShrink: 0, display: "grid", placeItems: "center", borderRadius: 1.5, bgcolor: "#e8f5ec", color: "#16813b" }}>
+                <AccountBalanceOutlinedIcon />
+              </Box>
+              <Box sx={{ flexGrow: 1 }}>
+                <Typography component="span" sx={{ display: "block", fontSize: 14, fontWeight: 700 }}>
+                  Central APO
+                </Typography>
+                <Typography component="span" sx={{ display: "block", mt: 0.25, color: "#6a8176", fontSize: 12, fontWeight: 400 }}>
+                  Manage the central annual plan
+                </Typography>
+              </Box>
+              <ArrowForwardIcon sx={{ color: "#6a8176", fontSize: 19 }} />
             </Button>
-            <Button component={RouterLink} to={stateApoUrl} variant="outlined" onClick={() => setApoDialogOpen(false)} sx={{ textTransform: "none" }}>
-              STATE APO
+            <Button
+              component={RouterLink}
+              to={stateApoUrl}
+              variant="outlined"
+              onClick={() => setApoDialogOpen(false)}
+              sx={{
+                justifyContent: "flex-start",
+                gap: 1.75,
+                p: 2,
+                borderColor: "#dce8df",
+                borderRadius: 2,
+                color: "#23332d",
+                textAlign: "left",
+                textTransform: "none",
+                "&:hover": { borderColor: "#16813b", bgcolor: "#f5faf6" }
+              }}
+            >
+              <Box sx={{ width: 44, height: 44, flexShrink: 0, display: "grid", placeItems: "center", borderRadius: 1.5, bgcolor: "#e8f5ec", color: "#16813b" }}>
+                <LocationOnOutlinedIcon />
+              </Box>
+              <Box sx={{ flexGrow: 1 }}>
+                <Typography component="span" sx={{ display: "block", fontSize: 14, fontWeight: 700 }}>
+                  State APO
+                </Typography>
+                <Typography component="span" sx={{ display: "block", mt: 0.25, color: "#6a8176", fontSize: 12, fontWeight: 400 }}>
+                  Manage state-level annual plans
+                </Typography>
+              </Box>
+              <ArrowForwardIcon sx={{ color: "#6a8176", fontSize: 19 }} />
             </Button>
           </Stack>
         </DialogContent>

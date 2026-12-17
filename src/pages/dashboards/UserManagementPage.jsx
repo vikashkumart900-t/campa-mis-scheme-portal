@@ -25,7 +25,7 @@ const managedRoles = [
   { code: "HOD", label: "Head of Department (HOD)" },
   { code: "PD", label: "Programme Division (PD)" }
 ];
-const recognizedAccountStatuses = ["ACTIVE", "INACTIVE", "PENDING_APPROVAL"];
+const recognizedAccountStatuses = ["ACTIVE", "INACTIVE"];
 
 const dashboardPanelSx = {
   border: "1px solid #e1e9e3",
@@ -89,8 +89,7 @@ function UserManagementPage() {
   const accountCounts = {
     total: users.length,
     active: users.filter((user) => user.accountStatus === "ACTIVE").length,
-    inactive: users.filter((user) => user.accountStatus === "INACTIVE").length,
-    pending: users.filter((user) => user.accountStatus === "PENDING_APPROVAL").length
+    inactive: users.filter((user) => user.accountStatus === "INACTIVE").length
   };
 
   useEffect(() => {
@@ -235,15 +234,14 @@ function UserManagementPage() {
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", md: "repeat(4, minmax(0, 1fr))" },
+          gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", md: "repeat(3, minmax(0, 1fr))" },
           gap: 1.5
         }}
       >
         {[
           { label: "Total accounts", value: accountCounts.total, color: "#174b35", tint: "#e8f5ec" },
           { label: "Active", value: accountCounts.active, color: "#2e7d32", tint: "#e8f5e9" },
-          { label: "Inactive", value: accountCounts.inactive, color: "#8a5b00", tint: "#fff3e0" },
-          { label: "Pending approval", value: accountCounts.pending, color: "#52647a", tint: "#eef2f6" }
+          { label: "Inactive", value: accountCounts.inactive, color: "#8a5b00", tint: "#fff3e0" }
         ].map((item) => (
           <Paper
             key={item.label}
@@ -380,8 +378,8 @@ function UserManagementPage() {
                           label={user.accountStatus.replaceAll("_", " ")}
                           size="small"
                           sx={{
-                            bgcolor: isActive ? "#e8f5e9" : user.accountStatus === "PENDING_APPROVAL" ? "#eef2f6" : "#fff3e0",
-                            color: isActive ? "#2e7d32" : user.accountStatus === "PENDING_APPROVAL" ? "#52647a" : "#8a5b00",
+                            bgcolor: isActive ? "#e8f5e9" : "#fff3e0",
+                            color: isActive ? "#2e7d32" : "#8a5b00",
                             fontWeight: 700,
                             fontSize: 10
                           }}
