@@ -14,6 +14,7 @@ import EvaluationResearchStep from "../../features/scheme-proposal/steps/Evaluat
 import DocumentsEmploymentStep from "../../features/scheme-proposal/steps/DocumentsEmploymentStep";
 import TechExitDeclarationStep from "../../features/scheme-proposal/steps/TechExitDeclarationStep";
 import InstallmentStep from "../../features/scheme-proposal/steps/InstallmentStep";
+import ComponentActivityStep from "../../features/scheme-proposal/steps/ComponentActivityStep";
 import ReviewSubmissionStep from "../../features/scheme-proposal/steps/ReviewSubmissionStep";
 import { proposalSteps } from "../../features/scheme-proposal/config/proposalSteps";
 import { getFinancialYears } from "../../features/scheme-proposal/utils/financialYears";
@@ -26,6 +27,7 @@ const laterStepComponents = [
   DocumentsEmploymentStep,
   TechExitDeclarationStep,
   InstallmentStep,
+  ComponentActivityStep,
   ReviewSubmissionStep
 ];
 
@@ -856,7 +858,7 @@ function SchemeProposalWizard() {
         aria-label="Proposal form steps"
         sx={{
           display: "grid",
-          gridTemplateColumns: { xs: "repeat(8, minmax(145px, 1fr))", lg: "repeat(8, minmax(0, 1fr))" },
+          gridTemplateColumns: { xs: "repeat(9, minmax(145px, 145px))", sm: "repeat(9, minmax(120px, 1fr))", lg: "repeat(9, minmax(0, 1fr))" },
           gap: 0.5,
           mb: 1.5,
           overflowX: "auto",

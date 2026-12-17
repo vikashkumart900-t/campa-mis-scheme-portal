@@ -54,6 +54,7 @@ export const proposalSteps = [
       "techExitDeclaration.declaration2"
     ]
   },
-  { id: "installment", label: "Installment", fields: [] },
+  { id: "installment", label: "Bank Details", fields: [] },
+  { id: "componentActivity", label: "Component & Activities", fields: [] },
   { id: "reviewSubmission", label: "Review & Final Submission", fields: ["reviewSubmission.declarationAccepted"] }
 ];
