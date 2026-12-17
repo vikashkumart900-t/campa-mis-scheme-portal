@@ -11,6 +11,7 @@ export const apiUrls = {
   registrationDropdownMetadata: `${campaApiBaseUrl}/dropdown-metadata`,
   //post apis
   createScheme: `${afterLoginBaseUrl}/createScheme`,
+  bulkSendEmail: `${afterLoginBaseUrl}/bulk-send-email`,
   registrationDistricts: (stateCode) => `${campaApiBaseUrl}/districts/${encodeURIComponent(stateCode)}`,
   misObjectives: (schemeId) => `${afterLoginBaseUrl}/${encodeURIComponent(schemeId)}/objective-details`,
   misDeliverables: (schemeId) => `${afterLoginBaseUrl}/${encodeURIComponent(schemeId)}/deliverables`,

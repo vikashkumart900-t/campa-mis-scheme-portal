@@ -179,11 +179,12 @@ function AddNewScheme() {
             </Typography>
           </Box>
 
-          <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))" }, gap: 2.25 }}>
+          <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(2, minmax(0, 1fr))" }, gap: 2 }}>
             <TextField
               required
               disabled={submitting}
               fullWidth
+              size="small"
               label="Scheme Name"
               name="schemeName"
               value={schemeName}
@@ -194,6 +195,7 @@ function AddNewScheme() {
               required
               disabled={submitting}
               fullWidth
+              size="small"
               label="Scheme Type"
               name="schemeType"
               value={schemeType}
@@ -208,6 +210,7 @@ function AddNewScheme() {
               select
               disabled={submitting || loading || Boolean(error) || divisions.length === 0}
               fullWidth
+              size="small"
               label="Division Name"
               name="divisionName"
               value={divisionId}
@@ -228,6 +231,7 @@ function AddNewScheme() {
               select
               disabled={submitting || !divisionId || loading || Boolean(error) || organizations.length === 0}
               fullWidth
+              size="small"
               label="Organization Name"
               name="organizationName"
               value={organizationId}

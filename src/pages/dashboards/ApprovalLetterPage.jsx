@@ -14,8 +14,9 @@ import {
   TableRow,
   Typography
 } from "@mui/material";
-import DownloadOutlinedIcon from "@mui/icons-material/DownloadOutlined";
 import PictureAsPdfOutlinedIcon from "@mui/icons-material/PictureAsPdfOutlined";
+import UploadFileOutlinedIcon from "@mui/icons-material/UploadFileOutlined";
+import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import { useSearchParams } from "react-router-dom";
 import { openProposalPdfPreview } from "../../api/proposalPdf";
 import { apiUrls } from "../../api/urls";
@@ -86,12 +87,14 @@ function ApprovalLetterPage() {
   const [statusError, setStatusError] = useState("");
   const [pdfLoading, setPdfLoading] = useState(false);
   const [pdfError, setPdfError] = useState("");
+  const [approvalLetterFile, setApprovalLetterFile] = useState(null);
+  const [approvalLetterFileError, setApprovalLetterFileError] = useState("");
+  const [emailSending, setEmailSending] = useState(false);
+  const [emailSendResult, setEmailSendResult] = useState(null);
   const [registrationState, setRegistrationState] = useState(null);
   const [registrationStatuses, setRegistrationStatuses] = useState({});
   const stateRows = gbDecisionData?.stateDecisions || [];
-  const selectableStateRows = stateRows.filter((state) =>
-    !isRegistrationSent(registrationStatuses[getStateKey(state)])
-  );
+  const selectableStateRows = stateRows.filter((state) => Boolean(state?.stateCode));
 
   useEffect(() => {
     const controller = new AbortController();
@@ -103,6 +106,9 @@ function ApprovalLetterPage() {
       setSelectedStateCodes([]);
       setSendAllEnabled(false);
       setRegistrationStatuses({});
+      setApprovalLetterFile(null);
+      setApprovalLetterFileError("");
+      setEmailSendResult(null);
       setStatusError("");
       setStatusLoading(true);
 
@@ -207,8 +213,11 @@ function ApprovalLetterPage() {
 
   const toggleState = (stateCode) => {
     setSendAllEnabled(false);
+    setEmailSendResult(null);
     setSelectedStateCodes((currentStateCodes) => (
-      currentStateCodes.includes(stateCode) ? [] : [stateCode]
+      currentStateCodes.includes(stateCode)
+        ? currentStateCodes.filter((currentStateCode) => currentStateCode !== stateCode)
+        : [...currentStateCodes, stateCode]
     ));
   };
 
@@ -217,6 +226,7 @@ function ApprovalLetterPage() {
       shouldSelectAll ? selectableStateRows.map(getStateKey).filter(Boolean) : []
     );
     setSendAllEnabled(shouldSelectAll && selectableStateRows.length > 0);
+    setEmailSendResult(null);
   };
 
   const handleViewProposal = async () => {
@@ -229,6 +239,163 @@ function ApprovalLetterPage() {
       setPdfError(previewError.message);
     } finally {
       setPdfLoading(false);
+    }
+  };
+
+  const handleApprovalLetterFileChange = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setEmailSendResult(null);
+    if (file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)) {
+      setApprovalLetterFile(null);
+      setApprovalLetterFileError("Please select a PDF file.");
+      event.target.value = "";
+      return;
+    }
+
+    setApprovalLetterFile(file);
+    setApprovalLetterFileError("");
+  };
+
+  const handleViewApprovalLetter = () => {
+    const previewWindow = window.open("", "_blank");
+    if (!previewWindow) {
+      setApprovalLetterFileError("Your browser blocked the PDF preview window. Please allow pop-ups and try again.");
+      return;
+    }
+
+    try {
+      const objectUrl = URL.createObjectURL(approvalLetterFile);
+      previewWindow.location.href = objectUrl;
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+      setApprovalLetterFileError("");
+    } catch (error) {
+      previewWindow.close();
+      console.error("Error opening approval letter PDF:", error);
+      setApprovalLetterFileError("Unable to open the approval letter PDF. Please try again.");
+    }
+  };
+
+  const handleSendApprovalLetter = async () => {
+    setEmailSendResult(null);
+
+    if (!schemeId) {
+      setEmailSendResult({ severity: "error", message: "A scheme ID is required to send the approval letter." });
+      return;
+    }
+    if (!approvalLetterFile) {
+      setEmailSendResult({ severity: "error", message: "Upload the approval letter PDF before sending." });
+      return;
+    }
+
+    const selectedRows = selectableStateRows.filter((state) =>
+      selectedStateCodes.includes(getStateKey(state))
+    );
+    const stateCodes = [...new Set(selectedRows.map((state) => String(state.stateCode)))];
+    if (stateCodes.length === 0) {
+      setEmailSendResult({ severity: "error", message: "Select at least one state to send the approval letter." });
+      return;
+    }
+
+    const token = sessionStorage.getItem("campaJwt")?.trim();
+    if (!token || token.toLowerCase() === "authenticated") {
+      setEmailSendResult({ severity: "error", message: "Your session has expired. Please sign in again." });
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("attachment", approvalLetterFile);
+    formData.append("schemeId", String(gbDecisionData?.schemeId || schemeId));
+    stateCodes.forEach((stateCode) => formData.append("stateCodes", stateCode));
+
+    setEmailSending(true);
+    try {
+      const authorization = /^Bearer\s/i.test(token) ? token : `Bearer ${token}`;
+      const response = await fetch(apiUrls.bulkSendEmail, {
+        method: "POST",
+        headers: { Authorization: authorization },
+        body: formData
+      });
+
+      const responseText = await response.text();
+      let responseData = null;
+      if (responseText) {
+        try {
+          responseData = JSON.parse(responseText);
+        } catch {
+          if (!response.ok) {
+            throw new Error(responseText);
+          }
+          throw new Error("The approval-letter API returned an unexpected response.");
+        }
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          responseData?.message
+          || responseData?.error
+          || `Request failed with status ${response.status}`
+        );
+      }
+      if (
+        !responseData
+        || typeof responseData !== "object"
+        || Array.isArray(responseData)
+        || !Array.isArray(responseData.results)
+        || responseData.results.some((item) => !item || typeof item !== "object" || Array.isArray(item))
+      ) {
+        throw new Error("The approval-letter API returned unexpected data.");
+      }
+
+      const failedResults = responseData.results.filter(
+        (item) => String(item.status || "").toUpperCase() !== "SENT"
+      );
+      const reportedFailedCount = Number(responseData.failedCount);
+      const failedCount = Number.isFinite(reportedFailedCount)
+        ? Math.max(reportedFailedCount, failedResults.length)
+        : failedResults.length;
+      const hasFailures = responseData.success !== true || failedCount > 0;
+      if (hasFailures) {
+        const failedCodes = [...new Set(
+          failedResults
+            .map((item) => String(item.stateCode || ""))
+            .filter((stateCode) => stateCodes.includes(stateCode))
+        )];
+        const retryStateCodes = failedCodes.length > 0 ? failedCodes : stateCodes;
+        setSelectedStateCodes(retryStateCodes);
+        setSendAllEnabled(retryStateCodes.length === selectableStateRows.length);
+        const reportedSuccessCount = Number(responseData.successCount);
+        const successCount = Number.isFinite(reportedSuccessCount)
+          ? reportedSuccessCount
+          : responseData.results.length - failedResults.length;
+        const reportedTotalStates = Number(responseData.totalStates);
+        const totalStates = Number.isFinite(reportedTotalStates)
+          ? reportedTotalStates
+          : stateCodes.length;
+        setEmailSendResult({
+          severity: "warning",
+          message: `Email sent to ${successCount} of ${totalStates} state(s); ${failedCount} failed.`,
+          failedResults
+        });
+      } else {
+        setSelectedStateCodes([]);
+        setSendAllEnabled(false);
+        setEmailSendResult({
+          severity: "success",
+          message: responseData.message || "Approval letter emails sent successfully.",
+          failedResults: []
+        });
+      }
+    } catch (error) {
+      console.error("Error sending approval letter emails:", error);
+      setEmailSendResult({
+        severity: "error",
+        message: error instanceof Error ? error.message : "Failed to send approval letter emails.",
+        failedResults: []
+      });
+    } finally {
+      setEmailSending(false);
     }
   };
 
@@ -256,6 +423,18 @@ function ApprovalLetterPage() {
       {loadError && <Alert severity="error" role="alert">{loadError}</Alert>}
       {statusError && <Alert severity="error" role="alert">{statusError}</Alert>}
       {pdfError && <Alert severity="error" role="alert">{pdfError}</Alert>}
+      {emailSendResult && (
+        <Alert severity={emailSendResult.severity} role="alert">
+          <Stack spacing={0.5}>
+            <Typography sx={{ fontSize: 13 }}>{emailSendResult.message}</Typography>
+            {emailSendResult.failedResults?.map((result, index) => (
+              <Typography key={`${result.stateCode || result.stateName || "state"}-${index}`} sx={{ fontSize: 12 }}>
+                {result.stateName || result.stateCode || "State"}: {result.message || "Email could not be sent."}
+              </Typography>
+            ))}
+          </Stack>
+        </Alert>
+      )}
       <Paper
         elevation={0}
         sx={{
@@ -405,10 +584,7 @@ function ApprovalLetterPage() {
                     return (
                       <TableRow
                         key={stateKey || index}
-                        aria-disabled={isSent}
                         sx={{
-                          bgcolor: isSent ? "#f5f7f5" : "inherit",
-                          opacity: isSent ? 0.65 : 1,
                           "&:last-child td": { borderBottom: 0 }
                         }}
                       >
@@ -416,7 +592,7 @@ function ApprovalLetterPage() {
                           <Checkbox
                             size="small"
                             checked={isSelected}
-                            disabled={isSent || statusLoading}
+                            disabled={statusLoading || emailSending || !state?.stateCode}
                             onChange={() => toggleState(stateKey)}
                             inputProps={{ "aria-label": `Select ${stateName}` }}
                             sx={{ color: "#08752c", "&.Mui-checked": { color: "#08752c" } }}
@@ -482,7 +658,7 @@ function ApprovalLetterPage() {
                     size="small"
                     checked={sendAllEnabled}
                     indeterminate={selectedStateCodes.length > 0 && !sendAllEnabled}
-                    disabled={statusLoading || selectableStateRows.length === 0}
+                    disabled={statusLoading || emailSending || selectableStateRows.length === 0}
                     onChange={(event) => selectAllStates(event.target.checked)}
                     inputProps={{ "aria-label": "Select all states for sending" }}
                     sx={{ color: "#08752c", "&.Mui-checked": { color: "#08752c" } }}
@@ -490,7 +666,7 @@ function ApprovalLetterPage() {
                   <Button
                     size="small"
                     variant="outlined"
-                    disabled={statusLoading || selectableStateRows.length === 0}
+                    disabled={statusLoading || emailSending || selectableStateRows.length === 0}
                     onClick={() => selectAllStates(true)}
                     sx={{
                       borderColor: "#16813b",
@@ -507,7 +683,13 @@ function ApprovalLetterPage() {
                 <Button
                   size="small"
                   variant="contained"
-                  disabled={!sendAllEnabled || statusLoading || selectableStateRows.length === 0}
+                  disabled={
+                    emailSending
+                    || statusLoading
+                    || selectedStateCodes.length === 0
+                    || selectableStateRows.length === 0
+                  }
+                  onClick={handleSendApprovalLetter}
                   sx={{
                     bgcolor: "#064b2a",
                     fontSize: 10,
@@ -516,7 +698,7 @@ function ApprovalLetterPage() {
                     "&:hover": { bgcolor: "#0f6b30" }
                   }}
                 >
-                  Send Approval Letter
+                  {emailSending ? "Sending..." : "Send Approval Letter"}
                 </Button>
               </Stack>
             </Stack>
@@ -547,20 +729,59 @@ function ApprovalLetterPage() {
                 National CAMPA Approval Letter
               </Box>
               <Button
+                component="label"
                 size="small"
-                startIcon={<DownloadOutlinedIcon sx={{ fontSize: 15 }} />}
+                variant="outlined"
+                disabled={emailSending}
+                startIcon={<UploadFileOutlinedIcon sx={{ fontSize: 15 }} />}
                 sx={{
                   alignSelf: "flex-start",
-                  p: 0,
                   color: "#1763a5",
                   fontSize: 11,
-                  textDecoration: "underline",
-                  textTransform: "none",
-                  "&:hover": { bgcolor: "transparent", textDecoration: "underline" }
+                  textTransform: "none"
                 }}
               >
-                Download Template (PDF)
+                Upload Approval Letter (PDF)
+                <input
+                  hidden
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  disabled={emailSending}
+                  onChange={handleApprovalLetterFileChange}
+                />
               </Button>
+              {approvalLetterFile && (
+                <Stack direction="row" alignItems="center" spacing={1} sx={{ minWidth: 0 }}>
+                  <Typography noWrap title={approvalLetterFile.name} sx={{ minWidth: 0, color: "#46564e", fontSize: 11 }}>
+                    Selected: {approvalLetterFile.name}
+                  </Typography>
+                  <Button
+                    size="small"
+                    aria-label="View approval letter PDF"
+                    startIcon={<VisibilityOutlinedIcon sx={{ fontSize: 14 }} />}
+                    onClick={handleViewApprovalLetter}
+                    sx={{
+                      flexShrink: 0,
+                      minWidth: 0,
+                      px: 0,
+                      py: 0,
+                      color: "#1976d2",
+                      fontSize: 11,
+                      fontWeight: 400,
+                      textTransform: "none",
+                      "& .MuiButton-startIcon": { ml: 0, mr: 0.5 },
+                      "& .MuiButton-startIcon > *:nth-of-type(1)": { fontSize: 14 }
+                    }}
+                  >
+                    View PDF
+                  </Button>
+                </Stack>
+              )}
+              {approvalLetterFileError && (
+                <Typography role="alert" sx={{ color: "error.main", fontSize: 11 }}>
+                  {approvalLetterFileError}
+                </Typography>
+              )}
             </Stack>
           </Paper>
         </Box>
