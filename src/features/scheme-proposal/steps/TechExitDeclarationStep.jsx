@@ -3,11 +3,11 @@ import {
   Alert,
   Box,
   Button,
-  Checkbox,
+  //Checkbox,
   FormControl,
-  FormControlLabel,
+  //FormControlLabel,
   FormHelperText,
-  IconButton,
+  //IconButton,
   Paper,
   TextField,
   Typography
@@ -16,7 +16,7 @@ import { FileText, Info } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { useFormContext } from "react-hook-form";
 import { apiUrls } from "../../../api/urls";
-import revisedGuidelinesPdf from "../../../assets/Revised guidelines for proposing schemes (29.12.2025).pdf";
+//import revisedGuidelinesPdf from "../../../assets/Revised guidelines for proposing schemes (29.12.2025).pdf";
 
 const sectionSx = {
   mb: 1.5,
@@ -56,6 +56,13 @@ const formLabelSx = {
   mb: 0.75
 };
 
+function validateSupportingDocument(files) {
+  if (typeof File === "undefined" || !(files?.[0] instanceof File)) {
+    return "A supporting document is required.";
+  }
+  return files[0].size <= 40 * 1024 * 1024 || "File must be 40 MB or smaller.";
+}
+
 function base64ToFile(fileName, fileData, fileType) {
   if (typeof fileData !== "string" || !fileData) return null;
 
@@ -86,6 +93,7 @@ function TechExitDeclarationStep() {
   const {
     register,
     setValue,
+    trigger,
     formState: { errors }
   } = useFormContext();
   const [technologyDocumentName, setTechnologyDocumentName] = useState("");
@@ -199,7 +207,7 @@ function TechExitDeclarationStep() {
               12.1 DESCRIPTION OF TECHNOLOGICAL INTERVENTION IN IMPLEMENTING THE SCHEME <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
               <Box
                 component="span"
-                title="DESCRIPTION OF TECHNOLOGICAL INTERVENTION"
+                title="Description"
                 sx={{
                   ml: 0.5,
                   width: 16,
@@ -239,7 +247,30 @@ function TechExitDeclarationStep() {
 
           <Box>
             <Typography component="label" sx={uploadTitleSx}>
-              UPLOAD SUPPORTING DOCUMENT <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
+              UPLOAD SUPPORTING DOCUMENT<Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
+              <Box
+                component="span"
+                role="img"
+                aria-label="PDF, DOC, DOCX, JPG, JPEG, PNG : Max 40 MB."
+                title="PDF, DOC, DOCX, JPG, JPEG, PNG : Max 40 MB."
+                tabIndex={0}
+                sx={{
+                  ml: 0.5,
+                  width: 16,
+                  height: 16,
+                  borderRadius: "50%",
+                  bgcolor: "#eaf4ff",
+                  color: "#1e88e5",
+                  display: "inline-grid",
+                  placeItems: "center",
+                  verticalAlign: "middle",
+                  position: "relative",
+                  top: -2,
+                  cursor: "help"
+                }}
+              >
+                <Info size={10} />
+              </Box>
             </Typography>
             <FormControl fullWidth error={Boolean(errors?.techExitDeclaration?.technologyDocument)}>
               <Box sx={{ display: "flex", minHeight: 34, alignItems: "center", overflow: "hidden", border: "1px solid #cfd7e2", borderRadius: 1, bgcolor: "#fff" }}>
@@ -255,10 +286,10 @@ function TechExitDeclarationStep() {
                     accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
                     hidden
                     {...register("techExitDeclaration.technologyDocument", {
-                      validate: (files) => (typeof File !== "undefined" && files?.[0] instanceof File)
-                        || "A supporting document is required.",
+                      validate: validateSupportingDocument,
                       onChange: (event) => {
                         setFileName(setTechnologyDocumentName, event);
+                        void trigger("techExitDeclaration.technologyDocument");
                       }
                     })}
                   />
@@ -286,7 +317,7 @@ function TechExitDeclarationStep() {
               13.1 DESCRIPTION OF EXIT PROTOCOL OF THE SCHEME <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
               <Box
                 component="span"
-                title="DESCRIPTION OF EXIT PROTOCOL"
+                title="Description"
                 sx={{
                   ml: 0.5,
                   width: 16,
@@ -327,6 +358,29 @@ function TechExitDeclarationStep() {
           <Box>
             <Typography component="label" sx={uploadTitleSx}>
               UPLOAD SUPPORTING DOCUMENT <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
+              <Box
+                component="span"
+                role="img"
+                aria-label="PDF, DOC, DOCX, JPG, JPEG, PNG : Max 40 MB."
+                title="PDF, DOC, DOCX, JPG, JPEG, PNG : Max 40 MB."
+                tabIndex={0}
+                sx={{
+                  ml: 0.5,
+                  width: 16,
+                  height: 16,
+                  borderRadius: "50%",
+                  bgcolor: "#eaf4ff",
+                  color: "#1e88e5",
+                  display: "inline-grid",
+                  placeItems: "center",
+                  verticalAlign: "middle",
+                  position: "relative",
+                  top: -2,
+                  cursor: "help"
+                }}
+              >
+                <Info size={10} />
+              </Box>
             </Typography>
             <FormControl fullWidth error={Boolean(errors?.techExitDeclaration?.exitProtocolDocument)}>
               <Box sx={{ display: "flex", minHeight: 34, alignItems: "center", overflow: "hidden", border: "1px solid #cfd7e2", borderRadius: 1, bgcolor: "#fff" }}>
@@ -342,10 +396,10 @@ function TechExitDeclarationStep() {
                     accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
                     hidden
                     {...register("techExitDeclaration.exitProtocolDocument", {
-                      validate: (files) => (typeof File !== "undefined" && files?.[0] instanceof File)
-                        || "A supporting document is required.",
+                      validate: validateSupportingDocument,
                       onChange: (event) => {
                         setFileName(setExitProtocolDocumentName, event);
+                        void trigger("techExitDeclaration.exitProtocolDocument");
                       }
                     })}
                   />
@@ -362,13 +416,13 @@ function TechExitDeclarationStep() {
         </Box>
       </Paper>
 
-      <Paper elevation={0} sx={sectionSx}>
-        {/* <Typography component="h2" sx={{ ...titleSx, mb: 1.5 }}>
+      {/* <Paper elevation={0} sx={sectionSx}>
+        <Typography component="h2" sx={{ ...titleSx, mb: 1.5 }}>
           14. Declaration
-        </Typography> */}
+        </Typography>
 
         <Box sx={{ display: "grid", gap: 1.25 }}>
-          {/* <Box>
+          <Box>
             <Typography sx={formLabelSx}>
               14.1 DECLARATION <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
             </Typography>
@@ -395,7 +449,7 @@ function TechExitDeclarationStep() {
                 <FormHelperText sx={{ mt: 0.5 }}>{errors.techExitDeclaration.declaration1.message}</FormHelperText>
               )}
             </FormControl>
-          </Box> */}
+          </Box>
 
           <Box>
             <Typography sx={{ ...formLabelSx, mt: 2 }}>
@@ -420,7 +474,7 @@ function TechExitDeclarationStep() {
                       </Typography>
                     }
                   />
-                  {/* <IconButton
+                  <IconButton
                     component="a"
                     href={revisedGuidelinesPdf}
                     target="_blank"
@@ -437,7 +491,7 @@ function TechExitDeclarationStep() {
                     }}
                   >
                     <FileText size={14} />
-                  </IconButton> */}
+                  </IconButton>
                 </Box>
               </Box>
               {errors?.techExitDeclaration?.declaration2 && (
@@ -446,7 +500,7 @@ function TechExitDeclarationStep() {
             </FormControl>
           </Box>
         </Box>
-      </Paper>
+      </Paper> */}
     </>
   );
 }

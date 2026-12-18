@@ -153,10 +153,10 @@ function InstallmentStep() {
     return () => controller.abort();
   }, [schemeId, replace, setValue]);
 
-  const totalAmount = proposedFinancialOutlay === "" || proposedFinancialOutlay === undefined
+  const totalAmount = proposedFinancialOutlay === "" || proposedFinancialOutlay == null
     || !Number.isFinite(Number(proposedFinancialOutlay))
     ? ""
-    : proposedFinancialOutlay;
+    : Number(proposedFinancialOutlay).toLocaleString("en-IN", { maximumFractionDigits: 20 });
 
   return (
     <Box sx={{ width: "100%" }}>
