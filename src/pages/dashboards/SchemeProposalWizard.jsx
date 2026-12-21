@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import {
@@ -141,6 +141,10 @@ function SchemeProposalWizard() {
   const [techExitDeclarationError, setTechExitDeclarationError] = useState("");
   const [savingInstallment, setSavingInstallment] = useState(false);
   const [installmentError, setInstallmentError] = useState("");
+  const [savingComponentActivity, setSavingComponentActivity] = useState(false);
+  const [savedStateActivities, setSavedStateActivities] = useState(false);
+  const [componentActivityError, setComponentActivityError] = useState("");
+  const componentActivityRef = useRef(null);
   const [loadedSchemeId, setLoadedSchemeId] = useState(null);
   const [schemeSubmissionIds, setSchemeSubmissionIds] = useState(null);
   const [schemeNameError, setSchemeNameError] = useState("");
@@ -779,6 +783,16 @@ function SchemeProposalWizard() {
       } finally {
         setSavingInstallment(false);
       }
+    } else if (proposalSteps[activeStep].id === "componentActivity") {
+      setComponentActivityError("");
+      const activityForm = componentActivityRef.current;
+      if (!activityForm) {
+        setComponentActivityError("Unable to access the activities form. Please try again.");
+        return;
+      }
+      const isStateTab = activityForm.isStateTab();
+      if (!(await activityForm.save())) return;
+      setSavedStateActivities(isStateTab);
     } else if (proposalSteps[activeStep].id === "reviewSubmission") {
       setSavingReviewSubmission(true);
       setReviewSubmissionError("");
@@ -876,6 +890,7 @@ function SchemeProposalWizard() {
             <Button
               key={step.label}
               type="button"
+              disabled={savingComponentActivity}
               aria-current={isActive ? "step" : undefined}
               aria-label={`Go to step ${index + 1}: ${step.label}`}
               onClick={() => {
@@ -1005,7 +1020,16 @@ function SchemeProposalWizard() {
               {reviewSubmissionError}
             </Typography>
           )}
-          <ActiveStepForm schemeId={schemeId} />
+          {componentActivityError && activeStep === proposalSteps.findIndex((step) => step.id === "componentActivity") && (
+            <Typography role="alert" sx={{ mb: 1, color: "error.main", fontSize: 12 }}>
+              {componentActivityError}
+            </Typography>
+          )}
+          {proposalSteps[activeStep].id === "componentActivity" ? (
+            <ComponentActivityStep ref={componentActivityRef} schemeId={schemeId} isSaving={savingComponentActivity} onSavingChange={setSavingComponentActivity} />
+          ) : (
+            <ActiveStepForm schemeId={schemeId} />
+          )}
           {savedStepIndex !== null && activeStep === savedStepIndex + 1 && (
             <Typography role="status" sx={{ mt: 1, color: "#087638", fontSize: 12 }}>
               {proposalSteps[savedStepIndex].id === "objectivesFunding"
@@ -1020,6 +1044,8 @@ function SchemeProposalWizard() {
                         ? "Tech, Exit & Declaration has been saved."
                         : proposalSteps[savedStepIndex].id === "installment"
                           ? "Installments and bank details have been saved."
+                          : proposalSteps[savedStepIndex].id === "componentActivity" && savedStateActivities
+                            ? "State Activities have been saved."
                 : `${proposalSteps[savedStepIndex].label} is retained while this wizard is open. Draft saving to the server is not connected yet.`}
             </Typography>
           )}
@@ -1027,7 +1053,7 @@ function SchemeProposalWizard() {
             <Button
               type="button"
               variant="outlined"
-              disabled={savingObjectivesFunding || savingDeliverables || savingEvaluationResearch || savingDocumentsEmployment || savingTechExitDeclaration || savingInstallment}
+              disabled={savingObjectivesFunding || savingDeliverables || savingEvaluationResearch || savingDocumentsEmployment || savingTechExitDeclaration || savingInstallment || savingComponentActivity}
               onClick={() => {
                 setSavedStepIndex(null);
                 setActiveStep((currentStep) => currentStep - 1);
@@ -1044,11 +1070,11 @@ function SchemeProposalWizard() {
                   </Button>
                 ) : (
                   <>
-                    <Button type="button" variant="outlined" disabled={savingObjectivesFunding || savingDeliverables || savingEvaluationResearch || savingDocumentsEmployment || savingTechExitDeclaration} onClick={goToNextStep} sx={{ textTransform: "none" }}>
+                    <Button type="button" variant="outlined" disabled={savingObjectivesFunding || savingDeliverables || savingEvaluationResearch || savingDocumentsEmployment || savingTechExitDeclaration || savingComponentActivity} onClick={goToNextStep} sx={{ textTransform: "none" }}>
                       {savingObjectivesFunding || savingDeliverables || savingEvaluationResearch || savingDocumentsEmployment || savingTechExitDeclaration ? "Saving..." : "Next"}
                     </Button>
-                    <Button type="submit" variant="contained" disabled={savingObjectivesFunding || savingDeliverables || savingEvaluationResearch || savingDocumentsEmployment || savingTechExitDeclaration} sx={{ textTransform: "none" }}>
-                      {savingObjectivesFunding || savingDeliverables || savingEvaluationResearch || savingDocumentsEmployment || savingTechExitDeclaration ? "Saving..." : "Save & Next"}
+                    <Button type="submit" variant="contained" disabled={savingObjectivesFunding || savingDeliverables || savingEvaluationResearch || savingDocumentsEmployment || savingTechExitDeclaration || savingComponentActivity} sx={{ textTransform: "none" }}>
+                      {savingObjectivesFunding || savingDeliverables || savingEvaluationResearch || savingDocumentsEmployment || savingTechExitDeclaration || savingComponentActivity ? "Saving..." : "Save & Next"}
                     </Button>
                   </>
                 )}
