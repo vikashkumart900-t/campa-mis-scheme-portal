@@ -142,7 +142,7 @@ function SchemeProposalWizard() {
   const [savingInstallment, setSavingInstallment] = useState(false);
   const [installmentError, setInstallmentError] = useState("");
   const [savingComponentActivity, setSavingComponentActivity] = useState(false);
-  const [savedStateActivities, setSavedStateActivities] = useState(false);
+  const [savedActivitiesTab, setSavedActivitiesTab] = useState("");
   const [componentActivityError, setComponentActivityError] = useState("");
   const componentActivityRef = useRef(null);
   const [loadedSchemeId, setLoadedSchemeId] = useState(null);
@@ -792,7 +792,7 @@ function SchemeProposalWizard() {
       }
       const isStateTab = activityForm.isStateTab();
       if (!(await activityForm.save())) return;
-      setSavedStateActivities(isStateTab);
+      setSavedActivitiesTab(isStateTab ? "State" : "Central");
     } else if (proposalSteps[activeStep].id === "reviewSubmission") {
       setSavingReviewSubmission(true);
       setReviewSubmissionError("");
@@ -1044,8 +1044,8 @@ function SchemeProposalWizard() {
                         ? "Tech, Exit & Declaration has been saved."
                         : proposalSteps[savedStepIndex].id === "installment"
                           ? "Installments and bank details have been saved."
-                          : proposalSteps[savedStepIndex].id === "componentActivity" && savedStateActivities
-                            ? "State Activities have been saved."
+                          : proposalSteps[savedStepIndex].id === "componentActivity" && savedActivitiesTab
+                            ? `${savedActivitiesTab} Activities have been saved.`
                 : `${proposalSteps[savedStepIndex].label} is retained while this wizard is open. Draft saving to the server is not connected yet.`}
             </Typography>
           )}

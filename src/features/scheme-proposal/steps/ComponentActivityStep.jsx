@@ -73,7 +73,7 @@ function financialTargetFor(unit, physical) {
   return String(Number((numericValue(unit) * numericValue(physical)).toFixed(2)));
 }
 
-function buildStateApoPayload(years, components) {
+function buildAnnualPlanPayload(years, components) {
   const targetsFor = (row) => years.map((yearNumber, index) => ({
     yearNumber,
     physicalTarget: numericValue(row.targets[index].physical),
@@ -104,29 +104,30 @@ function buildStateApoPayload(years, components) {
   };
 }
 
-function mapStateApoResponse(data) {
+function mapApoResponse(data, activityLabel) {
+  const apiName = `${activityLabel} Activities API`;
   if (!data || !Array.isArray(data.years) || !Array.isArray(data.components)) {
-    throw new Error("The State Activities API returned unexpected data.");
+    throw new Error(`The ${apiName} returned unexpected data.`);
   }
   const years = data.years.map((year) => Number(year.yearNumber)).sort((a, b) => a - b);
   if (years.some((year, index) => !Number.isSafeInteger(year) || year !== index + 1)) {
-    throw new Error("The State Activities API returned invalid years.");
+    throw new Error(`The ${apiName} returned invalid years.`);
   }
   if (!years.length && data.components.length) {
-    throw new Error("The State Activities API returned components without years.");
+    throw new Error(`The ${apiName} returned components without years.`);
   }
 
   const ordered = (items) => [...items].sort((a, b) => Number(a.displayOrder) - Number(b.displayOrder));
   const mapRow = (row) => {
     if (!Array.isArray(row.targets)) {
-      throw new Error("The State Activities API returned missing targets.");
+      throw new Error(`The ${apiName} returned missing targets.`);
     }
     const unitType = String(row.unitType ?? "").trim();
     const rawUnit = String(row.unit ?? "").trim();
     const prefix = unitType && rawUnit.endsWith(unitType) ? rawUnit.slice(0, -unitType.length) : "";
     const unit = prefix && /\s$/.test(prefix) ? prefix.trim() : rawUnit;
     if (unit.trim() && (!Number.isFinite(Number(unit)) || Number(unit) < 0)) {
-      throw new Error("The State Activities API returned an invalid rate.");
+      throw new Error(`The ${apiName} returned an invalid rate.`);
     }
     return {
       unit,
@@ -135,7 +136,7 @@ function mapStateApoResponse(data) {
       targets: years.map((year) => {
         const target = row.targets.find((item) => Number(item.yearNumber) === year);
         if (!target || target.physicalTarget == null || !Number.isFinite(Number(target.physicalTarget)) || Number(target.physicalTarget) < 0) {
-          throw new Error("The State Activities API returned invalid physical targets.");
+          throw new Error(`The ${apiName} returned invalid physical targets.`);
         }
         if (target.financialTarget == null || !Number.isFinite(Number(target.financialTarget))
           || Math.abs(Number(target.financialTarget) - Number(financialTargetFor(unit, target.physicalTarget))) > 0.005) {
@@ -149,7 +150,7 @@ function mapStateApoResponse(data) {
     years: years.length ? years : [1],
     components: ordered(data.components).map((component, componentIndex) => {
       if (!Array.isArray(component.activities)) {
-        throw new Error("The State Activities API returned invalid activities.");
+        throw new Error(`The ${apiName} returned invalid activities.`);
       }
       return {
         ...mapRow(component),
@@ -157,7 +158,7 @@ function mapStateApoResponse(data) {
         name: String(component.componentName ?? ""),
         activities: ordered(component.activities).map((activity, activityIndex) => {
           if (!Array.isArray(activity.subActivities)) {
-            throw new Error("The State Activities API returned invalid sub-activities.");
+            throw new Error(`The ${apiName} returned invalid sub-activities.`);
           }
           return {
             id: `state-loaded-activity-${componentIndex}-${activityIndex}`,
@@ -217,21 +218,21 @@ function TargetCells({ targets, years, unit, onChange }) {
 }
 
 const AnnualPlanForm = forwardRef(function AnnualPlanForm({ type, schemeId, isSaving, onSavingChange }, ref) {
+  const activityLabel = type === "central" ? "Central" : "State";
   const [years, setYears] = useState([1]);
   const [components, setComponents] = useState([]);
   const [submitError, setSubmitError] = useState("");
   const [submitSuccess, setSubmitSuccess] = useState("");
-  const [loadState, setLoadState] = useState({ schemeId, status: type === "state" ? "loading" : "ready", error: "" });
+  const [loadState, setLoadState] = useState({ schemeId, status: "loading", error: "" });
   const [loadAttempt, setLoadAttempt] = useState(0);
   const nextId = useRef(1);
   const submitting = useRef(false);
-  const isLoading = type === "state" && (loadState.schemeId !== schemeId || loadState.status === "loading");
-  const loadError = type === "state" && loadState.schemeId === schemeId ? loadState.error : "";
+  const isLoading = loadState.schemeId !== schemeId || loadState.status === "loading";
+  const loadError = loadState.schemeId === schemeId ? loadState.error : "";
 
   useEffect(() => {
-    if (type !== "state") return undefined;
     const controller = new AbortController();
-    const loadStateApo = async () => {
+    const loadApo = async () => {
       try {
         const selectedSchemeId = Number(schemeId);
         if (!Number.isSafeInteger(selectedSchemeId) || selectedSchemeId <= 0) {
@@ -241,7 +242,10 @@ const AnnualPlanForm = forwardRef(function AnnualPlanForm({ type, schemeId, isSa
         if (!token || token.toLowerCase() === "authenticated") {
           throw new Error("Your session is missing an access token. Please sign in again.");
         }
-        const response = await fetch(apiUrls.fetchProposedStateApo(selectedSchemeId), {
+        const fetchUrl = type === "central"
+          ? apiUrls.fetchProposedCentralApo(selectedSchemeId)
+          : apiUrls.fetchProposedStateApo(selectedSchemeId);
+        const response = await fetch(fetchUrl, {
           headers: { Authorization: /^Bearer\s/i.test(token) ? token : `Bearer ${token}` },
           signal: controller.signal
         });
@@ -250,9 +254,9 @@ const AnnualPlanForm = forwardRef(function AnnualPlanForm({ type, schemeId, isSa
         }
         const data = response.status === 204 ? { years: [], components: [] } : await response.json();
         if (data?.schemeId != null && Number(data.schemeId) !== selectedSchemeId) {
-          throw new Error("The State Activities API returned data for a different scheme.");
+          throw new Error(`The ${activityLabel} Activities API returned data for a different scheme.`);
         }
-        const mapped = mapStateApoResponse(data);
+        const mapped = mapApoResponse(data, activityLabel);
         if (controller.signal.aborted) return;
         setYears(mapped.years);
         setComponents(mapped.components);
@@ -262,13 +266,13 @@ const AnnualPlanForm = forwardRef(function AnnualPlanForm({ type, schemeId, isSa
         setLoadState({
           schemeId,
           status: "error",
-          error: error instanceof Error ? error.message : "Unable to load State Activities."
+          error: error instanceof Error ? error.message : `Unable to load ${activityLabel} Activities.`
         });
       }
     };
-    loadStateApo();
+    loadApo();
     return () => controller.abort();
-  }, [type, schemeId, loadAttempt]);
+  }, [type, schemeId, loadAttempt, activityLabel]);
 
   const updateComponent = (componentId, update) => {
     setComponents((current) => current.map((component) => component.id === componentId ? update(component) : component));
@@ -350,12 +354,10 @@ const AnnualPlanForm = forwardRef(function AnnualPlanForm({ type, schemeId, isSa
     if (submitting.current) return false;
     setSubmitError("");
     setSubmitSuccess("");
-    if (type === "central") {
-      setSubmitError("Central Activities API endpoint is not configured yet.");
-      return false;
-    }
     if (isLoading || loadError) {
-      setSubmitError(isLoading ? "Wait for State Activities to finish loading." : "Load State Activities successfully before submitting.");
+      setSubmitError(isLoading
+        ? `Wait for ${activityLabel} Activities to finish loading.`
+        : `Load ${activityLabel} Activities successfully before submitting.`);
       return false;
     }
 
@@ -387,13 +389,14 @@ const AnnualPlanForm = forwardRef(function AnnualPlanForm({ type, schemeId, isSa
 
       submitting.current = true;
       onSavingChange(true);
-      const response = await fetch(apiUrls.proposedStateApo(selectedSchemeId), {
+      const url = type === "central" ? apiUrls.proposedCentralApo(selectedSchemeId) : apiUrls.proposedStateApo(selectedSchemeId);
+      const response = await fetch(url, {
         method: "POST",
         headers: {
           Authorization: /^Bearer\s/i.test(token) ? token : `Bearer ${token}`,
           "Content-Type": "application/json"
         },
-        body: JSON.stringify(buildStateApoPayload(years, components))
+        body: JSON.stringify(buildAnnualPlanPayload(years, components))
       });
       const responseText = await response.text();
       let result;
@@ -407,10 +410,10 @@ const AnnualPlanForm = forwardRef(function AnnualPlanForm({ type, schemeId, isSa
       if (!response.ok || result?.success === false) {
         throw new Error(result?.message || result?.error || `Request failed with status ${response.status}`);
       }
-      setSubmitSuccess("State Activities submitted successfully.");
+      setSubmitSuccess(`${activityLabel} Activities submitted successfully.`);
       return true;
     } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : "Unable to submit State Activities.");
+      setSubmitError(error instanceof Error ? error.message : `Unable to submit ${activityLabel} Activities.`);
       return false;
     } finally {
       if (submitting.current) {
@@ -424,13 +427,13 @@ const AnnualPlanForm = forwardRef(function AnnualPlanForm({ type, schemeId, isSa
 
   return (
     <Paper elevation={0} sx={{ p: { xs: 1.5, md: 2.5 }, border: "1px solid #e1e9e3", borderRadius: 2.5, bgcolor: "#fff", boxShadow: "0 2px 8px rgba(31, 56, 44, 0.06)" }}>
-      {isLoading && <Alert severity="info" sx={{ mb: 1.5 }}>Loading State Activities...</Alert>}
+      {isLoading && <Alert severity="info" sx={{ mb: 1.5 }}>Loading {activityLabel} Activities...</Alert>}
       {loadError && (
         <Alert severity="error" sx={{ mb: 1.5 }} action={<Button type="button" color="inherit" size="small" onClick={() => {
           setLoadState({ schemeId, status: "loading", error: "" });
           setLoadAttempt((current) => current + 1);
         }}>Retry</Button>}>
-          Unable to load State Activities: {loadError}
+          Unable to load {activityLabel} Activities: {loadError}
         </Alert>
       )}
       <Box component="fieldset" disabled={isSaving || isLoading || Boolean(loadError)} onChange={() => setSubmitSuccess("")} onClick={() => setSubmitSuccess("")} sx={{ minWidth: 0, m: 0, p: 0, border: 0 }}>
@@ -532,9 +535,10 @@ const AnnualPlanForm = forwardRef(function AnnualPlanForm({ type, schemeId, isSa
 
 const ComponentActivityStep = forwardRef(function ComponentActivityStep({ schemeId, isSaving, onSavingChange }, ref) {
   const [activeTab, setActiveTab] = useState("central");
+  const centralFormRef = useRef(null);
   const stateFormRef = useRef(null);
   useImperativeHandle(ref, () => ({
-    save: async () => activeTab === "state" ? await stateFormRef.current.submit() : true,
+    save: async () => (activeTab === "state" ? stateFormRef : centralFormRef).current.submit(),
     isStateTab: () => activeTab === "state"
   }), [activeTab]);
   return (
@@ -558,7 +562,7 @@ const ComponentActivityStep = forwardRef(function ComponentActivityStep({ scheme
         <Tab value="state" label="State Activities" disabled={isSaving} />
       </Tabs>
       <Box role="tabpanel" hidden={activeTab !== "central"}>
-        <AnnualPlanForm type="central" schemeId={schemeId} isSaving={isSaving} onSavingChange={onSavingChange} />
+        <AnnualPlanForm ref={centralFormRef} type="central" schemeId={schemeId} isSaving={isSaving} onSavingChange={onSavingChange} />
       </Box>
       <Box role="tabpanel" hidden={activeTab !== "state"}>
         <AnnualPlanForm ref={stateFormRef} type="state" schemeId={schemeId} isSaving={isSaving} onSavingChange={onSavingChange} />
