@@ -365,17 +365,6 @@ function ActivityRows({
             </Select>
           </TableCell>
           <TableCell sx={{ p: 0.5, borderColor: "#d6e5f1" }}>
-            <TextField
-              type="number"
-              size="small"
-              fullWidth
-              placeholder="Rate"
-              value={subActivity.unit}
-              onChange={(event) => onSubActivityFieldChange(component.id, subActivity.id, "unit", event.target.value)}
-              sx={{ ...textInputSx, minWidth: 0, width: "100%" }}
-            />
-          </TableCell>
-          <TableCell sx={{ p: 0.5, borderColor: "#d6e5f1" }}>
             <Select
               size="small"
               fullWidth
@@ -390,6 +379,17 @@ function ActivityRows({
                 <MenuItem key={option} value={option} sx={menuItemSx}>{option}</MenuItem>
               ))}
             </Select>
+          </TableCell>
+          <TableCell sx={{ p: 0.5, borderColor: "#d6e5f1" }}>
+            <TextField
+              type="number"
+              size="small"
+              fullWidth
+              placeholder="Rate"
+              value={subActivity.unit}
+              onChange={(event) => onSubActivityFieldChange(component.id, subActivity.id, "unit", event.target.value)}
+              sx={{ ...textInputSx, minWidth: 0, width: "100%" }}
+            />
           </TableCell>
           <TargetCells
             targets={subActivity.targets}
@@ -837,8 +837,8 @@ function CreateIAApoPage() {
                       <TableRow>
                         <TableCell rowSpan={2} sx={{ ...tableHeaderSx, width: 42, minWidth: 42 }}>S. No.</TableCell>
                         <TableCell rowSpan={2} sx={{ ...tableHeaderSx, minWidth: 250 }}>Component / Activity /<br />Sub Activity</TableCell>
-                        <TableCell rowSpan={2} sx={{ ...tableHeaderSx, width: 80, minWidth: 80 }}>Rate per Unit</TableCell>
                         <TableCell rowSpan={2} sx={{ ...tableHeaderSx, width: 130, minWidth: 130 }}>Unit</TableCell>
+                        <TableCell rowSpan={2} sx={{ ...tableHeaderSx, width: 80, minWidth: 80 }}>Rate per Unit</TableCell>
                         {years.map((year) => (
                           <TableCell key={year} colSpan={2} sx={tableHeaderSx}>Year {year}</TableCell>
                         ))}
@@ -871,16 +871,6 @@ function CreateIAApoPage() {
                           </Select>
                         </TableCell>
                         <TableCell sx={{ p: 0.5 }}>
-                          <TextField
-                            size="small"
-                            fullWidth
-                            placeholder="Rate"
-                            value={component.unit}
-                            onChange={(event) => updateComponentField(component.id, "unit", event.target.value)}
-                            sx={{ ...textInputSx, minWidth: 0, width: "100%" }}
-                          />
-                        </TableCell>
-                        <TableCell sx={{ p: 0.5 }}>
                           <Select
                             size="small"
                             fullWidth
@@ -895,6 +885,16 @@ function CreateIAApoPage() {
                               <MenuItem key={option} value={option} sx={menuItemSx}>{option}</MenuItem>
                             ))}
                           </Select>
+                        </TableCell>
+                        <TableCell sx={{ p: 0.5 }}>
+                          <TextField
+                            size="small"
+                            fullWidth
+                            placeholder="Rate"
+                            value={component.unit}
+                            onChange={(event) => updateComponentField(component.id, "unit", event.target.value)}
+                            sx={{ ...textInputSx, minWidth: 0, width: "100%" }}
+                          />
                         </TableCell>
                         <TargetCells targets={component.targets} years={years} unit={component.unit} onChange={(yearIndex, field, value) => updateTarget(component.id, null, yearIndex, field, value)} />
                         <TableCell sx={{ p: 0.5 }}>

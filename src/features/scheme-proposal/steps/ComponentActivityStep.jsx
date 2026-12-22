@@ -438,7 +438,7 @@ const AnnualPlanForm = forwardRef(function AnnualPlanForm({ type, schemeId, isSa
       )}
       <Box component="fieldset" disabled={isSaving || isLoading || Boolean(loadError)} onChange={() => setSubmitSuccess("")} onClick={() => setSubmitSuccess("")} sx={{ minWidth: 0, m: 0, p: 0, border: 0 }}>
       <Box sx={{ mb: 1.75, pb: 1.5, borderBottom: "1px solid #e4ebe6" }}>
-        <Typography component="h2" sx={{ color: green, fontSize: 22, fontWeight: 800, lineHeight: 1.25 }}>{type === "central" ? "Central" : "State"} Annual Plan Operation</Typography>
+        <Typography component="h2" sx={{ color: green, fontSize: 22, fontWeight: 800, lineHeight: 1.25 }}>{type === "central" ? "Central" : "State"} Proposed Activities</Typography>
         <Typography sx={{ mt: 0.5, color: "#66736c", fontSize: 13 }}>
           Enter component details, activities, sub activities and year-wise targets for the annual plan operation.
         </Typography>
@@ -468,8 +468,8 @@ const AnnualPlanForm = forwardRef(function AnnualPlanForm({ type, schemeId, isSa
                     <TableRow>
                       <TableCell rowSpan={2} sx={{ ...tableHeaderSx, width: 42, minWidth: 42 }}>S. No.</TableCell>
                       <TableCell rowSpan={2} sx={{ ...tableHeaderSx, minWidth: 250 }}>Component / Activity /<br />Sub Activity</TableCell>
-                      <TableCell rowSpan={2} sx={{ ...tableHeaderSx, width: 80, minWidth: 80 }}>Rate per Unit</TableCell>
                       <TableCell rowSpan={2} sx={{ ...tableHeaderSx, minWidth: 130 }}>Unit</TableCell>
+                      <TableCell rowSpan={2} sx={{ ...tableHeaderSx, width: 80, minWidth: 80 }}>Rate per Unit</TableCell>
                       {years.map((year) => <TableCell key={year} colSpan={2} sx={tableHeaderSx}>Year {year}</TableCell>)}
                       <TableCell rowSpan={2} sx={{ ...tableHeaderSx, minWidth: 190 }}>Remarks</TableCell>
                       <TableCell rowSpan={2} sx={{ ...tableHeaderSx, width: 52, minWidth: 52 }}>Action</TableCell>
@@ -483,8 +483,8 @@ const AnnualPlanForm = forwardRef(function AnnualPlanForm({ type, schemeId, isSa
                     <TableRow sx={{ bgcolor: "#dcefe5" }}>
                       <TableCell sx={{ textAlign: "center", fontSize: 11, fontWeight: 700 }}>{componentIndex + 1}</TableCell>
                       <TableCell sx={{ p: 0.5 }}><TextField size="small" fullWidth placeholder="Enter Component" value={component.name} onChange={(event) => updateField(component.id, "name", event.target.value)} sx={textInputSx} /></TableCell>
-                      <TableCell sx={{ p: 0.5 }}><TextField size="small" fullWidth placeholder="Rate" value={component.unit} onChange={(event) => updateField(component.id, "unit", event.target.value)} sx={{ ...textInputSx, minWidth: 0, width: "100%" }} /></TableCell>
                       <TableCell sx={{ p: 0.5 }}><UnitTypeField value={component.unitType} onChange={(event) => updateField(component.id, "unitType", event.target.value)} label={`Component ${componentIndex + 1} unit`} /></TableCell>
+                      <TableCell sx={{ p: 0.5 }}><TextField size="small" fullWidth placeholder="Rate" value={component.unit} onChange={(event) => updateField(component.id, "unit", event.target.value)} sx={{ ...textInputSx, minWidth: 0, width: "100%" }} /></TableCell>
                       <TargetCells targets={component.targets} years={years} unit={component.unit} onChange={(index, value) => updateTarget(component.id, null, index, value)} />
                       <TableCell sx={{ p: 0.5 }}><TextField size="small" fullWidth placeholder="Enter justification" value={component.justification} onChange={(event) => updateField(component.id, "justification", event.target.value)} sx={textInputSx} /></TableCell>
                       <TableCell />
@@ -505,8 +505,8 @@ const AnnualPlanForm = forwardRef(function AnnualPlanForm({ type, schemeId, isSa
                           <TableRow key={sub.id} sx={{ bgcolor: "#eaf3fb" }}>
                             <TableCell sx={{ borderColor: "#d6e5f1", borderLeft: "5px solid #397eaf", textAlign: "center", color: "#3479a8", fontSize: 11, fontWeight: 700 }}>{componentIndex + 1}.{activityIndex + 1}.{subIndex + 1}</TableCell>
                             <TableCell sx={{ p: 0.5, borderColor: "#d6e5f1" }}><TextField size="small" fullWidth placeholder="Enter Sub Activity" value={sub.name} onChange={(event) => updateField(component.id, "name", event.target.value, sub.id)} sx={textInputSx} /></TableCell>
-                            <TableCell sx={{ p: 0.5, borderColor: "#d6e5f1" }}><TextField type="number" size="small" fullWidth placeholder="Rate" value={sub.unit} onChange={(event) => updateField(component.id, "unit", event.target.value, sub.id)} sx={{ ...textInputSx, minWidth: 0, width: "100%" }} /></TableCell>
                             <TableCell sx={{ p: 0.5, borderColor: "#d6e5f1" }}><UnitTypeField value={sub.unitType} onChange={(event) => updateField(component.id, "unitType", event.target.value, sub.id)} label={`Component ${componentIndex + 1} activity ${activityIndex + 1} sub activity ${subIndex + 1} unit`} /></TableCell>
+                            <TableCell sx={{ p: 0.5, borderColor: "#d6e5f1" }}><TextField type="number" size="small" fullWidth placeholder="Rate" value={sub.unit} onChange={(event) => updateField(component.id, "unit", event.target.value, sub.id)} sx={{ ...textInputSx, minWidth: 0, width: "100%" }} /></TableCell>
                             <TargetCells targets={sub.targets} years={years} unit={sub.unit} onChange={(index, value) => updateTarget(component.id, sub.id, index, value)} />
                             <TableCell sx={{ p: 0.5, borderColor: "#d6e5f1" }}><TextField size="small" fullWidth placeholder="Enter justification" value={sub.justification} onChange={(event) => updateField(component.id, "justification", event.target.value, sub.id)} sx={textInputSx} /></TableCell>
                             <TableCell sx={{ p: 0.25, borderColor: "#d6e5f1", textAlign: "center" }}><IconButton aria-label={`Remove sub activity ${subIndex + 1}`} onClick={() => removeSubActivity(component.id, sub.id)} size="small" sx={{ border: "1px solid #ef777b", borderRadius: 1, color: "#e4575c" }}><CloseIcon fontSize="small" /></IconButton></TableCell>
