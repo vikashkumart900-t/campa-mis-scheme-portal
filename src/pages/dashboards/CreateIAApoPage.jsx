@@ -5,7 +5,9 @@ import {
   Box,
   Button,
   IconButton,
+  MenuItem,
   Paper,
+  Select,
   Stack,
   Table,
   TableBody,
@@ -37,6 +39,23 @@ const textInputSx = {
   "& .MuiInputBase-input": { px: 1, py: 0.75 },
   "& .MuiOutlinedInput-notchedOutline": { borderColor: "#d8e0dc" }
 };
+const selectInputSx = {
+  ...textInputSx,
+  bgcolor: "#fff",
+  "& .MuiSelect-select": {
+    height: "32px",
+    boxSizing: "border-box",
+    display: "flex",
+    alignItems: "center",
+    px: 1,
+    py: 0,
+    fontSize: 11,
+    lineHeight: "32px"
+  },
+  "& .MuiSvgIcon-root": { fontSize: 18 }
+};
+const menuItemSx = { fontSize: 11, minHeight: 32 };
+const unitOptions = ["Hectare", "Kilometer", "Cubic Meter", "Number", "Kg/MTs", "RMT"];
 const tableHeaderSx = {
   px: 1,
   py: 1.25,
@@ -54,16 +73,20 @@ const tableHeaderSx = {
 const createTarget = () => ({ physical: "0" });
 const createSubActivity = (id, yearCount) => ({
   id,
+  sourceId: "",
   name: "",
   unit: "",
+  unitType: "",
   justification: "",
   targets: Array.from({ length: yearCount }, createTarget)
 });
-const createActivity = (id) => ({ id, name: "", subActivities: [] });
+const createActivity = (id) => ({ id, sourceId: "", name: "", subActivities: [] });
 const createComponent = (id, yearCount) => ({
   id,
+  sourceId: "",
   name: "",
   unit: "",
+  unitType: "",
   justification: "",
   targets: Array.from({ length: yearCount }, createTarget),
   activities: []
@@ -72,6 +95,26 @@ const createComponent = (id, yearCount) => ({
 function numericValue(value) {
   const parsedValue = Number(value);
   return Number.isFinite(parsedValue) && parsedValue > 0 ? parsedValue : 0;
+}
+
+function splitUnitValue(value, unitType) {
+  const rawValue = String(value ?? "").trim();
+  const knownType = String(unitType ?? "").trim();
+  if (knownType && rawValue.endsWith(knownType)) {
+    return {
+      unit: rawValue.slice(0, -knownType.length).trim(),
+      unitType: knownType
+    };
+  }
+
+  const matchedType = unitOptions.find((option) => rawValue.endsWith(option));
+  if (matchedType) {
+    return {
+      unit: rawValue.slice(0, -matchedType.length).trim(),
+      unitType: matchedType
+    };
+  }
+  return { unit: rawValue, unitType: "" };
 }
 
 function financialTargetFor(unit, physicalTarget) {
@@ -84,7 +127,6 @@ function buildCentralApoPayload(years, components) {
     physicalTarget: numericValue(targets[index]?.physical),
     financialTarget: numericValue(financialTargetFor(unit, targets[index]?.physical))
   }));
-
   return {
     years: years.map((yearNumber) => ({
       yearNumber,
@@ -93,6 +135,7 @@ function buildCentralApoPayload(years, components) {
     components: components.map((component, componentIndex) => ({
       componentName: String(component.name || "").trim(),
       unit: String(component.unit || "").trim(),
+      unitType: String(component.unitType || "").trim(),
       justification: String(component.justification || "").trim(),
       displayOrder: componentIndex + 1,
       targets: createTargets(component.targets, component.unit),
@@ -102,6 +145,7 @@ function buildCentralApoPayload(years, components) {
         subActivities: activity.subActivities.map((subActivity, subActivityIndex) => ({
           subActivityName: String(subActivity.name || "").trim(),
           unit: String(subActivity.unit || "").trim(),
+          unitType: String(subActivity.unitType || "").trim(),
           justification: String(subActivity.justification || "").trim(),
           displayOrder: subActivityIndex + 1,
           targets: createTargets(subActivity.targets, subActivity.unit)
@@ -140,25 +184,50 @@ function mapCentralApoResponse(responseData) {
 
   return {
     years,
-    components: responseData.components.map((component, componentIndex) => ({
-      id: `api-component-${component.id ?? componentIndex}`,
-      name: String(component.componentName ?? ""),
-      unit: String(component.unit ?? ""),
-      justification: String(component.justification ?? ""),
-      targets: mapTargets(component.targets),
-      activities: (Array.isArray(component.activities) ? component.activities : []).map((activity, activityIndex) => ({
-        id: `api-activity-${activity.id ?? `${componentIndex}-${activityIndex}`}`,
-        name: String(activity.activityName ?? ""),
-        subActivities: (Array.isArray(activity.subActivities) ? activity.subActivities : []).map((subActivity, subActivityIndex) => ({
-          id: `api-sub-activity-${subActivity.id ?? `${componentIndex}-${activityIndex}-${subActivityIndex}`}`,
-          name: String(subActivity.subActivityName ?? ""),
-          unit: String(subActivity.unit ?? ""),
-          justification: String(subActivity.justification ?? ""),
-          targets: mapTargets(subActivity.targets)
+    components: responseData.components.map((component, componentIndex) => {
+      const componentUnit = splitUnitValue(component.unit, component.unitType);
+      return {
+        id: `api-component-${component.id ?? componentIndex}`,
+        name: String(component.componentName ?? ""),
+        unit: componentUnit.unit,
+        unitType: componentUnit.unitType,
+        justification: String(component.justification ?? ""),
+        targets: mapTargets(component.targets),
+        activities: (Array.isArray(component.activities) ? component.activities : []).map((activity, activityIndex) => ({
+          id: `api-activity-${activity.id ?? `${componentIndex}-${activityIndex}`}`,
+          name: String(activity.activityName ?? ""),
+          subActivities: (Array.isArray(activity.subActivities) ? activity.subActivities : []).map((subActivity, subActivityIndex) => {
+            const subActivityUnit = splitUnitValue(subActivity.unit, subActivity.unitType);
+            return {
+              id: `api-sub-activity-${subActivity.id ?? `${componentIndex}-${activityIndex}-${subActivityIndex}`}`,
+              name: String(subActivity.subActivityName ?? ""),
+              unit: subActivityUnit.unit,
+              unitType: subActivityUnit.unitType,
+              justification: String(subActivity.justification ?? ""),
+              targets: mapTargets(subActivity.targets)
+            };
+          })
         }))
+      };
+    })
+  };
+}
+
+function mapProposedComponents(responseData) {
+  if (!responseData || !Array.isArray(responseData.components)) return [];
+
+  return responseData.components.map((component, componentIndex) => ({
+    id: String(component.id ?? `component-${componentIndex}`),
+    name: String(component.componentName ?? ""),
+    activities: (Array.isArray(component.activities) ? component.activities : []).map((activity, activityIndex) => ({
+      id: String(activity.id ?? `activity-${componentIndex}-${activityIndex}`),
+      name: String(activity.activityName ?? ""),
+      subActivities: (Array.isArray(activity.subActivities) ? activity.subActivities : []).map((subActivity, subActivityIndex) => ({
+        id: String(subActivity.id ?? `sub-activity-${componentIndex}-${activityIndex}-${subActivityIndex}`),
+        name: String(subActivity.subActivityName ?? "")
       }))
     }))
-  };
+  }));
 }
 
 async function getApiErrorMessage(response) {
@@ -215,31 +284,43 @@ function TargetCells({ targets, years, unit, onChange }) {
 function ActivityRows({
   component,
   activity,
+  proposedComponents,
   componentIndex,
   activityIndex,
   years,
-  onActivityNameChange,
+  onActivitySelect,
   onAddSubActivity,
   onRemoveActivity,
+  onSubActivitySelect,
   onSubActivityFieldChange,
   onSubActivityTargetChange,
   onRemoveSubActivity
 }) {
+  const selectedComponent = proposedComponents.find((option) => option.id === component.sourceId);
+  const activityOptions = selectedComponent?.activities || [];
+  const selectedActivity = activityOptions.find((option) => option.id === activity.sourceId);
+  const subActivityOptions = selectedActivity?.subActivities || [];
+
   return (
     <>
       <TableRow sx={{ bgcolor: "#fff4d8" }}>
         <TableCell sx={{ borderColor: "#f0e2bd", borderLeft: "5px solid #e5a317", textAlign: "center", color: "#8d6810", fontSize: 11, fontWeight: 700 }}>
           {componentIndex + 1}.{activityIndex + 1}
         </TableCell>
-        <TableCell colSpan={years.length * 2 + 3} sx={{ p: 0.5, borderColor: "#f0e2bd" }}>
+        <TableCell colSpan={years.length * 2 + 5} sx={{ p: 0.5, borderColor: "#f0e2bd" }}>
           <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ xs: "stretch", sm: "center" }}>
-            <TextField
+            <Select
               size="small"
-              placeholder="Enter Activity"
-              value={activity.name}
-              onChange={(event) => onActivityNameChange(event.target.value)}
-              sx={{ ...textInputSx, width: { xs: "100%", sm: 390 } }}
-            />
+              displayEmpty
+              value={activity.sourceId}
+              onChange={(event) => onActivitySelect(event.target.value)}
+              sx={{ ...selectInputSx, width: { xs: "100%", sm: 390 } }}
+            >
+              <MenuItem value="" sx={menuItemSx}>Select Activity</MenuItem>
+              {activityOptions.map((option) => (
+                <MenuItem key={option.id} value={option.id} sx={menuItemSx}>{option.name}</MenuItem>
+              ))}
+            </Select>
             <Button
               type="button"
               onClick={onAddSubActivity}
@@ -269,25 +350,46 @@ function ActivityRows({
             {componentIndex + 1}.{activityIndex + 1}.{subActivityIndex + 1}
           </TableCell>
           <TableCell sx={{ p: 0.5, borderColor: "#d6e5f1" }}>
-            <TextField
+            <Select
               size="small"
               fullWidth
-              placeholder="Enter Sub Activity"
-              value={subActivity.name}
-              onChange={(event) => onSubActivityFieldChange(component.id, subActivity.id, "name", event.target.value)}
-              sx={textInputSx}
-            />
+              displayEmpty
+              value={subActivity.sourceId}
+              onChange={(event) => onSubActivitySelect(component.id, activity.id, subActivity.id, event.target.value)}
+              sx={selectInputSx}
+            >
+              <MenuItem value="" sx={menuItemSx}>Select Sub Activity</MenuItem>
+              {subActivityOptions.map((option) => (
+                <MenuItem key={option.id} value={option.id} sx={menuItemSx}>{option.name}</MenuItem>
+              ))}
+            </Select>
           </TableCell>
           <TableCell sx={{ p: 0.5, borderColor: "#d6e5f1" }}>
             <TextField
               type="number"
               size="small"
               fullWidth
-              placeholder="Unit"
+              placeholder="Rate"
               value={subActivity.unit}
               onChange={(event) => onSubActivityFieldChange(component.id, subActivity.id, "unit", event.target.value)}
               sx={{ ...textInputSx, minWidth: 0, width: "100%" }}
             />
+          </TableCell>
+          <TableCell sx={{ p: 0.5, borderColor: "#d6e5f1" }}>
+            <Select
+              size="small"
+              fullWidth
+              displayEmpty
+              value={subActivity.unitType ?? ""}
+              renderValue={(value) => value || "Select unit"}
+              onChange={(event) => onSubActivityFieldChange(component.id, subActivity.id, "unitType", event.target.value)}
+              sx={selectInputSx}
+            >
+              <MenuItem value="" sx={menuItemSx}>Select unit</MenuItem>
+              {unitOptions.map((option) => (
+                <MenuItem key={option} value={option} sx={menuItemSx}>{option}</MenuItem>
+              ))}
+            </Select>
           </TableCell>
           <TargetCells
             targets={subActivity.targets}
@@ -327,6 +429,7 @@ function CreateIAApoPage() {
   const [searchParams] = useSearchParams();
   const [years, setYears] = useState([1]);
   const [components, setComponents] = useState([]);
+  const [proposedComponents, setProposedComponents] = useState([]);
   const [submitError, setSubmitError] = useState("");
   const [submitSuccess, setSubmitSuccess] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -353,6 +456,22 @@ function CreateIAApoPage() {
       }
 
       try {
+        let proposedOptions = [];
+        const proposedResponse = await fetch(apiUrls.fetchProposedCentralApo(schemeId), {
+          signal: controller.signal,
+          headers: { Authorization: `Bearer ${token}` }
+        });
+
+        if (proposedResponse.ok) {
+          const proposedData = proposedResponse.status === 204 ? { components: [] } : await proposedResponse.json();
+          proposedOptions = mapProposedComponents(proposedData);
+          setProposedComponents(proposedOptions);
+        } else if (proposedResponse.status !== 404 && proposedResponse.status !== 204) {
+          throw new Error(await getApiErrorMessage(proposedResponse));
+        } else {
+          setProposedComponents([]);
+        }
+
         const response = await fetch(apiUrls.fetchCentralApo(schemeId, organizationId), {
           signal: controller.signal,
           headers: { Authorization: `Bearer ${token}` }
@@ -369,7 +488,24 @@ function CreateIAApoPage() {
         const responseData = await response.json();
         const centralApo = mapCentralApoResponse(responseData);
         setYears(centralApo.years);
-        setComponents(centralApo.components);
+        setComponents((centralApo.components || []).map((component) => {
+          const proposedComponent = proposedOptions.find((option) => option.name === component.name);
+          return {
+            ...component,
+            sourceId: proposedComponent?.id || "",
+            activities: component.activities.map((activity) => {
+              const proposedActivity = proposedComponent?.activities.find((option) => option.name === activity.name);
+              return {
+                ...activity,
+                sourceId: proposedActivity?.id || "",
+                subActivities: activity.subActivities.map((subActivity) => {
+                  const proposedSubActivity = proposedActivity?.subActivities.find((option) => option.name === subActivity.name);
+                  return { ...subActivity, sourceId: proposedSubActivity?.id || "" };
+                })
+              };
+            })
+          };
+        }));
       } catch (loadFailure) {
         if (loadFailure.name !== "AbortError") {
           console.error("Error loading central APO:", loadFailure);
@@ -451,6 +587,57 @@ function CreateIAApoPage() {
       ...currentComponents,
       createComponent(`component-${nextItemId.current++}`, years.length)
     ]);
+  };
+
+  const selectComponent = (componentId, sourceId) => {
+    const selectedComponent = proposedComponents.find((component) => component.id === sourceId);
+    updateComponent(componentId, (component) => ({
+      ...component,
+      sourceId,
+      name: selectedComponent?.name || ""
+    }));
+  };
+
+  const selectActivity = (componentId, activityId, sourceId) => {
+    updateComponent(componentId, (component) => {
+      const selectedComponent = proposedComponents.find((item) => item.id === component.sourceId);
+      const selectedActivity = selectedComponent?.activities.find((item) => item.id === sourceId);
+
+      return {
+        ...component,
+        activities: component.activities.map((activity) => (
+          activity.id === activityId
+            ? { ...activity, sourceId, name: selectedActivity?.name || "" }
+            : activity
+        ))
+      };
+    });
+  };
+
+  const selectSubActivity = (componentId, activityId, subActivityId, sourceId) => {
+    updateComponent(componentId, (component) => {
+      const selectedComponent = proposedComponents.find((item) => item.id === component.sourceId);
+      const selectedActivity = selectedComponent?.activities.find((item) => (
+        item.id === component.activities.find((activity) => activity.id === activityId)?.sourceId
+      ));
+      const selectedSubActivity = selectedActivity?.subActivities.find((item) => item.id === sourceId);
+
+      return {
+        ...component,
+        activities: component.activities.map((activity) => (
+          activity.id === activityId
+            ? {
+                ...activity,
+                subActivities: activity.subActivities.map((subActivity) => (
+                  subActivity.id === subActivityId
+                    ? { ...subActivity, sourceId, name: selectedSubActivity?.name || "" }
+                    : subActivity
+                ))
+              }
+            : activity
+        ))
+      };
+    });
   };
 
   const removeComponent = (componentId) => {
@@ -650,11 +837,12 @@ function CreateIAApoPage() {
                       <TableRow>
                         <TableCell rowSpan={2} sx={{ ...tableHeaderSx, width: 42, minWidth: 42 }}>S. No.</TableCell>
                         <TableCell rowSpan={2} sx={{ ...tableHeaderSx, minWidth: 250 }}>Component / Activity /<br />Sub Activity</TableCell>
-                        <TableCell rowSpan={2} sx={{ ...tableHeaderSx, width: 80, minWidth: 80 }}>Unit</TableCell>
+                        <TableCell rowSpan={2} sx={{ ...tableHeaderSx, width: 80, minWidth: 80 }}>Rate per Unit</TableCell>
+                        <TableCell rowSpan={2} sx={{ ...tableHeaderSx, width: 130, minWidth: 130 }}>Unit</TableCell>
                         {years.map((year) => (
                           <TableCell key={year} colSpan={2} sx={tableHeaderSx}>Year {year}</TableCell>
                         ))}
-                        <TableCell rowSpan={2} sx={{ ...tableHeaderSx, minWidth: 190 }}>Justification</TableCell>
+                        <TableCell rowSpan={2} sx={{ ...tableHeaderSx, minWidth: 190 }}>Remarks</TableCell>
                         <TableCell rowSpan={2} sx={{ ...tableHeaderSx, width: 52, minWidth: 52 }}>Action</TableCell>
                       </TableRow>
                       <TableRow>
@@ -668,17 +856,45 @@ function CreateIAApoPage() {
                       <TableRow sx={{ bgcolor: "#dcefe5" }}>
                         <TableCell sx={{ textAlign: "center", fontSize: 11, fontWeight: 700 }}>{componentIndex + 1}</TableCell>
                         <TableCell sx={{ p: 0.5 }}>
-                          <TextField size="small" fullWidth placeholder="Enter Component" value={component.name} onChange={(event) => updateComponentField(component.id, "name", event.target.value)} sx={textInputSx} />
+                          <Select
+                            size="small"
+                            fullWidth
+                            displayEmpty
+                            value={component.sourceId}
+                            onChange={(event) => selectComponent(component.id, event.target.value)}
+                            sx={selectInputSx}
+                          >
+                            <MenuItem value="" sx={menuItemSx}>Select Component</MenuItem>
+                            {proposedComponents.map((option) => (
+                              <MenuItem key={option.id} value={option.id} sx={menuItemSx}>{option.name}</MenuItem>
+                            ))}
+                          </Select>
                         </TableCell>
                         <TableCell sx={{ p: 0.5 }}>
                           <TextField
                             size="small"
                             fullWidth
-                            placeholder="Unit"
+                            placeholder="Rate"
                             value={component.unit}
                             onChange={(event) => updateComponentField(component.id, "unit", event.target.value)}
                             sx={{ ...textInputSx, minWidth: 0, width: "100%" }}
                           />
+                        </TableCell>
+                        <TableCell sx={{ p: 0.5 }}>
+                          <Select
+                            size="small"
+                            fullWidth
+                            displayEmpty
+                            value={component.unitType ?? ""}
+                            renderValue={(value) => value || "Select unit"}
+                            onChange={(event) => updateComponentField(component.id, "unitType", event.target.value)}
+                            sx={selectInputSx}
+                          >
+                            <MenuItem value="" sx={menuItemSx}>Select unit</MenuItem>
+                            {unitOptions.map((option) => (
+                              <MenuItem key={option} value={option} sx={menuItemSx}>{option}</MenuItem>
+                            ))}
+                          </Select>
                         </TableCell>
                         <TargetCells targets={component.targets} years={years} unit={component.unit} onChange={(yearIndex, field, value) => updateTarget(component.id, null, yearIndex, field, value)} />
                         <TableCell sx={{ p: 0.5 }}>
@@ -691,12 +907,14 @@ function CreateIAApoPage() {
                           key={activity.id}
                           component={component}
                           activity={activity}
+                          proposedComponents={proposedComponents}
                           componentIndex={componentIndex}
                           activityIndex={activityIndex}
                           years={years}
-                          onActivityNameChange={(value) => updateActivityName(component.id, activity.id, value)}
+                          onActivitySelect={(sourceId) => selectActivity(component.id, activity.id, sourceId)}
                           onAddSubActivity={() => addSubActivity(component.id, activity.id)}
                           onRemoveActivity={() => removeActivity(component.id, activity.id)}
+                          onSubActivitySelect={selectSubActivity}
                           onSubActivityFieldChange={updateSubActivityField}
                           onSubActivityTargetChange={updateTarget}
                           onRemoveSubActivity={removeSubActivity}
