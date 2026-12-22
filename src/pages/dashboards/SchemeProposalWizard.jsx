@@ -813,12 +813,14 @@ function SchemeProposalWizard() {
         }
 
         const supportingDocument = getValues("supportingDocument")?.[0];
+        const declarationAccepted = Boolean(getValues("reviewSubmission.declarationAccepted"));
 
         const formData = new FormData();
         formData.append("signatureFile", signatureFile);
         if (supportingDocument) {
           formData.append("supportingDocument", supportingDocument);
         }
+        formData.append("declaration", String(declarationAccepted));
 
         const authorization = /^Bearer\s/i.test(accessToken) ? accessToken : `Bearer ${accessToken}`;
         const response = await fetch(apiUrls.misFinalDocuments(selectedSchemeId), {

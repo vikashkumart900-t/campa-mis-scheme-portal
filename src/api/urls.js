@@ -31,7 +31,7 @@ export const apiUrls = {
   fetchCentralApoListing: (schemeId, organizationId) => `${afterLoginBaseUrl}/fetch-central-apo-listing/${encodeURIComponent(schemeId)}/${encodeURIComponent(organizationId)}`,
   fetchStateApo: (schemeId, officeId) => `${afterLoginBaseUrl}/fetch-state-apo/${encodeURIComponent(schemeId)}/${encodeURIComponent(officeId)}`,
   misGeneratePdf: (schemeId) => `${afterLoginBaseUrl}/${encodeURIComponent(schemeId)}/generate-pdf`,
-  misFinalDocuments: (schemeId) => `${afterLoginBaseUrl}/${encodeURIComponent(schemeId)}/final-documents`,
+  misFinalDocuments: (schemeId) => `${afterLoginBaseUrl}/final-documents/${encodeURIComponent(schemeId)}`,
   misEcGbDecision: (schemeId) => `${afterLoginBaseUrl}/ec-gb-decision/${encodeURIComponent(schemeId)}`,
   //registerStateHod: `${afterLoginBaseUrl}/register-stateHod`,
   updateRoleStatus: `${afterLoginBaseUrl}/updateRoleStatus`,

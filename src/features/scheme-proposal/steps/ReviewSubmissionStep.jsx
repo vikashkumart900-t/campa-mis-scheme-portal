@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Box,
   Button,
@@ -146,8 +146,8 @@ function ReviewSubmissionStep({ schemeId }) {
   const [pdfError, setPdfError] = useState("");
   const [finalDocumentsLoadError, setFinalDocumentsLoadError] = useState("");
   const [declarationOpen, setDeclarationOpen] = useState(false);
-  const [declarationModalAccepted, setDeclarationModalAccepted] = useState(false);
-  const { control, getValues, setValue, clearErrors, formState: { errors } } = useFormContext();
+  const declarationChanged = useRef(false);
+  const { control, getValues, getFieldState, setValue, resetField, clearErrors, formState: { errors } } = useFormContext();
 
   useEffect(() => {
     if (!schemeId || schemeId === "authenticated") return undefined;
@@ -183,6 +183,19 @@ function ReviewSubmissionStep({ schemeId }) {
         if (supportingDocument && !getValues("supportingDocument")?.length) {
           setValue("supportingDocument", [supportingDocument], { shouldDirty: false });
         }
+        if (
+          (data.declaration === "true" || data.declaration === "false") &&
+          !declarationChanged.current &&
+          !getFieldState("reviewSubmission.declarationAccepted").isDirty
+        ) {
+          const declarationAccepted = data.declaration === "true";
+          resetField("reviewSubmission.declarationAccepted", {
+            defaultValue: declarationAccepted,
+            keepError: true,
+            keepTouched: true
+          });
+          if (declarationAccepted) clearErrors("reviewSubmission.declarationAccepted");
+        }
         setFinalDocumentsLoadError("");
       } catch (error) {
         if (error.name !== "AbortError") {
@@ -194,7 +207,7 @@ function ReviewSubmissionStep({ schemeId }) {
 
     loadFinalDocuments();
     return () => controller.abort();
-  }, [getValues, schemeId, setValue]);
+  }, [clearErrors, getFieldState, getValues, resetField, schemeId, setValue]);
 
   const openPdfPreview = async () => {
     setPdfError("");
@@ -390,10 +403,10 @@ function ReviewSubmissionStep({ schemeId }) {
                   size="small"
                   name={field.name}
                   checked={Boolean(field.value)}
-                  disabled={!declarationModalAccepted}
+                  disabled={!field.value}
                   onBlur={field.onBlur}
                   onChange={(event) => {
-                    setDeclarationModalAccepted(event.target.checked);
+                    declarationChanged.current = true;
                     field.onChange(event.target.checked);
                     if (event.target.checked) clearErrors(field.name);
                   }}
@@ -484,9 +497,9 @@ function ReviewSubmissionStep({ schemeId }) {
                         <Checkbox
                           size="small"
                           name={`${field.name}-modal`}
-                          checked={declarationModalAccepted}
+                          checked={Boolean(field.value)}
                           onChange={(event) => {
-                            setDeclarationModalAccepted(event.target.checked);
+                            declarationChanged.current = true;
                             field.onChange(event.target.checked);
                             if (event.target.checked) clearErrors(field.name);
                           }}
