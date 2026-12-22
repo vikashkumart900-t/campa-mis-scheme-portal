@@ -36,6 +36,7 @@ const createSubActivity = (id, yearCount = 5) => ({
   id,
   name: "",
   unit: "",
+  unitType: "",
   justification: "",
   targets: Array.from({ length: yearCount }, createTarget)
 });
@@ -48,6 +49,7 @@ const createComponent = (id, yearCount = 5) => ({
   id,
   name: "",
   unit: "",
+  unitType: "",
   justification: "",
   targets: Array.from({ length: yearCount }, createTarget),
   activities: []
@@ -58,6 +60,7 @@ function createInitialComponents() {
     id: "component-1",
     name: "",
     unit: "",
+    unitType: "",
     justification: "",
     targets: Array.from({ length: 5 }, createTarget),
     activities: []
@@ -73,13 +76,25 @@ function financialTargetFor(unit, physicalTarget) {
   return String(Number((numericValue(unit) * numericValue(physicalTarget)).toFixed(2)));
 }
 
+function rateFromUnit(value, unitType) {
+  const rawValue = String(value ?? "").trim();
+  const type = String(unitType ?? "").trim();
+  const rate = type && rawValue.endsWith(type)
+    ? rawValue.slice(0, -type.length).trim()
+    : rawValue;
+  if (rate && (!/^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(rate) || !Number.isFinite(Number(rate)))) {
+    throw new Error("The state APO API returned an invalid rate per unit.");
+  }
+  return rate;
+}
+
 function buildStateApoPayload(years, components) {
   const createTargets = (targets, unit) => years.map((yearNumber, index) => {
     const physicalTarget = numericValue(targets[index]?.physical);
     return {
       yearNumber,
       physicalTarget,
-      financialTarget: Number(financialTargetFor(unit, physicalTarget))
+      financialTarget: Number(targets[index]?.financial ?? financialTargetFor(unit, physicalTarget))
     };
   });
 
@@ -88,6 +103,7 @@ function buildStateApoPayload(years, components) {
     components: components.map((component, componentIndex) => ({
       componentName: String(component.name || "").trim(),
       unit: String(component.unit || ""),
+      unitType: String(component.unitType || "").trim(),
       justification: String(component.justification || "").trim(),
       displayOrder: componentIndex + 1,
       targets: createTargets(component.targets, component.unit),
@@ -97,6 +113,7 @@ function buildStateApoPayload(years, components) {
         subActivities: activity.subActivities.map((subActivity, subActivityIndex) => ({
           subActivityName: String(subActivity.name || "").trim(),
           unit: String(subActivity.unit || ""),
+          unitType: String(subActivity.unitType || "").trim(),
           justification: String(subActivity.justification || "").trim(),
           displayOrder: subActivityIndex + 1,
           targets: createTargets(subActivity.targets, subActivity.unit)
@@ -129,9 +146,17 @@ function mapStateApoResponse(responseData) {
     const targetsByYear = new Map(
       (Array.isArray(targets) ? targets : []).map((target) => [Number(target.yearNumber), target])
     );
-    return years.map((yearNumber) => ({
-      physical: String(targetsByYear.get(yearNumber)?.physicalTarget ?? 0)
-    }));
+    return years.map((yearNumber) => {
+      const target = targetsByYear.get(yearNumber);
+      const financial = target?.financialTarget;
+      if (financial != null && (String(financial).trim() === "" || !Number.isFinite(Number(financial)) || Number(financial) < 0)) {
+        throw new Error("The state APO API returned an invalid financial target.");
+      }
+      return {
+        physical: String(target?.physicalTarget ?? 0),
+        ...(financial != null ? { financial: String(financial) } : {})
+      };
+    });
   };
 
   return {
@@ -139,7 +164,8 @@ function mapStateApoResponse(responseData) {
     components: responseData.components.map((component, componentIndex) => ({
       id: `api-component-${component.id ?? componentIndex}`,
       name: String(component.componentName ?? ""),
-      unit: String(component.unit ?? ""),
+      unit: rateFromUnit(component.unit, component.unitType),
+      unitType: String(component.unitType ?? ""),
       justification: String(component.justification ?? ""),
       targets: mapTargets(component.targets),
       activities: (Array.isArray(component.activities) ? component.activities : []).map((activity, activityIndex) => ({
@@ -148,7 +174,8 @@ function mapStateApoResponse(responseData) {
         subActivities: (Array.isArray(activity.subActivities) ? activity.subActivities : []).map((subActivity, subActivityIndex) => ({
           id: `api-sub-activity-${subActivity.id ?? `${componentIndex}-${activityIndex}-${subActivityIndex}`}`,
           name: String(subActivity.subActivityName ?? ""),
-          unit: String(subActivity.unit ?? ""),
+          unit: rateFromUnit(subActivity.unit, subActivity.unitType),
+          unitType: String(subActivity.unitType ?? ""),
           justification: String(subActivity.justification ?? ""),
           targets: mapTargets(subActivity.targets)
         }))
@@ -272,7 +299,7 @@ function DFODashboard() {
     updateComponent(componentId, (component) => {
       if (!subActivityId) {
         const targets = [...component.targets];
-        targets[yearIndex] = { ...targets[yearIndex], [field]: value };
+        targets[yearIndex] = { ...targets[yearIndex], [field]: value, ...(field === "physical" ? { financial: undefined } : {}) };
         return { ...component, targets };
       }
 
@@ -283,7 +310,7 @@ function DFODashboard() {
           subActivities: activity.subActivities.map((subActivity) => {
             if (subActivity.id !== subActivityId) return subActivity;
             const targets = [...subActivity.targets];
-            targets[yearIndex] = { ...targets[yearIndex], [field]: value };
+            targets[yearIndex] = { ...targets[yearIndex], [field]: value, ...(field === "physical" ? { financial: undefined } : {}) };
             return { ...subActivity, targets };
           })
         }))
@@ -357,7 +384,11 @@ function DFODashboard() {
   };
 
   const updateComponentField = (componentId, field, value) => {
-    updateComponent(componentId, (component) => ({ ...component, [field]: value }));
+    updateComponent(componentId, (component) => ({
+      ...component,
+      [field]: value,
+      ...(field === "unit" ? { targets: component.targets.map((target) => ({ ...target, financial: undefined })) } : {})
+    }));
   };
 
   const updateActivityName = (componentId, activityId, name) => {
@@ -373,7 +404,11 @@ function DFODashboard() {
       activities: component.activities.map((activity) => ({
         ...activity,
         subActivities: activity.subActivities.map((subActivity) => subActivity.id === subActivityId
-          ? { ...subActivity, [field]: value }
+          ? {
+              ...subActivity,
+              [field]: value,
+              ...(field === "unit" ? { targets: subActivity.targets.map((target) => ({ ...target, financial: undefined })) } : {})
+            }
           : subActivity)
       }))
     }));

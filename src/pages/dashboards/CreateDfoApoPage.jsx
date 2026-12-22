@@ -1,8 +1,11 @@
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Alert,
   Box,
   Button,
   IconButton,
+  MenuItem,
   Paper,
   Stack,
   Table,
@@ -18,8 +21,10 @@ import AddIcon from "@mui/icons-material/Add";
 import CloseIcon from "@mui/icons-material/Close";
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
 import RemoveIcon from "@mui/icons-material/Remove";
+import { apiUrls } from "../../api/urls";
 
 const green = "#0b503b";
+const unitOptions = ["Hectare", "Kilometer", "Cubic Meter", "Number", "Kg/MTs", "RMT"];
 const targetInputSx = {
   minWidth: 52,
   "& .MuiInputBase-root": { height: 30, bgcolor: "#fff", fontSize: 11 },
@@ -32,6 +37,7 @@ const textInputSx = {
   "& .MuiInputBase-input": { px: 1, py: 0.75 },
   "& .MuiOutlinedInput-notchedOutline": { borderColor: "#d8e0dc" }
 };
+const menuItemSx = { fontSize: 11, minHeight: 32 };
 
 const createTarget = () => ({ physical: "0" });
 
@@ -44,11 +50,78 @@ function financialTargetFor(unit, physicalTarget) {
   return String(Number((numericValue(unit) * numericValue(physicalTarget)).toFixed(2)));
 }
 
+function mapOptions(items, nameKey, childrenKey, mapChildren) {
+  if (!Array.isArray(items)) throw new Error("The proposed state APO API returned unexpected data.");
+  const ids = new Set();
+  return items.map((item) => {
+    if (item?.id == null || !String(item.id).trim() || typeof item[nameKey] !== "string" || !item[nameKey].trim()) {
+      throw new Error("The proposed state APO API returned an invalid option.");
+    }
+    const id = String(item.id);
+    if (ids.has(id)) throw new Error("The proposed state APO API returned duplicate option IDs.");
+    ids.add(id);
+    return {
+      id,
+      name: item[nameKey],
+      ...(childrenKey ? { [childrenKey]: mapChildren(item[childrenKey] ?? []) } : {})
+    };
+  });
+}
+
+function findSelection(options, name, selectedId) {
+  const selected = options.find((option) => option.id === selectedId && option.name === name);
+  if (selected) return selected;
+  const matching = options.filter((option) => option.name === name);
+  return matching.length === 1 ? matching[0] : undefined;
+}
+
+function ProposalField({ selected, name, options, placeholder, label, onChange, disabled, sx }) {
+  return (
+    <TextField
+      select
+      size="small"
+      fullWidth
+      value={selected?.id ?? ""}
+      onChange={onChange}
+      disabled={disabled}
+      slotProps={{
+        select: {
+          displayEmpty: true,
+          inputProps: { "aria-label": label },
+          renderValue: () => selected?.name || (name ? `${name} (select from proposal)` : placeholder)
+        }
+      }}
+      sx={{ ...textInputSx, ...sx }}
+    >
+      <MenuItem value="" sx={menuItemSx}>{placeholder}</MenuItem>
+      {options.map((option) => <MenuItem key={option.id} value={option.id} sx={menuItemSx}>{option.name}</MenuItem>)}
+    </TextField>
+  );
+}
+
+function UnitTypeField({ value, onChange, label }) {
+  return (
+    <TextField
+      select
+      size="small"
+      fullWidth
+      value={value || ""}
+      onChange={onChange}
+      slotProps={{ select: { displayEmpty: true, inputProps: { "aria-label": label } } }}
+      sx={{ ...textInputSx, minWidth: 130 }}
+    >
+      <MenuItem value="" sx={menuItemSx}>Select unit</MenuItem>
+      {value && !unitOptions.includes(value) && <MenuItem value={value} sx={menuItemSx}>{value}</MenuItem>}
+      {unitOptions.map((option) => <MenuItem key={option} value={option} sx={menuItemSx}>{option}</MenuItem>)}
+    </TextField>
+  );
+}
+
 function TargetCells({ targets, years, unit, onChange }) {
   const safeTargets = years.map((_, index) => targets[index] || createTarget());
   const calculatedTargets = safeTargets.map((target) => ({
     ...target,
-    financial: financialTargetFor(unit, target.physical)
+    financial: target.financial ?? financialTargetFor(unit, target.physical)
   }));
   return (
     <>
@@ -86,30 +159,47 @@ function TargetCells({ targets, years, unit, onChange }) {
 function ActivityRows({
   component,
   activity,
+  selectedComponent,
+  selectedIds,
   componentIndex,
   activityIndex,
   years,
   onActivityNameChange,
+  onSelectionChange,
   onAddSubActivity,
   onRemoveActivity,
   onSubActivityFieldChange,
   onSubActivityTargetChange,
   onRemoveSubActivity
 }) {
+  const activityOptions = selectedComponent?.activities ?? [];
+  const selectedActivity = findSelection(activityOptions, activity.name, selectedIds[`activity:${activity.id}`]);
   return (
     <>
       <TableRow sx={{ bgcolor: "#fff4d8" }}>
         <TableCell sx={{ borderColor: "#f0e2bd", borderLeft: "5px solid #e5a317", textAlign: "center", color: "#8d6810", fontSize: 11, fontWeight: 700 }}>
           {componentIndex + 1}.{activityIndex + 1}
         </TableCell>
-        <TableCell colSpan={years.length * 2 + 3} sx={{ p: 0.5, borderColor: "#f0e2bd" }}>
+        <TableCell colSpan={years.length * 2 + 4} sx={{ p: 0.5, borderColor: "#f0e2bd" }}>
           <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ xs: "stretch", sm: "center" }}>
-            <TextField
-              size="small"
-              placeholder="Enter Activity"
-              value={activity.name}
-              onChange={(event) => onActivityNameChange(event.target.value)}
-              sx={{ ...textInputSx, width: { xs: "100%", sm: 390 } }}
+            <ProposalField
+              selected={selectedActivity}
+              name={activity.name}
+              options={activityOptions}
+              placeholder="Select Activity"
+              label={`Component ${componentIndex + 1} activity ${activityIndex + 1}`}
+              disabled={!selectedComponent}
+              onChange={(event) => {
+                const selected = activityOptions.find((option) => option.id === event.target.value);
+                if (selected?.id === selectedActivity?.id) return;
+                onSelectionChange({
+                  [`activity:${activity.id}`]: selected?.id,
+                  ...Object.fromEntries(activity.subActivities.map((subActivity) => [`sub:${subActivity.id}`, undefined]))
+                });
+                onActivityNameChange(selected?.name ?? "");
+                activity.subActivities.forEach((subActivity) => onSubActivityFieldChange(component.id, subActivity.id, "name", ""));
+              }}
+              sx={{ width: { xs: "100%", sm: 390 } }}
             />
             <Button
               type="button"
@@ -135,13 +225,25 @@ function ActivityRows({
             {componentIndex + 1}.{activityIndex + 1}.{subActivityIndex + 1}
           </TableCell>
           <TableCell sx={{ p: 0.5, borderColor: "#d6e5f1" }}>
-            <TextField
-              size="small"
-              fullWidth
-              placeholder="Enter Sub Activity"
-              value={subActivity.name}
-              onChange={(event) => onSubActivityFieldChange(component.id, subActivity.id, "name", event.target.value)}
-              sx={textInputSx}
+            <ProposalField
+              selected={findSelection(selectedActivity?.subActivities ?? [], subActivity.name, selectedIds[`sub:${subActivity.id}`])}
+              name={subActivity.name}
+              options={selectedActivity?.subActivities ?? []}
+              placeholder="Select Sub Activity"
+              label={`Component ${componentIndex + 1} activity ${activityIndex + 1} sub activity ${subActivityIndex + 1}`}
+              disabled={!selectedActivity}
+              onChange={(event) => {
+                const selected = selectedActivity?.subActivities.find((option) => option.id === event.target.value);
+                onSelectionChange({ [`sub:${subActivity.id}`]: selected?.id });
+                onSubActivityFieldChange(component.id, subActivity.id, "name", selected?.name ?? "");
+              }}
+            />
+          </TableCell>
+          <TableCell sx={{ p: 0.5, borderColor: "#d6e5f1" }}>
+            <UnitTypeField
+              value={subActivity.unitType}
+              onChange={(event) => onSubActivityFieldChange(component.id, subActivity.id, "unitType", event.target.value)}
+              label={`Component ${componentIndex + 1} activity ${activityIndex + 1} sub activity ${subActivityIndex + 1} unit`}
             />
           </TableCell>
           <TableCell sx={{ p: 0.5, borderColor: "#d6e5f1" }}>
@@ -149,7 +251,7 @@ function ActivityRows({
               type="number"
               size="small"
               fullWidth
-              placeholder="Unit"
+              placeholder="Rate"
               value={subActivity.unit}
               onChange={(event) => onSubActivityFieldChange(component.id, subActivity.id, "unit", event.target.value)}
               slotProps={{ htmlInput: { min: 0, step: "any" } }}
@@ -204,6 +306,80 @@ function CreateDfoApoPage({
   removeComponent,
   handleSubmitApo
 }) {
+  const [searchParams] = useSearchParams();
+  const schemeId = searchParams.get("schemeId");
+  const [proposal, setProposal] = useState({ schemeId: null, options: [], error: "" });
+  const [selectionState, setSelectionState] = useState({ schemeId: null, ids: {} });
+  const [selectionError, setSelectionError] = useState("");
+  const selectedIds = selectionState.schemeId === schemeId ? selectionState.ids : {};
+  const isLoadingProposal = proposal.schemeId !== schemeId;
+  const proposedComponents = isLoadingProposal ? [] : proposal.options;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const loadProposal = async () => {
+      try {
+        const token = sessionStorage.getItem("campaJwt")?.trim();
+        if (!schemeId || !token || token.toLowerCase() === "authenticated") {
+          throw new Error("A scheme ID and valid session are required to load proposed components.");
+        }
+        const authorization = /^Bearer\s/i.test(token) ? token : `Bearer ${token}`;
+        const response = await fetch(apiUrls.fetchProposedStateApo(schemeId), {
+          signal: controller.signal,
+          headers: { Authorization: authorization }
+        });
+        if (!response.ok) {
+          const message = await response.text();
+          throw new Error(message || `Failed to load proposed components (status ${response.status}).`);
+        }
+        const data = await response.json();
+        const options = mapOptions(data?.components, "componentName", "activities", (activities) =>
+          mapOptions(activities, "activityName", "subActivities", (subActivities) =>
+            mapOptions(subActivities, "subActivityName")
+          )
+        );
+        if (!controller.signal.aborted) setProposal({ schemeId, options, error: "" });
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          console.error("Error loading proposed state APO:", error);
+          setProposal({
+            schemeId,
+            options: [],
+            error: error instanceof Error ? error.message : "Failed to load proposed components."
+          });
+        }
+      }
+    };
+    loadProposal();
+    return () => controller.abort();
+  }, [schemeId]);
+
+  const updateSelections = (changes) => {
+    setSelectionState((current) => ({
+      schemeId,
+      ids: { ...(current.schemeId === schemeId ? current.ids : {}), ...changes }
+    }));
+    setSelectionError("");
+  };
+
+  const submitWithSelections = () => {
+    const missingSelection = components.some((component) => {
+      const selectedComponent = findSelection(proposedComponents, component.name, selectedIds[`component:${component.id}`]);
+      return !selectedComponent || component.activities.some((activity) => {
+        const selectedActivity = findSelection(selectedComponent.activities, activity.name, selectedIds[`activity:${activity.id}`]);
+        return !selectedActivity || activity.subActivities.some((subActivity) => (
+          !findSelection(selectedActivity.subActivities, subActivity.name, selectedIds[`sub:${subActivity.id}`])
+        ));
+      });
+    });
+    if (missingSelection) {
+      setSelectionError("Select a proposed component, activity and sub activity for each corresponding row.");
+      return;
+    }
+    setSelectionError("");
+    handleSubmitApo();
+  };
+
   return (
     <Paper
       elevation={0}
@@ -220,14 +396,20 @@ function CreateDfoApoPage({
           Annual Plan Operation
         </Typography>
         <Typography sx={{ mt: 0.5, color: "#66736c", fontSize: 13 }}>
-          Enter component details, activities, sub activities and year-wise targets for the annual plan operation.
+          Select components, activities and sub activities, then enter their year-wise targets for the annual plan operation.
         </Typography>
       </Box>
 
       <Stack spacing={1.75}>
         {isLoadingApo && <Alert severity="info">Loading annual plan operation...</Alert>}
         {loadError && <Alert severity="error">{loadError}</Alert>}
+        {isLoadingProposal && <Alert severity="info">Loading proposed components...</Alert>}
+        {!isLoadingProposal && proposal.error && <Alert severity="error">{proposal.error}</Alert>}
+        {!isLoadingProposal && !proposal.error && proposedComponents.length === 0 && (
+          <Alert severity="warning">No proposed components are available for this scheme.</Alert>
+        )}
         {components.map((component, componentIndex) => {
+          const selectedComponent = findSelection(proposedComponents, component.name, selectedIds[`component:${component.id}`]);
           return (
             <Paper
               key={component.id}
@@ -330,8 +512,11 @@ function CreateDfoApoPage({
                         <TableCell rowSpan={2} sx={{ minWidth: 250, textAlign: "center", bgcolor: green, color: "#fff", borderColor: "#ffffff45", fontSize: 10, fontWeight: 700 }}>
                           Component / Activity /<br /> Sub Activity
                         </TableCell>
-                        <TableCell rowSpan={2} sx={{ width: 80, minWidth: 80, textAlign: "center", bgcolor: green, color: "#fff", borderColor: "#ffffff45", fontSize: 10, fontWeight: 700 }}>
+                        <TableCell rowSpan={2} sx={{ width: 130, minWidth: 130, textAlign: "center", bgcolor: green, color: "#fff", borderColor: "#ffffff45", fontSize: 10, fontWeight: 700 }}>
                           Unit
+                        </TableCell>
+                        <TableCell rowSpan={2} sx={{ width: 80, minWidth: 80, textAlign: "center", bgcolor: green, color: "#fff", borderColor: "#ffffff45", fontSize: 10, fontWeight: 700 }}>
+                          Rate per Unit
                         </TableCell>
                         {years.map((year) => (
                           <TableCell key={year} colSpan={2} sx={{ textAlign: "center", bgcolor: green, color: "#fff", borderColor: "#ffffff45", fontSize: 10, fontWeight: 700 }}>
@@ -339,7 +524,7 @@ function CreateDfoApoPage({
                           </TableCell>
                         ))}
                         <TableCell rowSpan={2} sx={{ minWidth: 190, textAlign: "center", bgcolor: green, color: "#fff", borderColor: "#ffffff45", fontSize: 10, fontWeight: 700 }}>
-                          JUSTIFICATION
+                          Remarks
                         </TableCell>
                         <TableCell rowSpan={2} sx={{ width: 52, minWidth: 52, textAlign: "center", bgcolor: green, color: "#fff", borderColor: "#ffffff45", fontSize: 10, fontWeight: 700 }}>
                           Action
@@ -362,13 +547,36 @@ function CreateDfoApoPage({
                           {componentIndex + 1}
                         </TableCell>
                         <TableCell sx={{ p: 0.5, borderColor: "#d1e4d9" }}>
-                          <TextField
-                            size="small"
-                            fullWidth
-                            placeholder="Enter Component"
-                            value={component.name}
-                            onChange={(event) => updateComponentField(component.id, "name", event.target.value)}
-                            sx={textInputSx}
+                          <ProposalField
+                            selected={selectedComponent}
+                            name={component.name}
+                            options={proposedComponents}
+                            placeholder="Select Component"
+                            label={`Component ${componentIndex + 1}`}
+                            disabled={isLoadingProposal || Boolean(proposal.error)}
+                            onChange={(event) => {
+                              const selected = proposedComponents.find((option) => option.id === event.target.value);
+                              if (selected?.id === selectedComponent?.id) return;
+                              updateSelections({
+                                [`component:${component.id}`]: selected?.id,
+                                ...Object.fromEntries(component.activities.flatMap((activity) => [
+                                  [`activity:${activity.id}`, undefined],
+                                  ...activity.subActivities.map((subActivity) => [`sub:${subActivity.id}`, undefined])
+                                ]))
+                              });
+                              updateComponentField(component.id, "name", selected?.name ?? "");
+                              component.activities.forEach((activity) => {
+                                updateActivityName(component.id, activity.id, "");
+                                activity.subActivities.forEach((subActivity) => updateSubActivityField(component.id, subActivity.id, "name", ""));
+                              });
+                            }}
+                          />
+                        </TableCell>
+                        <TableCell sx={{ p: 0.5, borderColor: "#d1e4d9" }}>
+                          <UnitTypeField
+                            value={component.unitType}
+                            onChange={(event) => updateComponentField(component.id, "unitType", event.target.value)}
+                            label={`Component ${componentIndex + 1} unit`}
                           />
                         </TableCell>
                         <TableCell sx={{ p: 0.5, borderColor: "#d1e4d9" }}>
@@ -376,7 +584,7 @@ function CreateDfoApoPage({
                             type="number"
                             size="small"
                             fullWidth
-                            placeholder="Unit"
+                            placeholder="Rate"
                             value={component.unit}
                             onChange={(event) => updateComponentField(component.id, "unit", event.target.value)}
                             slotProps={{ htmlInput: { min: 0, step: "any" } }}
@@ -407,10 +615,13 @@ function CreateDfoApoPage({
                           key={activity.id}
                           component={component}
                           activity={activity}
+                          selectedComponent={selectedComponent}
+                          selectedIds={selectedIds}
                           componentIndex={componentIndex}
                           activityIndex={activityIndex}
                           years={years}
                           onActivityNameChange={(value) => updateActivityName(component.id, activity.id, value)}
+                          onSelectionChange={updateSelections}
                           onAddSubActivity={() => addSubActivity(component.id, activity.id)}
                           onRemoveActivity={() => removeActivity(component.id, activity.id)}
                           onSubActivityFieldChange={updateSubActivityField}
@@ -460,12 +671,13 @@ function CreateDfoApoPage({
       </Button>
 
       {submitError && <Alert severity="error" sx={{ mt: 1.5 }}>{submitError}</Alert>}
+      {selectionError && <Alert severity="error" sx={{ mt: 1.5 }}>{selectionError}</Alert>}
 
       <Stack direction="row" sx={{ mt: 2.25, width: "100%", justifyContent: "flex-end" }}>
         <Button
           type="button"
-          onClick={handleSubmitApo}
-          disabled={isSubmitting || isLoadingApo}
+          onClick={submitWithSelections}
+          disabled={isSubmitting || isLoadingApo || isLoadingProposal || Boolean(proposal.error) || proposedComponents.length === 0}
           variant="contained"
           sx={{ bgcolor: green, textTransform: "none", fontSize: 12, fontWeight: 700, "&:hover": { bgcolor: "#073c2c" } }}
         >
