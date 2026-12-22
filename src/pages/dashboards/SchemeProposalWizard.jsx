@@ -46,7 +46,7 @@ function SchemeProposalWizard() {
     mode: "onBlur",
     shouldUnregister: false,
     defaultValues: {
-      reviewSubmission: { username: "" },
+      reviewSubmission: { username: "", declarationAccepted: false },
       signatureFile: null,
       supportingDocument: null,
       objectivesFunding: {

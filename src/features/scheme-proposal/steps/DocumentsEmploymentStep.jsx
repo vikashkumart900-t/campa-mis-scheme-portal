@@ -367,7 +367,7 @@ function DocumentsEmploymentStep() {
         <Paper elevation={0} sx={{ mb: 1.25, p: 1.5, border: "1px solid #e0e4ea", borderRadius: 1.5, bgcolor: "#fff" }}>
           <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, mb: 1 }}>
             <Typography component="h3" sx={subSectionTitleSx}>
-              10.1 Upload KML files for scheme footprints <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
+              10.1 Upload KML files
               <Info size={12} color="#0785c2" title="KML or KMZ files, up to 20 MB each" />
             </Typography>
             <Box sx={{ display: "flex", gap: 0.5 }}>
@@ -383,8 +383,8 @@ function DocumentsEmploymentStep() {
           </Box>
 
           <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1.3fr 1fr 0.8fr 34px" }, gap: 1.25, px: 0.25, pb: 0.5 }}>
-            <Typography sx={{ ...fieldLabelSx, mb: 0 }}>Description <Box component="span" sx={{ color: "#d32f2f" }}>*</Box></Typography>
-            <Typography sx={{ ...fieldLabelSx, mb: 0 }}>KML file (.KML / .KMZ, up to 20 MB) <Box component="span" sx={{ color: "#d32f2f" }}>*</Box></Typography>
+            <Typography sx={{ ...fieldLabelSx, mb: 0 }}>Description</Typography>
+            <Typography sx={{ ...fieldLabelSx, mb: 0 }}>KML file (.KML / .KMZ, up to 20 MB)</Typography>
             <Typography sx={{ ...fieldLabelSx, mb: 0 }}>Uploaded file</Typography>
             <Typography sx={{ ...fieldLabelSx, mb: 0 }}>Action</Typography>
           </Box>
@@ -395,7 +395,7 @@ function DocumentsEmploymentStep() {
             const fileRegistration = register(`${baseName}.file`, {
               onChange: () => setDocumentError(""),
               validate: (files) => {
-                if (!files?.length) return "A KML or KMZ file is required.";
+                if (!files?.length) return true;
                 const file = files[0];
                 if (!/\.(kml|kmz)$/i.test(file.name)) return "Choose a KML or KMZ file.";
                 if (file.size > 20 * 1024 * 1024) return "File must be 20 MB or smaller.";
@@ -424,7 +424,7 @@ function DocumentsEmploymentStep() {
                   sx={inputSx}
                   error={Boolean(rowError?.description)}
                   helperText={rowError?.description?.message}
-                  {...register(`${baseName}.description`, { required: "Description is required." })}
+                  {...register(`${baseName}.description`)}
                 />
                 <DocumentFilePicker
                   accept=".kml,.kmz"
@@ -456,7 +456,7 @@ function DocumentsEmploymentStep() {
         <Paper elevation={0} sx={{ p: 1.5, border: "1px solid #e0e4ea", borderRadius: 1.5, bgcolor: "#fff" }}>
           <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, mb: 1 }}>
             <Typography component="h3" sx={subSectionTitleSx}>
-              10.2 Image Gallery <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
+              10.2 Image Gallery
               <Info size={12} color="#0785c2" title="JPG, JPEG, or PNG images, up to 2 MB each" />
             </Typography>
             <IconButton
@@ -469,8 +469,8 @@ function DocumentsEmploymentStep() {
             </IconButton>
           </Box>
           <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1.3fr 1fr 0.8fr 34px" }, gap: 1.25, px: 0.25, pb: 0.5 }}>
-            <Typography sx={{ ...fieldLabelSx, mb: 0 }}>Description <Box component="span" sx={{ color: "#d32f2f" }}>*</Box></Typography>
-            <Typography sx={{ ...fieldLabelSx, mb: 0 }}>Images (JPG / JPEG / PNG, max 2 MB each) <Box component="span" sx={{ color: "#d32f2f" }}>*</Box></Typography>
+            <Typography sx={{ ...fieldLabelSx, mb: 0 }}>Description</Typography>
+            <Typography sx={{ ...fieldLabelSx, mb: 0 }}>Images (JPG / JPEG / PNG, max 2 MB each)</Typography>
             <Typography sx={{ ...fieldLabelSx, mb: 0 }}>Uploaded file</Typography>
             <Typography sx={{ ...fieldLabelSx, mb: 0 }}>Action</Typography>
           </Box>
@@ -480,7 +480,7 @@ function DocumentsEmploymentStep() {
             const fileRegistration = register(`${baseName}.files`, {
               onChange: () => setDocumentError(""),
               validate: (files) => {
-                if (!files?.length) return "Select an image for this row.";
+                if (!files?.length) return true;
                 const selectedFiles = Array.from(files);
                 if (!selectedFiles.every((file) => /\.(jpe?g|png)$/i.test(file.name))) {
                   return "Only JPG, JPEG, or PNG images are allowed.";
@@ -511,7 +511,7 @@ function DocumentsEmploymentStep() {
                   sx={inputSx}
                   error={Boolean(rowError?.description)}
                   helperText={rowError?.description?.message}
-                  {...register(`${baseName}.description`, { required: "Description is required." })}
+                  {...register(`${baseName}.description`)}
                 />
                 <DocumentFilePicker
                   accept=".jpg,.jpeg,.png"
@@ -543,26 +543,35 @@ function DocumentsEmploymentStep() {
 
       <Paper elevation={0} sx={sectionSx}>
         <Typography component="h2" sx={sectionTitleSx}>
-          11. Projected Green Employment / Employment Generation <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
+          11. Projected Green Employment / Employment Generation
         </Typography>
         <Box sx={{ maxWidth: { xs: "100%", md: "33%" }, mb: 1 }}>
           <Typography component="label" htmlFor="employmentFinancialYear" sx={fieldLabelSx}>Select financial year</Typography>
           <Controller
             name="documentsEmployment.selectedFinancialYear"
             control={control}
+            defaultValue=""
             render={({ field }) => (
               <TextField
                 {...field}
                 id="employmentFinancialYear"
                 select
+                displayEmpty
                 fullWidth
                 size="small"
                 sx={inputSx}
+                value={field.value ?? ""}
+                slotProps={{
+                  select: {
+                    displayEmpty: true,
+                    renderValue: (selected) => selected || "Select Year"
+                  }
+                }}
                 error={Boolean(documentErrors.selectedFinancialYear)}
                 helperText={documentErrors.selectedFinancialYear?.message}
                 onChange={(event) => handleFinancialYearChange(event, field.onChange)}
               >
-                <MenuItem value="">--Select Year--</MenuItem>
+                <MenuItem value="">Select Year</MenuItem>
                 {selectableFinancialYears.map((year) => <MenuItem key={year} value={year}>{year}</MenuItem>)}
               </TextField>
             )}
@@ -621,10 +630,11 @@ function DocumentsEmploymentStep() {
                           error={Boolean(rowErrors?.[fieldName])}
                           helperText={rowErrors?.[fieldName]?.message}
                           {...register(`${baseName}.${fieldName}`, {
-                            required: "This field is required.",
                             valueAsNumber: true,
                             min: { value: 0, message: "Value cannot be negative." },
-                            ...(fieldName !== "laborCost" ? { validate: (value) => Number.isInteger(value) || "Enter a whole number." } : {})
+                            ...(fieldName !== "laborCost" ? {
+                              validate: (value) => value == null || Number.isNaN(value) || value === "" || Number.isInteger(value) || "Enter a whole number."
+                            } : {})
                           })}
                         />
                       </TableCell>

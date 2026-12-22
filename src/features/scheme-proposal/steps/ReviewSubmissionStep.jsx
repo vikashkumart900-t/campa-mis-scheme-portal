@@ -1,6 +1,18 @@
 import { useEffect, useState } from "react";
-import { Box, Button, Checkbox, FormControlLabel, Typography, FormHelperText, Paper } from "@mui/material";
-import { Download, Eye, FileText, Info } from "lucide-react";
+import {
+  Box,
+  Button,
+  Checkbox,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  IconButton,
+  Typography,
+  FormHelperText,
+  Paper
+} from "@mui/material";
+import { Download, Eye, FileText, Info, X } from "lucide-react";
 import { Controller, useFormContext } from "react-hook-form";
 import { apiUrls } from "../../../api/urls";
 import { fetchProposalPdf, openProposalPdfPreview } from "../../../api/proposalPdf";
@@ -133,6 +145,8 @@ function ReviewSubmissionStep({ schemeId }) {
   const [pdfLoading, setPdfLoading] = useState(false);
   const [pdfError, setPdfError] = useState("");
   const [finalDocumentsLoadError, setFinalDocumentsLoadError] = useState("");
+  const [declarationOpen, setDeclarationOpen] = useState(false);
+  const [declarationModalAccepted, setDeclarationModalAccepted] = useState(false);
   const { control, getValues, setValue, clearErrors, formState: { errors } } = useFormContext();
 
   useEffect(() => {
@@ -367,18 +381,19 @@ function ReviewSubmissionStep({ schemeId }) {
         <Controller
           name="reviewSubmission.declarationAccepted"
           control={control}
-          defaultValue={true}
+          defaultValue={false}
           rules={{ required: "Please accept the declaration before submitting." }}
           render={({ field }) => (
-            <FormControlLabel
-              sx={{ alignItems: "center", m: 0 }}
-              control={
+            <Box>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
                 <Checkbox
                   size="small"
                   name={field.name}
-                  checked={field.value}
+                  checked={Boolean(field.value)}
+                  disabled={!declarationModalAccepted}
                   onBlur={field.onBlur}
                   onChange={(event) => {
+                    setDeclarationModalAccepted(event.target.checked);
                     field.onChange(event.target.checked);
                     if (event.target.checked) clearErrors(field.name);
                   }}
@@ -388,15 +403,113 @@ function ReviewSubmissionStep({ schemeId }) {
                     "aria-invalid": Boolean(errors?.reviewSubmission?.declarationAccepted),
                     "aria-describedby": errors?.reviewSubmission?.declarationAccepted ? "declaration-error" : undefined
                   } }}
-                  sx={{ color: "#808080", "&.Mui-checked": { color: "#0b6037" } }}
+                  sx={{ p: 0.5, color: "#808080", "&.Mui-checked": { color: "#0b6037" } }}
                 />
-              }
-              label={
-                <Typography sx={{ fontSize: 12, lineHeight: 1.5, color: "#244056" }}>
-                  I hereby declare that the information provided above is true and correct to the best of my knowledge and belief.
-                </Typography>
-              }
-            />
+                <Box sx={{ minWidth: 0 }}>
+                  <Button
+                    type="button"
+                    variant="text"
+                    onClick={() => setDeclarationOpen(true)}
+                    sx={{
+                      px: 0,
+                      minWidth: 0,
+                      color: "#0b6037",
+                      fontSize: 12,
+                      fontWeight: 700,
+                      textTransform: "none",
+                      textDecoration: "underline",
+                      textUnderlineOffset: 3
+                    }}
+                  >
+                    View Consent &amp; Declaration
+                  </Button>
+                </Box>
+              </Box>
+
+              <Dialog
+                open={declarationOpen}
+                onClose={() => setDeclarationOpen(false)}
+                maxWidth="md"
+                fullWidth
+                aria-labelledby="proposal-declaration-title"
+                slotProps={{ paper: { sx: { borderRadius: 3, overflow: "hidden" } } }}
+              >
+                <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.5, px: { xs: 2, sm: 3 }, py: 2, background: "linear-gradient(135deg, #174b35 0%, #286347 100%)", color: "#fff" }}>
+                  <Box sx={{ flexGrow: 1 }}>
+                    <Typography sx={{ color: "#c5e1cc", fontSize: 10, fontWeight: 700, letterSpacing: 1.2 }}>
+                      FINAL CONFIRMATION
+                    </Typography>
+                    <DialogTitle id="proposal-declaration-title" sx={{ p: 0, pt: 0.5, fontSize: 19, fontWeight: 700 }}>
+                      Consent &amp; Declaration
+                    </DialogTitle>
+                  </Box>
+                  <IconButton
+                    aria-label="Close declaration"
+                    onClick={() => setDeclarationOpen(false)}
+                    sx={{ color: "inherit", mt: -0.75, mr: -0.75, "&:hover": { bgcolor: "rgba(255,255,255,0.12)" } }}
+                  >
+                    <X size={20} />
+                  </IconButton>
+                </Box>
+
+                <DialogContent sx={{ px: { xs: 2, sm: 3 }, py: 2.5 }}>
+                  <Box sx={{ fontSize: 13, lineHeight: 1.75, color: "#244056" }}>
+                    <Box sx={{ mb: 2.5, p: 2, border: "1px solid #dce8df", borderRadius: 2, bgcolor: "#f7faf8" }}>
+                      <Typography component="h3" sx={{ m: 0, mb: 0.75, color: "#174b35", fontSize: 13, fontWeight: 800 }}>
+                        Consent of the State
+                      </Typography>
+                      <Typography sx={{ m: 0, mb: 0.75, fontSize: "inherit", fontWeight: 700 }}>
+                        The Implementation Agency hereby confirms that:
+                      </Typography>
+                      <Box component="ol" sx={{ m: 0, pl: 2.5 }}>
+                        <li>All activity-related fields have been duly completed in accordance with the approved Schedule of Rates applicable to the respective State ([State Name]).</li>
+                        <li>Expenditure on the approved activities shall be incurred in accordance with the financial rules and regulations applicable to the respective State ([State Name]).</li>
+                        <li>The quantities proposed for the various activities have been verified through field inspection and/or based on information available with relevant institutions or entities, such as WII or IFRC.</li>
+                      </Box>
+                    </Box>
+
+                    <Box sx={{ p: 2, border: "1px solid #dce8df", borderRadius: 2, bgcolor: "#fff" }}>
+                      <Typography component="h3" sx={{ m: 0, mb: 0.75, color: "#174b35", fontSize: 13, fontWeight: 800 }}>
+                        Declaration by the Implementation Agency
+                      </Typography>
+                      <Typography sx={{ m: 0, mb: 0.75, fontSize: "inherit", fontWeight: 700 }}>
+                        The Implementation Agency hereby declares that:
+                      </Typography>
+                      <Box component="ol" sx={{ m: 0, mb: 1.5, pl: 2.5 }}>
+                        <li>All information and details furnished in this proposal are true, correct and complete to the best of its knowledge and belief.</li>
+                        <li>The Implementation Agency shall comply with the provisions of the General Financial Rules, 2017, and the Government Accounting Rules, 1990, including the guidelines issued by the Department of Expenditure in letter No. 24(35) PF-II/2012 dated 5 August 2016.</li>
+                        <li>The Implementation Agency shall comply with all applicable State Government rules, regulations, guidelines and instructions governing the implementation of the proposed activities.</li>
+                      </Box>
+                      <Box sx={{ display: "flex", alignItems: "flex-start" }}>
+                        <Checkbox
+                          size="small"
+                          name={`${field.name}-modal`}
+                          checked={declarationModalAccepted}
+                          onChange={(event) => {
+                            setDeclarationModalAccepted(event.target.checked);
+                            field.onChange(event.target.checked);
+                            if (event.target.checked) clearErrors(field.name);
+                          }}
+                          sx={{ mt: -0.5, ml: -1, mr: 0.5, color: "#808080", "&.Mui-checked": { color: "#0b6037" } }}
+                        />
+                        <Typography sx={{ m: 0, fontSize: "inherit", fontWeight: 600 }}>
+                          By submitting this proposal, the Implementation Agency confirms that it has read, understood and agreed to the above conditions and declarations.
+                        </Typography>
+                      </Box>
+                    </Box>
+                  </Box>
+                </DialogContent>
+
+                <DialogActions sx={{ px: { xs: 2, sm: 3 }, py: 1.5, borderTop: "1px solid #edf1ed", justifyContent: "flex-end" }}>
+                  <Button
+                    onClick={() => setDeclarationOpen(false)}
+                    sx={{ color: "#5d6b7a", textTransform: "none", fontWeight: 700 }}
+                  >
+                    Close
+                  </Button>
+                </DialogActions>
+              </Dialog>
+            </Box>
           )}
         />
         {errors?.reviewSubmission?.declarationAccepted && (
