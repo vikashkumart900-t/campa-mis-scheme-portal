@@ -30,7 +30,7 @@ import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import PDDashboard from "./PDDashboard";
 import { apiUrls } from "../../api/urls";
-import { openApoPdfPreview } from "../../api/proposalPdf";
+import { openApoPdfPreview, openAttachmentPreview } from "../../api/proposalPdf";
 
 const sessionTimeoutSeconds = 60 * 60;
 const allStatesValue = "__ALL_STATES__";
@@ -192,6 +192,17 @@ function PdStateApoPage() {
   const selectedStateApos = stateApos.filter((stateApo) =>
     selectedApoIds.includes(stateApo.selectionId)
   );
+  const savedAttachments = selectedStateApos.filter((stateApo) => stateApo.pdfData && stateApo.fileName);
+
+  const handleViewAttachment = (file, pdfData) => {
+    setDecisionError("");
+    try {
+      openAttachmentPreview(file, pdfData);
+    } catch (error) {
+      console.error("Error opening State APO attachment:", error);
+      setDecisionError(error instanceof Error ? error.message : "Unable to open the attachment. Please try again.");
+    }
+  };
 
   const handleReview = async (stateApo) => {
     setPdfLoading(true);
@@ -843,13 +854,22 @@ function PdStateApoPage() {
                     component="label"
                     variant="outlined"
                     sx={{
-                      borderColor: "#d7dfe7",
-                      color: "#23332d",
+                      maxWidth: "100%",
+                      borderStyle: "dashed",
+                      borderColor: "#9bac9f",
+                      color: "#174b35",
                       fontSize: 12,
                       textTransform: "none"
                     }}
                   >
-                    Choose file
+                    <Typography
+                      component="span"
+                      noWrap
+                      sx={{ fontSize: "inherit" }}
+                      title={uploadMom?.name || selectedStateApos.map((stateApo) => stateApo.fileName).filter(Boolean).join(", ")}
+                    >
+                      {uploadMom?.name || selectedStateApos.map((stateApo) => stateApo.fileName).filter(Boolean).join(", ") || "Choose file"}
+                    </Typography>
                     <input
                       id="pd-state-apo-upload-mom"
                       type="file"
@@ -871,19 +891,26 @@ function PdStateApoPage() {
                       }}
                     />
                   </Button>
-                  <Typography component="span" sx={{ ml: 1, color: "#687789", fontSize: 11 }}>
-                    {uploadMom?.name || selectedStateApos.map((stateApo) => stateApo.fileName).filter(Boolean).join(", ") || "No file selected"}
-                  </Typography>
-                  {!uploadMom && selectedStateApos.filter((stateApo) => stateApo.pdfData && stateApo.fileName).map((stateApo) => (
+                  {uploadMom ? (
                     <Button
-                      key={stateApo.selectionId}
-                      component="a"
-                      href={`data:application/octet-stream;base64,${stateApo.pdfData}`}
-                      download={stateApo.fileName}
+                      type="button"
+                      onClick={() => handleViewAttachment(uploadMom)}
                       size="small"
+                      startIcon={<VisibilityOutlinedIcon sx={{ fontSize: 15 }} />}
                       sx={{ ml: 1, fontSize: 11, textTransform: "none" }}
                     >
-                      Download
+                      View PDF
+                    </Button>
+                  ) : savedAttachments.map((stateApo) => (
+                    <Button
+                      key={stateApo.selectionId}
+                      type="button"
+                      onClick={() => handleViewAttachment(null, stateApo.pdfData)}
+                      size="small"
+                      startIcon={<VisibilityOutlinedIcon sx={{ fontSize: 15 }} />}
+                      sx={{ ml: 1, fontSize: 11, textTransform: "none" }}
+                    >
+                      {savedAttachments.length > 1 ? `View PDF (${stateApo.fileName} - ${stateApo.officeName || stateApo.officeId})` : "View PDF"}
                     </Button>
                   ))}
                 </Box>

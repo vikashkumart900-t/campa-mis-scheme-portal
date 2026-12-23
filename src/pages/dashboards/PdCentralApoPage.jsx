@@ -31,7 +31,7 @@ import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import { useSearchParams } from "react-router-dom";
 import PDDashboard from "./PDDashboard";
 import { apiUrls } from "../../api/urls";
-import { openCentralApoPdfPreview } from "../../api/proposalPdf";
+import { openAttachmentPreview, openCentralApoPdfPreview } from "../../api/proposalPdf";
 import { SuccessModal } from "../../components/ui";
 
 const panelSx = {
@@ -327,6 +327,16 @@ function PdCentralApoPage() {
     setProposal(loadedProposal);
   }, []);
 
+  const handleViewAttachment = () => {
+    setDecisionError("");
+    try {
+      openAttachmentPreview(uploadMom, proposal?.pdfData);
+    } catch (error) {
+      console.error("Error opening Central APO attachment:", error);
+      setDecisionError(error instanceof Error ? error.message : "Unable to open the attachment. Please try again.");
+    }
+  };
+
   const handleSubmitDecision = async (event) => {
     event.preventDefault();
     setDecisionError("");
@@ -475,13 +485,17 @@ function PdCentralApoPage() {
                     component="label"
                     variant="outlined"
                     sx={{
-                      borderColor: "#d7dfe7",
-                      color: "#23332d",
+                      maxWidth: "100%",
+                      borderStyle: "dashed",
+                      borderColor: "#9bac9f",
+                      color: "#174b35",
                       fontSize: 12,
                       textTransform: "none"
                     }}
                   >
-                    Choose file
+                    <Typography component="span" noWrap sx={{ fontSize: "inherit" }} title={uploadMom?.name || proposal?.fileName}>
+                      {uploadMom?.name || proposal?.fileName || "Choose file"}
+                    </Typography>
                     <input
                       id="central-apo-upload-mom"
                       type="file"
@@ -502,18 +516,15 @@ function PdCentralApoPage() {
                       }}
                     />
                   </Button>
-                  <Typography component="span" sx={{ ml: 1, color: "#687789", fontSize: 11 }}>
-                    {uploadMom?.name || proposal?.fileName || "No file selected"}
-                  </Typography>
-                  {!uploadMom && proposal?.pdfData && proposal?.fileName && (
+                  {(uploadMom || (proposal?.pdfData && proposal?.fileName)) && (
                     <Button
-                      component="a"
-                      href={`data:application/octet-stream;base64,${proposal.pdfData}`}
-                      download={proposal.fileName}
+                      type="button"
+                      onClick={handleViewAttachment}
                       size="small"
+                      startIcon={<VisibilityOutlinedIcon sx={{ fontSize: 15 }} />}
                       sx={{ ml: 1, fontSize: 11, textTransform: "none" }}
                     >
-                      Download
+                      View PDF
                     </Button>
                   )}
                 </Box>

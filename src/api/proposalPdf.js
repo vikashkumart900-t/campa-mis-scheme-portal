@@ -47,6 +47,52 @@ export async function fetchCentralApoPdf(schemeId, organizationId) {
   return fetchPdf(apiUrls.centralApoPdf, schemeId, organizationId);
 }
 
+export function openAttachmentPreview(file, pdfData) {
+  const previewWindow = window.open("", "_blank");
+  if (!previewWindow) {
+    throw new Error("Your browser blocked the PDF preview window. Please allow pop-ups and try again.");
+  }
+
+  let objectUrl;
+  try {
+    let blob = file;
+    if (blob && !blob.type && /\.pdf$/i.test(blob.name)) {
+      blob = blob.slice(0, blob.size, "application/pdf");
+    }
+    if (!blob) {
+      if (typeof pdfData !== "string") {
+        throw new Error("The saved attachment has invalid file data.");
+      }
+      const dataUrlMatch = pdfData.match(/^data:[^;,]+;base64,([\s\S]*)$/);
+      let base64 = (dataUrlMatch ? dataUrlMatch[1] : pdfData)
+        .replace(/\s/g, "")
+        .replace(/-/g, "+")
+        .replace(/_/g, "/");
+      while (base64.length % 4) base64 += "=";
+
+      let binary;
+      try {
+        binary = atob(base64);
+      } catch {
+        throw new Error("The saved attachment has invalid file data.");
+      }
+      if (!binary.length) {
+        throw new Error("The saved PDF file is empty.");
+      }
+      const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+      blob = new Blob([bytes], { type: "application/pdf" });
+    }
+
+    objectUrl = URL.createObjectURL(blob);
+    previewWindow.location.href = objectUrl;
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+  } catch (error) {
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    if (!previewWindow.closed) previewWindow.close();
+    throw error;
+  }
+}
+
 async function openPdfPreview(loadPdf) {
   const previewWindow = window.open("", "_blank");
   if (!previewWindow) {
