@@ -689,9 +689,6 @@ function SchemeProposalWizard() {
 
         const technologicalDocument = values.technologyDocument?.[0];
         const exitProtocolDocument = values.exitProtocolDocument?.[0];
-        if (!(technologicalDocument instanceof File) || !(exitProtocolDocument instanceof File)) {
-          throw new Error("Upload both required supporting documents.");
-        }
 
         const payload = {
           technologicalInterventionDescription: (values.technologyIntervention || "").trim(),
@@ -699,8 +696,12 @@ function SchemeProposalWizard() {
         };
         const formData = new FormData();
         formData.append("request", JSON.stringify(payload));
-        formData.append("technologicalDocument", technologicalDocument);
-        formData.append("exitProtocolDocument", exitProtocolDocument);
+        if (technologicalDocument instanceof File) {
+          formData.append("technologicalDocument", technologicalDocument);
+        }
+        if (exitProtocolDocument instanceof File) {
+          formData.append("exitProtocolDocument", exitProtocolDocument);
+        }
 
         const authorization = /^Bearer\s/i.test(accessToken) ? accessToken : `Bearer ${accessToken}`;
         const response = await fetch(apiUrls.misTechExit(selectedSchemeId), {
@@ -964,7 +965,7 @@ function SchemeProposalWizard() {
               type="submit"
               variant="contained"
               disabled={savingBasicInfo || schemeNameLoading || Boolean(schemeNameError)}
-              sx={{ bgcolor: "#009b43", fontSize: 12, fontWeight: 700, textTransform: "none", "&:hover": { bgcolor: "#087f3d" } }}
+              sx={{ bgcolor: "#1976d2", fontSize: 12, fontWeight: 700, textTransform: "none", "&:hover": { bgcolor: "#1565c0" } }}
             >
               {savingBasicInfo ? "Saving..." : "Save & Next"}
             </Button>
@@ -1088,9 +1089,9 @@ function SchemeProposalWizard() {
                 disabled={savingReviewSubmission}
                 sx={{
                   textTransform: "none",
-                  bgcolor: "#009b43",
+                  bgcolor: "#0b6037",
                   fontWeight: 700,
-                  "&:hover": { bgcolor: "#087f3d" }
+                  "&:hover": { bgcolor: "#094a2b" }
                 }}
               >
                 {savingReviewSubmission ? "Submitting..." : "Submit"}

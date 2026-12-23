@@ -3,20 +3,16 @@ import {
   Alert,
   Box,
   Button,
-  //Checkbox,
   FormControl,
-  //FormControlLabel,
   FormHelperText,
-  //IconButton,
   Paper,
   TextField,
   Typography
 } from "@mui/material";
-import { FileText, Info } from "lucide-react";
+import { Info } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { useFormContext } from "react-hook-form";
 import { apiUrls } from "../../../api/urls";
-//import revisedGuidelinesPdf from "../../../assets/Revised guidelines for proposing schemes (29.12.2025).pdf";
 
 const sectionSx = {
   mb: 1.5,
@@ -48,17 +44,9 @@ const uploadTitleSx = {
   textTransform: "uppercase"
 };
 
-const formLabelSx = {
-  fontSize: 10,
-  fontWeight: 700,
-  color: "#132e4c",
-  textTransform: "uppercase",
-  mb: 0.75
-};
-
-function validateSupportingDocument(files) {
+function validateSupportingDocument(files, required = true) {
   if (typeof File === "undefined" || !(files?.[0] instanceof File)) {
-    return "A supporting document is required.";
+    return required ? "A supporting document is required." : true;
   }
   return files[0].size <= 40 * 1024 * 1024 || "File must be 40 MB or smaller.";
 }
@@ -90,6 +78,14 @@ function base64ToFile(fileName, fileData, fileType) {
 
 function TechExitDeclarationStep() {
   const [searchParams] = useSearchParams();
+  const schemeId = searchParams.get("schemeId");
+  const accessToken = sessionStorage.getItem("campaJwt")?.trim();
+  const shouldLoadTechExit = Boolean(
+    schemeId &&
+    schemeId !== "authenticated" &&
+    accessToken &&
+    accessToken.toLowerCase() !== "authenticated"
+  );
   const {
     register,
     setValue,
@@ -103,16 +99,12 @@ function TechExitDeclarationStep() {
 
   useEffect(() => {
     const controller = new AbortController();
-    const schemeId = searchParams.get("schemeId");
-    const accessToken = sessionStorage.getItem("campaJwt")?.trim();
 
     if (!schemeId || schemeId === "authenticated") {
-      setTechExitLoading(false);
       return;
     }
 
     if (!accessToken || accessToken.toLowerCase() === "authenticated") {
-      setTechExitLoading(false);
       return;
     }
 
@@ -169,7 +161,7 @@ function TechExitDeclarationStep() {
             data.exitProtocolDocumentName && !exitProtocolDocument
           ].filter(Boolean);
           setTechExitError(missingDocumentNames.length
-            ? "A saved document could not be restored. Choose the supporting document again before saving."
+            ? "A saved supporting document could not be restored. You may upload it again if needed."
             : "");
         }
       })
@@ -186,7 +178,7 @@ function TechExitDeclarationStep() {
       });
 
     return () => controller.abort();
-  }, [searchParams, setValue]);
+  }, [accessToken, schemeId, setValue]);
 
   const setFileName = (setter, event) => {
     setter(event.target.files?.[0]?.name || "");
@@ -194,7 +186,7 @@ function TechExitDeclarationStep() {
 
   return (
     <>
-      {techExitLoading && <Alert severity="info" sx={{ mb: 1 }}>Loading tech-exit details...</Alert>}
+      {shouldLoadTechExit && techExitLoading && <Alert severity="info" sx={{ mb: 1 }}>Loading tech-exit details...</Alert>}
       {techExitError && <Alert severity="error" role="alert" sx={{ mb: 1 }}>{techExitError}</Alert>}
       <Paper elevation={0} sx={sectionSx}>
         <Typography component="h1" sx={titleSx}>
@@ -247,7 +239,7 @@ function TechExitDeclarationStep() {
 
           <Box>
             <Typography component="label" sx={uploadTitleSx}>
-              UPLOAD SUPPORTING DOCUMENT<Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
+              UPLOAD SUPPORTING DOCUMENT
               <Box
                 component="span"
                 role="img"
@@ -286,7 +278,7 @@ function TechExitDeclarationStep() {
                     accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
                     hidden
                     {...register("techExitDeclaration.technologyDocument", {
-                      validate: validateSupportingDocument,
+                      validate: (files) => validateSupportingDocument(files, false),
                       onChange: (event) => {
                         setFileName(setTechnologyDocumentName, event);
                         void trigger("techExitDeclaration.technologyDocument");
@@ -317,7 +309,7 @@ function TechExitDeclarationStep() {
               13.1 DESCRIPTION OF EXIT PROTOCOL OF THE SCHEME <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
               <Box
                 component="span"
-                title="Description"
+                title="max upload size 20 MB"
                 sx={{
                   ml: 0.5,
                   width: 16,
@@ -357,7 +349,7 @@ function TechExitDeclarationStep() {
 
           <Box>
             <Typography component="label" sx={uploadTitleSx}>
-              UPLOAD SUPPORTING DOCUMENT <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
+              UPLOAD SUPPORTING DOCUMENT
               <Box
                 component="span"
                 role="img"
@@ -396,7 +388,7 @@ function TechExitDeclarationStep() {
                     accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
                     hidden
                     {...register("techExitDeclaration.exitProtocolDocument", {
-                      validate: validateSupportingDocument,
+                      validate: (files) => validateSupportingDocument(files, false),
                       onChange: (event) => {
                         setFileName(setExitProtocolDocumentName, event);
                         void trigger("techExitDeclaration.exitProtocolDocument");
@@ -415,92 +407,6 @@ function TechExitDeclarationStep() {
           </Box>
         </Box>
       </Paper>
-
-      {/* <Paper elevation={0} sx={sectionSx}>
-        <Typography component="h2" sx={{ ...titleSx, mb: 1.5 }}>
-          14. Declaration
-        </Typography>
-
-        <Box sx={{ display: "grid", gap: 1.25 }}>
-          <Box>
-            <Typography sx={formLabelSx}>
-              14.1 DECLARATION <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
-            </Typography>
-            <FormControl error={Boolean(errors?.techExitDeclaration?.declaration1)}>
-              <Box sx={{ border: "1px solid #e0e4ea", borderRadius: 1, bgcolor: "#fff", px: 1.25, py: 0.75 }}>
-                <FormControlLabel
-                  sx={{ alignItems: "flex-start", width: "100%", m: 0 }}
-                  control={
-                    <Checkbox
-                      checked={!!(errors?.techExitDeclaration?.declaration1 === undefined)}
-                      size="small"
-                      sx={{ mt: 0.1, color: "#808080", "&.Mui-checked": { color: "#0b6037" } }}
-                      {...register("techExitDeclaration.declaration1", { required: "This declaration is required." })}
-                    />
-                  }
-                  label={
-                    <Typography sx={{ mt: 1.5, fontSize: 12, lineHeight: 1.5, color: "#244056" }}>
-                      The Programme Division (PD) will ensure that the implementing Agency (IA) shall adhere to provision of GFR 2017 and Government Accounting Rules 1990.
-                    </Typography>
-                  }
-                />
-              </Box>
-              {errors?.techExitDeclaration?.declaration1 && (
-                <FormHelperText sx={{ mt: 0.5 }}>{errors.techExitDeclaration.declaration1.message}</FormHelperText>
-              )}
-            </FormControl>
-          </Box>
-
-          <Box>
-            <Typography sx={{ ...formLabelSx, mt: 2 }}>
-              14 DECLARATION <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
-            </Typography>
-            <FormControl fullWidth error={Boolean(errors?.techExitDeclaration?.declaration2)}>
-              <Box sx={{ border: "1px solid #e0e4ea", borderRadius: 1, bgcolor: "#fff", px: 1.25, py: 0.75 }}>
-                <Box sx={{ display: "flex", alignItems: "center", gap: 1, justifyContent: "space-between" }}>
-                  <FormControlLabel
-                    sx={{ alignItems: "flex-start", flex: 1, m: 0 }}
-                    control={
-                      <Checkbox
-                        checked={!!(errors?.techExitDeclaration?.declaration2 === undefined)}
-                        size="small"
-                        sx={{ mt: 0.1, color: "#808080", "&.Mui-checked": { color: "#0b6037" } }}
-                        {...register("techExitDeclaration.declaration2", { required: "This declaration is required." })}
-                      />
-                    }
-                    label={
-                      <Typography sx={{ mt: 1.5, fontSize: 12, lineHeight: 1.5, color: "#244056" }}>
-                        I hereby declare that the information provided above is true and correct to the best of my knowledge and belief.
-                      </Typography>
-                    }
-                  />
-                  <IconButton
-                    component="a"
-                    href={revisedGuidelinesPdf}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label="Open revised guidelines PDF"
-                    sx={{
-                      width: 28,
-                      height: 28,
-                      border: "1px solid #e3b45d",
-                      borderRadius: 1,
-                      bgcolor: "#fff7dc",
-                      color: "#9a6700",
-                      '&:hover': { bgcolor: "#fdf1c4" }
-                    }}
-                  >
-                    <FileText size={14} />
-                  </IconButton>
-                </Box>
-              </Box>
-              {errors?.techExitDeclaration?.declaration2 && (
-                <FormHelperText sx={{ mt: 0.5 }}>{errors.techExitDeclaration.declaration2.message}</FormHelperText>
-              )}
-            </FormControl>
-          </Box>
-        </Box>
-      </Paper> */}
     </>
   );
 }

@@ -47,9 +47,7 @@ export const proposalSteps = [
     label: "Tech, Exit & Declaration",
     fields: [
       "techExitDeclaration.technologyIntervention",
-      "techExitDeclaration.technologyDocument",
       "techExitDeclaration.exitProtocol",
-      "techExitDeclaration.exitProtocolDocument",
       "techExitDeclaration.declaration1",
       "techExitDeclaration.declaration2"
     ]
