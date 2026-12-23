@@ -217,20 +217,16 @@ function PdProposalListingPageContent() {
         pdRemarks,
         campaRemarks: ""
       };
-      let body = JSON.stringify(request);
-      const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+      const formData = new FormData();
+      formData.append("request", JSON.stringify(uploadMom ? { ...request, fileName: uploadMom.name } : request));
       if (uploadMom) {
-        const formData = new FormData();
-        formData.append("request", JSON.stringify({ ...request, fileName: uploadMom.name }));
         formData.append("uploadMom", uploadMom);
-        body = formData;
-        delete headers["Content-Type"];
       }
 
       const response = await fetch(apiUrls.updateRoleStatus, {
         method: "POST",
-        headers,
-        body
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData
       });
 
       if (!response.ok) {

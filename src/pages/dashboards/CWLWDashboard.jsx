@@ -247,13 +247,13 @@ function CWLWDashboard() {
     setDecisionSubmitting(true);
     try {
       const authorization = /^Bearer\s/i.test(token) ? token : `Bearer ${token}`;
+      const formData = new FormData();
+      formData.append("request", JSON.stringify(requestBody));
+
       const response = await fetch(apiUrls.cwlwDecision, {
         method: "POST",
-        headers: {
-          Authorization: authorization,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(requestBody)
+        headers: { Authorization: authorization },
+        body: formData
       });
 
       if (!response.ok) {

@@ -39,6 +39,7 @@ export default function CwlwUserRegistrationDialog({ open, onClose, onRegistered
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (saving || success) return;
     setSaving(true);
     setError("");
     setSuccess("");
@@ -157,7 +158,7 @@ export default function CwlwUserRegistrationDialog({ open, onClose, onRegistered
               step="any"
               required
             />
-            <button className="login-submit" type="submit" disabled={saving}>
+            <button className="login-submit" type="submit" disabled={saving || Boolean(success)}>
               {saving ? "Registering..." : "Register"}
             </button>
           </form>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Alert,
   Box,
@@ -75,6 +75,32 @@ function isRegistrationSent(status) {
   return status === true || String(status || "").toUpperCase() === "SENT";
 }
 
+async function fetchRegistrationStatuses(schemeId, token, signal) {
+  const response = await fetch(apiUrls.stateHodStatus(schemeId), {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json"
+    },
+    signal
+  });
+
+  if (!response.ok) {
+    throw new Error(await getResponseErrorMessage(response));
+  }
+
+  const data = await response.json();
+  if (!Array.isArray(data) || data.some((item) => !item || typeof item !== "object" || Array.isArray(item))) {
+    throw new Error("The state HOD status API returned unexpected data.");
+  }
+
+  return data.reduce((statuses, item) => {
+    if (item.stateCode && (item.schemeId == null || String(item.schemeId) === String(schemeId))) {
+      statuses[String(item.stateCode)] = item.status;
+    }
+    return statuses;
+  }, {});
+}
+
 function ApprovalLetterPage() {
   const [searchParams] = useSearchParams();
   const schemeId = searchParams.get("schemeId");
@@ -93,11 +119,13 @@ function ApprovalLetterPage() {
   const [emailSendResult, setEmailSendResult] = useState(null);
   const [registrationState, setRegistrationState] = useState(null);
   const [registrationStatuses, setRegistrationStatuses] = useState({});
+  const statusControllerRef = useRef(null);
   const stateRows = gbDecisionData?.stateDecisions || [];
   const selectableStateRows = stateRows.filter((state) => Boolean(state?.stateCode));
 
   useEffect(() => {
     const controller = new AbortController();
+    statusControllerRef.current = controller;
 
     const fetchGbDecision = async () => {
       setLoading(true);
@@ -153,32 +181,7 @@ function ApprovalLetterPage() {
         setSendAllEnabled(false);
 
         try {
-          const statusResponse = await fetch(apiUrls.stateHodStatus(schemeId), {
-            headers: {
-              Authorization: `Bearer ${token}`,
-              "Content-Type": "application/json"
-            },
-            signal: controller.signal
-          });
-
-          if (!statusResponse.ok) {
-            throw new Error(await getResponseErrorMessage(statusResponse));
-          }
-
-          const statusData = await statusResponse.json();
-          if (!Array.isArray(statusData) || statusData.some((item) => !item || typeof item !== "object" || Array.isArray(item))) {
-            throw new Error("The state HOD status API returned unexpected data.");
-          }
-
-          const statusByStateCode = statusData.reduce((statuses, item) => {
-            if (
-              item.stateCode
-              && String(item.schemeId) === String(data.schemeId || schemeId)
-            ) {
-              statuses[String(item.stateCode)] = item.status;
-            }
-            return statuses;
-          }, {});
+          const statusByStateCode = await fetchRegistrationStatuses(schemeId, token, controller.signal);
           setRegistrationStatuses(statusByStateCode);
         } catch (statusFailure) {
           if (statusFailure.name !== "AbortError") {
@@ -399,17 +402,40 @@ function ApprovalLetterPage() {
     }
   };
 
-  const handleStateRegistration = (registrationResult) => {
+  const handleStateRegistration = async (registrationResult) => {
     const stateCode = String(registrationResult?.stateCode || registrationState?.stateCode || "");
     if (!stateCode) return;
 
     setRegistrationStatuses((currentStatuses) => ({
       ...currentStatuses,
-      [stateCode]: registrationResult?.status
+      [stateCode]: "SENT"
     }));
-    if (isRegistrationSent(registrationResult?.status)) {
-      setSelectedStateCodes((currentStateCodes) => currentStateCodes.filter((code) => code !== stateCode));
-      setSendAllEnabled(false);
+    setSelectedStateCodes((currentStateCodes) => currentStateCodes.filter((code) => code !== stateCode));
+    setSendAllEnabled(false);
+    setStatusLoading(true);
+    setStatusError("");
+
+    const signal = statusControllerRef.current?.signal;
+    try {
+      const token = sessionStorage.getItem("campaJwt");
+      if (!token) {
+        throw new Error("Your session has expired. Please sign in again.");
+      }
+      const statuses = await fetchRegistrationStatuses(schemeId, token, signal);
+      if (signal?.aborted) return;
+      if (!isRegistrationSent(statuses[stateCode])) {
+        throw new Error("Credentials were generated, but the status API has not confirmed them. Refresh the page to check again.");
+      }
+      setRegistrationStatuses(statuses);
+    } catch (statusFailure) {
+      if (!signal?.aborted) {
+        console.error("Error refreshing state HOD registration status:", statusFailure);
+        setStatusError(statusFailure.message);
+      }
+    } finally {
+      if (!signal?.aborted) {
+        setStatusLoading(false);
+      }
     }
   };
 
@@ -623,7 +649,7 @@ function ApprovalLetterPage() {
                           <Button
                             size="small"
                             variant="outlined"
-                            disabled={isSent || statusLoading || !isSelected || !state?.stateCode}
+                            disabled={isSent || statusLoading || Boolean(statusError) || !isSelected || !state?.stateCode}
                             onClick={() => setRegistrationState(state)}
                             sx={{
                               minWidth: 68,

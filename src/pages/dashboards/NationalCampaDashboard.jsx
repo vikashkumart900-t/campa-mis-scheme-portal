@@ -453,20 +453,22 @@ function NationalCampaDashboard() {
 
     setDecisionSubmitting(true);
     try {
+      const formData = new FormData();
+      formData.append("request", JSON.stringify({
+        schemeId: numericSchemeId,
+        roleCode: "NATIONAL_CAMPA",
+        status: decision === "forward" ? "APPROVED" : "REVERTED",
+        hodRemarks: "",
+        pdRemarks: "",
+        campaRemarks
+      }));
+
       const response = await fetch(apiUrls.updateRoleStatus, {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json"
+          Authorization: `Bearer ${token}`
         },
-        body: JSON.stringify({
-          schemeId: numericSchemeId,
-          roleCode: "NATIONAL_CAMPA",
-          status: decision === "forward" ? "APPROVED" : "REVERTED",
-          hodRemarks: "",
-          pdRemarks: "",
-          campaRemarks
-        })
+        body: formData
       });
 
       if (!response.ok) {
