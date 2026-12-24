@@ -2,14 +2,9 @@ import { useEffect, useState } from "react";
 import {
   Box,
   Button,
-  FormControl,
-  FormControlLabel,
   FormHelperText,
-  FormLabel,
   IconButton,
   Paper,
-  Radio,
-  RadioGroup,
   Table,
   TableBody,
   TableCell,
@@ -21,7 +16,7 @@ import {
 } from "@mui/material";
 import { Plus, Trash2, X } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
-import { useFieldArray, useFormContext, Controller } from "react-hook-form";
+import { useFieldArray, useFormContext } from "react-hook-form";
 import { apiUrls } from "../../../api/urls";
 
 const sectionSx = {
@@ -44,31 +39,6 @@ const sectionTitleSx = {
   fontSize: 14,
   fontWeight: 700
 };
-
-function base64ToFile(fileName, fileData) {
-  if (typeof fileData !== "string" || !fileData) return null;
-
-  const dataUrlMatch = fileData.match(/^data:([^;,]+)?;base64,([\s\S]*)$/);
-  let base64 = (dataUrlMatch ? dataUrlMatch[2] : fileData)
-    .replace(/\s/g, "")
-    .replace(/-/g, "+")
-    .replace(/_/g, "/");
-  while (base64.length % 4) base64 += "=";
-
-  const binary = atob(base64);
-  const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
-  const extension = fileName.split(".").pop()?.toLowerCase();
-  const mimeType = dataUrlMatch?.[1] || ({
-    pdf: "application/pdf",
-    doc: "application/msword",
-    docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    png: "image/png",
-    jpg: "image/jpeg",
-    jpeg: "image/jpeg"
-  })[extension] || "application/octet-stream";
-
-  return new File([bytes], fileName, { type: mimeType });
-}
 
 function parseObjectivesWorksheet(rows) {
   const headers = rows[0]?.map((value) => String(value ?? "").trim().toLowerCase()) ?? [];
@@ -221,73 +191,11 @@ function ObjectiveRow({ index, field, control, register, errors, onRemove }) {
   );
 }
 
-function SupportingDocumentUpload({ id, name, register, fileName, error }) {
-  return (
-    <Box>
-      <Typography
-        component="label"
-        htmlFor={id}
-        sx={{ display: "block", mb: 0.75, color: "#344457", fontSize: 10, fontWeight: 700 }}
-      >
-        UPLOAD SUPPORTING DOCUMENT
-      </Typography>
-      <Box
-        sx={{
-          display: "flex",
-          minHeight: 34,
-          alignItems: "center",
-          overflow: "hidden",
-          border: "1px solid #cfd7e2",
-          borderRadius: 1,
-          bgcolor: "#fff"
-        }}
-      >
-        <Button
-          component="label"
-          htmlFor={id}
-          sx={{
-            height: 34,
-            px: 1.5,
-            borderRight: "1px solid #cfd7e2",
-            borderRadius: 0,
-            color: "#132e4c",
-            bgcolor: "#f1f4f8",
-            fontSize: 11,
-            textTransform: "none",
-            whiteSpace: "nowrap"
-          }}
-        >
-          Choose File
-          <input
-            id={id}
-            type="file"
-            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-            hidden
-            {...register(name, {
-              validate: (files) => (typeof File !== "undefined" && files?.[0] instanceof File)
-                || "Choose a supporting document."
-            })}
-          />
-        </Button>
-        <Typography
-          aria-live="polite"
-          sx={{ overflow: "hidden", px: 1.25, color: "#344457", fontSize: 11, textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-        >
-          {fileName || "No file chosen"}
-        </Typography>
-      </Box>
-      {error?.message && <FormHelperText error>{error.message}</FormHelperText>}
-    </Box>
-  );
-}
-
 function ObjectivesFundingStep() {
   const [searchParams] = useSearchParams();
   const {
     control,
     register,
-    watch,
-    setValue,
     formState: { errors }
   } = useFormContext();
   const { fields, append, remove, replace } = useFieldArray({
@@ -329,21 +237,13 @@ function ObjectivesFundingStep() {
         return response.json();
       })
       .then((apiResponse) => {
-        // Handle both old (array) and new (object with stateFunding and objectives) formats
         let objectivesArray = [];
-        let stateFunding = null;
-        let documentRestoreError = "";
 
         if (Array.isArray(apiResponse)) {
-          // Old format - array of objectives
           objectivesArray = apiResponse;
         } else if (apiResponse && typeof apiResponse === "object") {
-          // New format - object with stateFunding and objectives
           if (apiResponse.objectives && Array.isArray(apiResponse.objectives)) {
             objectivesArray = apiResponse.objectives;
-          }
-          if (apiResponse.stateFunding) {
-            stateFunding = apiResponse.stateFunding;
           }
         }
 
@@ -361,58 +261,7 @@ function ObjectivesFundingStep() {
 
         console.log("Processed Objectives:", objectivesData);
         replace(objectivesData);
-
-        // Process and set state funding data if available
-        if (stateFunding) {
-          // Set hasStateComponents
-          if (stateFunding.hasStateComponents !== undefined) {
-            setValue("objectivesFunding.hasStateComponents", stateFunding.hasStateComponents ? "yes" : "no", {
-              shouldDirty: false
-            });
-          }
-
-          if (stateFunding.stateAgreementFileName) {
-            const stateAgreementFile = base64ToFile(
-              stateFunding.stateAgreementFileName,
-              stateFunding.stateAgreementFileData
-            );
-            if (stateAgreementFile) {
-              setValue("objectivesFunding.stateAgreementDocument", [stateAgreementFile], { shouldDirty: false });
-            } else {
-              setValue("objectivesFunding.stateAgreementDocument", null, { shouldDirty: false });
-              documentRestoreError = `Unable to restore ${stateFunding.stateAgreementFileName}. Choose the state agreement document again before saving.`;
-            }
-          }
-
-          // Set hasOtherFundingAgency
-          if (stateFunding.hasOtherFundingAgency !== undefined) {
-            setValue("objectivesFunding.hasOtherFundingAgency", stateFunding.hasOtherFundingAgency ? "yes" : "no", {
-              shouldDirty: false
-            });
-          }
-
-          // Set otherFundingSources text
-          if (stateFunding.otherFundingSources) {
-            setValue("objectivesFunding.otherFundingSources", stateFunding.otherFundingSources, {
-              shouldDirty: false
-            });
-          }
-
-          if (stateFunding.fundingDocumentFileName) {
-            const fundingDocumentFile = base64ToFile(
-              stateFunding.fundingDocumentFileName,
-              stateFunding.fundingAgreementFileData
-            );
-            if (fundingDocumentFile) {
-              setValue("objectivesFunding.otherFundingAgencyDocument", [fundingDocumentFile], { shouldDirty: false });
-            } else {
-              setValue("objectivesFunding.otherFundingAgencyDocument", null, { shouldDirty: false });
-              documentRestoreError = `Unable to restore ${stateFunding.fundingDocumentFileName}. Choose the funding agency document again before saving.`;
-            }
-          }
-        }
-
-        setObjectivesError(documentRestoreError);
+        setObjectivesError("");
       })
       .catch((error) => {
         if (error.name !== "AbortError") {
@@ -427,7 +276,7 @@ function ObjectivesFundingStep() {
       });
 
     return () => controller.abort();
-  }, [searchParams, replace, setValue]);
+  }, [searchParams, replace]);
 
   const handleExcelUpload = async (event) => {
     const file = event.target.files?.[0];
@@ -471,18 +320,6 @@ function ObjectivesFundingStep() {
       setUploadError(`Unable to download the Excel template: ${message}`);
     }
   };
-
-  const stateComponentsError = errors?.objectivesFunding?.hasStateComponents;
-  const stateBoardAgreementError = errors?.objectivesFunding?.stateBoardAgreement;
-  const fundingAgencyError = errors?.objectivesFunding?.hasOtherFundingAgency;
-  const hasStateComponents = watch("objectivesFunding.hasStateComponents");
-  const hasOtherFundingAgency = watch("objectivesFunding.hasOtherFundingAgency");
-  const stateAgreementDocument = watch("objectivesFunding.stateAgreementDocument");
-  const otherFundingAgencyDocument = watch("objectivesFunding.otherFundingAgencyDocument");
-  const validateStateBoardAgreement = (value) =>
-    hasStateComponents !== "yes" || Boolean(value) || "Select Yes or No.";
-  
-  const shouldShowSupportingDocuments = hasStateComponents === "yes" || hasOtherFundingAgency === "yes";
 
   return (
     <>
@@ -655,172 +492,6 @@ function ObjectivesFundingStep() {
         </Button>
       </Paper>
 
-      <Paper elevation={0} sx={sectionSx}>
-        <Typography component="h2" sx={sectionTitleSx}>
-          5. State Components and Funding Agency
-        </Typography>
-
-        <Box sx={{ display: "grid", gap: 1.5 }}>
-          <FormControl component="fieldset" error={Boolean(stateComponentsError)}>
-            <FormLabel
-              component="legend"
-              sx={{ color: "#344457", fontSize: 10, fontWeight: 700, "&.Mui-focused": { color: "#344457" } }}
-            >
-              5.1 WHETHER THE SCHEME HAS STATE COMPONENTS? <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
-            </FormLabel>
-            <Controller
-              name="objectivesFunding.hasStateComponents"
-              control={control}
-              rules={{ required: "Select Yes or No." }}
-              render={({ field, fieldState: { error } }) => (
-                <>
-                  <RadioGroup row {...field}>
-                    <FormControlLabel
-                      value="yes"
-                      control={<Radio size="small" />}
-                      label="Yes"
-                      sx={{ ml: 0, mr: 1, "& .MuiFormControlLabel-label": { fontSize: 11 } }}
-                    />
-                    <FormControlLabel
-                      value="no"
-                      control={<Radio size="small" />}
-                      label="No"
-                      sx={{ ml: 0, mr: 1, "& .MuiFormControlLabel-label": { fontSize: 11 } }}
-                    />
-                  </RadioGroup>
-                  {error?.message && <FormHelperText>{error.message}</FormHelperText>}
-                </>
-              )}
-            />
-          </FormControl>
-
-          <Box
-            sx={{
-              display: "grid",
-              gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
-              gap: 1.5
-            }}
-          >
-            {hasStateComponents === "yes" && (
-              <FormControl component="fieldset" error={Boolean(stateBoardAgreementError)}>
-                <FormLabel
-                  component="legend"
-                  sx={{ mb: 0.75, color: "#344457", fontSize: 10, fontWeight: 700 }}
-                >
-                  WHETHER THE STATE IS ON BOARD BASED ON ANY SIGNED AGREEMENT
-                  <Box component="span" sx={{ color: "#d32f2f" }}> *</Box>
-                </FormLabel>
-                <Controller
-                  name="objectivesFunding.stateBoardAgreement"
-                  control={control}
-                  rules={{ validate: validateStateBoardAgreement }}
-                  render={({ field, fieldState: { error } }) => (
-                    <>
-                      <RadioGroup row {...field}>
-                        <FormControlLabel
-                          value="yes"
-                          control={<Radio size="small" />}
-                          label="Yes"
-                          sx={{ ml: 0, mr: 1, "& .MuiFormControlLabel-label": { fontSize: 11 } }}
-                        />
-                        <FormControlLabel
-                          value="no"
-                          control={<Radio size="small" />}
-                          label="No"
-                          sx={{ ml: 0, mr: 1, "& .MuiFormControlLabel-label": { fontSize: 11 } }}
-                        />
-                      </RadioGroup>
-                      {error?.message && (
-                        <FormHelperText>{error.message}</FormHelperText>
-                      )}
-                    </>
-                  )}
-                />
-              </FormControl>
-            )}
-            {shouldShowSupportingDocuments && (
-              <SupportingDocumentUpload
-                id="state-agreement-document"
-                name="objectivesFunding.stateAgreementDocument"
-                register={register}
-                fileName={stateAgreementDocument?.[0]?.name}
-                error={errors?.objectivesFunding?.stateAgreementDocument}
-              />
-            )}
-          </Box>
-
-          <FormControl component="fieldset" error={Boolean(fundingAgencyError)}>
-            <FormLabel
-              component="legend"
-              sx={{ color: "#344457", fontSize: 10, fontWeight: 700, "&.Mui-focused": { color: "#344457" } }}
-            >
-              5.2 WHETHER THE SCHEME HAS OTHER FUNDING AGENCY? <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
-            </FormLabel>
-            <Controller
-              name="objectivesFunding.hasOtherFundingAgency"
-              control={control}
-              rules={{ required: "Select Yes or No." }}
-              render={({ field, fieldState: { error } }) => (
-                <>
-                  <RadioGroup row {...field}>
-                    <FormControlLabel
-                      value="yes"
-                      control={<Radio size="small" />}
-                      label="Yes"
-                      sx={{ ml: 0, mr: 1, "& .MuiFormControlLabel-label": { fontSize: 11 } }}
-                    />
-                    <FormControlLabel
-                      value="no"
-                      control={<Radio size="small" />}
-                      label="No"
-                      sx={{ ml: 0, mr: 1, "& .MuiFormControlLabel-label": { fontSize: 11 } }}
-                    />
-                  </RadioGroup>
-                  {error?.message && <FormHelperText>{error.message}</FormHelperText>}
-                </>
-              )}
-            />
-          </FormControl>
-
-          <Box
-            sx={{
-              display: "grid",
-              gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
-              alignItems: "end",
-              gap: 1.5
-            }}
-          >
-            {hasOtherFundingAgency === "yes" && (
-              <Box>
-                <FormLabel
-                  component="label"
-                  htmlFor="other-funding-sources"
-                  sx={{ display: "block", mb: 0.75, color: "#344457", fontSize: 10, fontWeight: 700 }}
-                >
-                  OTHER FUNDING SOURCES, PLEASE SPECIFY
-                </FormLabel>
-                <TextField
-                  id="other-funding-sources"
-                  placeholder="Specify other funding sources"
-                  fullWidth
-                  size="small"
-                  sx={inputSx}
-                  {...register("objectivesFunding.otherFundingSources")}
-                />
-              </Box>
-            )}
-            {shouldShowSupportingDocuments && (
-              <SupportingDocumentUpload
-                id="other-funding-agency-document"
-                name="objectivesFunding.otherFundingAgencyDocument"
-                register={register}
-                fileName={otherFundingAgencyDocument?.[0]?.name}
-                error={errors?.objectivesFunding?.otherFundingAgencyDocument}
-              />
-            )}
-          </Box>
-        </Box>
-      </Paper>
     </>
   );
 }

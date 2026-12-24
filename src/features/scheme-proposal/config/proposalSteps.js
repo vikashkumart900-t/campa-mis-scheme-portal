@@ -13,19 +13,18 @@ export const proposalSteps = [
       "dateOfProposal",
       "expectedCompletionDate",
       "proposedFinancialOutlay",
-      "schemeDuration"
-    ]
-  },
-  {
-    id: "objectivesFunding",
-    label: "Objectives & Funding",
-    fields: [
+      "schemeDuration",
       "objectivesFunding.hasStateComponents",
       "objectivesFunding.stateBoardAgreement",
       "objectivesFunding.hasOtherFundingAgency",
       "objectivesFunding.stateAgreementDocument",
       "objectivesFunding.otherFundingAgencyDocument"
     ]
+  },
+  {
+    id: "objectivesFunding",
+    label: "Objectives & Funding",
+    fields: []
   },
   { id: "deliverables", label: "Deliverables", fields: [] },
   {

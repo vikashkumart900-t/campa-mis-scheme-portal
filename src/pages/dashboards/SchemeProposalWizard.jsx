@@ -328,8 +328,6 @@ function SchemeProposalWizard() {
           throw new Error("The selected scheme is missing organization, division, or scheme IDs. Select the scheme again.");
         }
         const payload = {
-          schemeName: values.schemeName.trim(),
-          organizationName: values.organizationName.trim(),
           officerName: values.officerName.trim(),
           designation: values.designation.trim(),
           email: values.email.trim(),
@@ -342,6 +340,16 @@ function SchemeProposalWizard() {
           organizationId: schemeSubmissionIds.organizationId,
           divisionId: schemeSubmissionIds.divisionId,
           schemeId: schemeSubmissionIds.schemeId,
+          stateFundingRequest: {
+            hasStateComponents: values.objectivesFunding?.hasStateComponents === "yes",
+            stateOnboard: values.objectivesFunding?.stateBoardAgreement === "yes",
+            stateAgreementFileName: null,
+            stateAgreementFilePath: null,
+            hasOtherFundingAgency: values.objectivesFunding?.hasOtherFundingAgency === "yes",
+            otherFundingSources: (values.objectivesFunding?.otherFundingSources || "").trim(),
+            fundingDocumentFileName: null,
+            fundingDocumentFilePath: null
+          },
           stateDistricts: (values.stateDistrictSelections || [])
             .filter((selection) => selection?.stateCode)
             .map((selection) => ({
@@ -349,14 +357,21 @@ function SchemeProposalWizard() {
               districtCodes: (selection.districtCodes || []).map(String)
             }))
         };
+        const stateAgreementFile = values.objectivesFunding?.stateAgreementDocument?.[0];
+        const fundingDocumentFile = values.objectivesFunding?.otherFundingAgencyDocument?.[0];
+        const formData = new FormData();
+        formData.append("request", JSON.stringify(payload));
+        if (stateAgreementFile instanceof File) {
+          formData.append("stateAgreementFile", stateAgreementFile);
+        }
+        if (fundingDocumentFile instanceof File) {
+          formData.append("fundingDocumentFile", fundingDocumentFile);
+        }
         const authorization = /^Bearer\s/i.test(accessToken) ? accessToken : `Bearer ${accessToken}`;
         const response = await fetch(apiUrls.nodalOfficer, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: authorization
-          },
-          body: JSON.stringify(payload)
+          headers: { Authorization: authorization },
+          body: formData
         });
         const responseText = await response.text();
         let result;
@@ -389,11 +404,6 @@ function SchemeProposalWizard() {
         if (!accessToken || accessToken.toLowerCase() === "authenticated") {
           throw new Error("Your session is missing an access token. Please sign in again.");
         }
-        const stateAgreementFile = values.stateAgreementDocument?.[0];
-        const fundingDocumentFile = values.otherFundingAgencyDocument?.[0];
-        if (!(stateAgreementFile instanceof File) || !(fundingDocumentFile instanceof File)) {
-          throw new Error("Upload both the state agreement and funding agency documents.");
-        }
         const authorization = /^Bearer\s/i.test(accessToken) ? accessToken : `Bearer ${accessToken}`;
         const payload = {
           objectives: {
@@ -402,28 +412,15 @@ function SchemeProposalWizard() {
               minorObjectives: (objective.minorObjectives || [])
                 .map((minorObjective) => (minorObjective.minorObjective || "").trim())
             }))
-          },
-          stateFunding: {
-            hasStateComponents: values.hasStateComponents === "yes",
-            stateOnboard: values.stateBoardAgreement === "yes",
-            stateAgreementFileName: stateAgreementFile.name,
-            stateAgreementFilePath: null,
-            hasOtherFundingAgency: values.hasOtherFundingAgency === "yes",
-            otherFundingSources: (values.otherFundingSources || "").trim(),
-            fundingDocumentFileName: fundingDocumentFile.name,
-            fundingDocumentFilePath: null
           }
         };
-        const formData = new FormData();
-        formData.append("request", JSON.stringify(payload));
-        formData.append("stateAgreementFile", stateAgreementFile);
-        formData.append("fundingDocumentFile", fundingDocumentFile);
         const response = await fetch(apiUrls.misObjectives(selectedSchemeId), {
           method: "POST",
           headers: {
+            "Content-Type": "application/json",
             Authorization: authorization
           },
-          body: formData
+          body: JSON.stringify(payload)
         });
         const responseText = await response.text();
         let result;
