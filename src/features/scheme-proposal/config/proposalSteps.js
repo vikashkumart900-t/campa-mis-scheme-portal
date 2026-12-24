@@ -23,7 +23,7 @@ export const proposalSteps = [
   },
   {
     id: "objectivesFunding",
-    label: "Objectives & Funding",
+    label: "Objectives & Deliverables",
     fields: []
   },
   { id: "deliverables", label: "Deliverables", fields: [] },

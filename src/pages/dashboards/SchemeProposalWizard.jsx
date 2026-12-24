@@ -51,6 +51,9 @@ function SchemeProposalWizard() {
       supportingDocument: null,
       objectivesFunding: {
         objectives: [],
+        yearWiseExpenditures: [],
+        nationalImportance: [{ description: "" }],
+        internationalFootprints: [{ description: "" }],
         hasStateComponents: "",
         stateBoardAgreement: "",
         hasOtherFundingAgency: ""
@@ -198,6 +201,27 @@ function SchemeProposalWizard() {
   }, [schemeId, setValue]);
 
   const validateCurrentStep = async () => {
+    if (proposalSteps[activeStep].id === "objectivesFunding") {
+      const values = getValues("objectivesFunding") || {};
+      const years = values.yearWiseExpenditures || [];
+      if (!years.length) {
+        setError("objectivesFunding.yearWiseExpenditures", {
+          type: "required",
+          message: "Enter the proposal and completion dates to generate financial years."
+        });
+        return false;
+      }
+      clearErrors("objectivesFunding.yearWiseExpenditures");
+      return trigger([
+        ...years.flatMap((_, index) => [
+          `objectivesFunding.yearWiseExpenditures.${index}.yearlyDeliverables`,
+          `objectivesFunding.yearWiseExpenditures.${index}.expenditure`
+        ]),
+        ...(values.nationalImportance || []).map((_, index) => `objectivesFunding.nationalImportance.${index}.description`),
+        ...(values.internationalFootprints || []).map((_, index) => `objectivesFunding.internationalFootprints.${index}.description`)
+      ]);
+    }
+
     if (proposalSteps[activeStep].id === "evaluationResearch") {
       const evaluationResearch = getValues("evaluationResearch") || {};
       const monitoringFields = evaluationResearch.monitoringAnnually === "yes"
@@ -405,14 +429,35 @@ function SchemeProposalWizard() {
           throw new Error("Your session is missing an access token. Please sign in again.");
         }
         const authorization = /^Bearer\s/i.test(accessToken) ? accessToken : `Bearer ${accessToken}`;
+        const yearlyExpenditures = (values.yearWiseExpenditures || []).map((row) => {
+          const expenditure = Number(row.expenditure);
+          const yearlyDeliverables = typeof row.yearlyDeliverables === "string" ? row.yearlyDeliverables.trim() : "";
+          if (!yearlyDeliverables) {
+            throw new Error("Enter yearly deliverables for every financial year.");
+          }
+          if (!row.financialYear || row.expenditure === "" || row.expenditure == null || !Number.isFinite(expenditure) || expenditure < 0) {
+            throw new Error("Enter a valid non-negative expenditure for every financial year.");
+          }
+          return { financialYear: row.financialYear, yearlyDeliverables, yearlyExpenditure: expenditure };
+        });
+        const nationalImportance = (values.nationalImportance || []).map((item) => item.description.trim());
+        const internationalFootprints = (values.internationalFootprints || []).map((item) => item.description.trim());
+        if (!nationalImportance.length || nationalImportance.some((item) => !item)
+          || !internationalFootprints.length || internationalFootprints.some((item) => !item)) {
+          throw new Error("Enter national importance and international footprints.");
+        }
         const payload = {
           objectives: {
             majorObjectives: (values.objectives || []).map((objective) => ({
               majorObjective: (objective.majorObjective || "").trim(),
+              deliverables: (objective.deliverables || "").trim(),
               minorObjectives: (objective.minorObjectives || [])
                 .map((minorObjective) => (minorObjective.minorObjective || "").trim())
             }))
-          }
+          },
+          yearWiseExpenditure: yearlyExpenditures,
+          nationalImportance,
+          internationalFootprints
         };
         const response = await fetch(apiUrls.misObjectives(selectedSchemeId), {
           method: "POST",

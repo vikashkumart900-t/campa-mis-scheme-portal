@@ -13,7 +13,7 @@ export const apiUrls = {
   createScheme: `${afterLoginBaseUrl}/createScheme`,
   bulkSendEmail: `${afterLoginBaseUrl}/bulk-send-email`,
   registrationDistricts: (stateCode) => `${campaApiBaseUrl}/districts/${encodeURIComponent(stateCode)}`,
-  misObjectives: (schemeId) => `${afterLoginBaseUrl}/${encodeURIComponent(schemeId)}/objective-details`,
+  misObjectives: (schemeId) => `${afterLoginBaseUrl}/objective-details/${encodeURIComponent(schemeId)}`,
   misDeliverables: (schemeId) => `${afterLoginBaseUrl}/${encodeURIComponent(schemeId)}/deliverables`,
   misEvaluationResearch: (schemeId) => `${afterLoginBaseUrl}/${encodeURIComponent(schemeId)}/evaluation-research`,
   misDocumentDetails: (schemeId) => `${afterLoginBaseUrl}/${encodeURIComponent(schemeId)}/document-details`,
