@@ -560,9 +560,6 @@ function SchemeProposalWizard() {
         if (!evaluationDetails.length) {
           throw new Error("Enter at least one evaluation detail.");
         }
-        if (!(supportingDocument instanceof File)) {
-          throw new Error("Upload a supporting document.");
-        }
 
         const payload = {
           evaluationType,
@@ -572,7 +569,9 @@ function SchemeProposalWizard() {
         };
         const formData = new FormData();
         formData.append("request", JSON.stringify(payload));
-        formData.append("file", supportingDocument);
+        if (supportingDocument instanceof File) {
+          formData.append("file", supportingDocument);
+        }
 
         const authorization = /^Bearer\s/i.test(accessToken) ? accessToken : `Bearer ${accessToken}`;
         const response = await fetch(apiUrls.misEvaluationResearch(selectedSchemeId), {

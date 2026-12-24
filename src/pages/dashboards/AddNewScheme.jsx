@@ -256,10 +256,10 @@ function AddNewScheme() {
               sx={{
                 minHeight: 40,
                 px: 2.25,
-                bgcolor: "#16813b",
+                bgcolor: "#0b6037",
                 fontWeight: 700,
                 textTransform: "none",
-                "&:hover": { bgcolor: "#0f6b30" }
+                "&:hover": { bgcolor: "#094a2b" }
               }}
             >
               {submitting ? "Creating..." : "Create Scheme"}

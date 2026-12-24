@@ -10,6 +10,7 @@ import {
   Paper,
   Radio,
   TextField,
+  Tooltip,
   Typography
 } from "@mui/material";
 import { Info, Plus, Sparkles, Trash2 } from "lucide-react";
@@ -169,8 +170,12 @@ function EvaluationDetailFields({ name, label }) {
       </Typography>
       <Box sx={{ display: { xs: "none", md: "block" } }} />
       <Typography sx={{ ...fieldLabelSx, gridColumn: { xs: "1 / -1", md: "3" }, display: "flex", alignItems: "center", gap: 0.5 }}>
-        Upload Supporting Document <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
-        <Info size={12} color="#1976d2" title="Select a supporting document" />
+        Upload Supporting Document
+        <Tooltip title="PDF, DOC, DOCX, JPG, JPEG, PNG : Max 40 MB" placement="top-start" arrow>
+          <Box component="span" sx={{ display: "inline-flex", cursor: "pointer" }} aria-label="Max: 40 MB">
+            <Info size={12} color="#1976d2" />
+          </Box>
+        </Tooltip>
       </Typography>
       {fields.map((row, index) => {
         const rowError = rowErrors?.[index];
@@ -277,10 +282,7 @@ function EvaluationDetailFields({ name, label }) {
                     <input
                       type="file"
                       hidden
-                      {...register(attachmentPath, {
-                        validate: (files) => (typeof File !== "undefined" && files?.[0] instanceof File)
-                          || "A supporting document is required."
-                      })}
+                      {...register(attachmentPath)}
                     />
                   </Button>
                   <Typography
@@ -503,20 +505,24 @@ function EvaluationResearchStep() {
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "minmax(0, 1fr) auto" }, alignItems: "start", columnGap: 2, rowGap: 1.5 }}>
           <Box>
             <Typography component="label" htmlFor="research-aspects" sx={fieldLabelSx}>
-              8.1 Research Aspects <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
+              8.1 Research Aspects (max 500 words) <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
             </Typography>
             <TextField
               id="research-aspects"
               placeholder="Enter Research Aspects"
               fullWidth
               multiline
-              minRows={1}
+              minRows={5}
               size="small"
               sx={inputSx}
               error={Boolean(researchError)}
               helperText={researchError?.message}
               {...register("evaluationResearch.researchAspects", {
-                required: "Research aspects are required."
+                required: "Research aspects are required.",
+                validate: (value) => (
+                  value.trim().split(/\s+/).filter(Boolean).length <= 500
+                    || "Research aspects must be 500 words or fewer."
+                )
               })}
             />
           </Box>
