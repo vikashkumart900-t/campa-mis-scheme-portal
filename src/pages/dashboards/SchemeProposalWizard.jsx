@@ -9,7 +9,6 @@ import {
 import { SuccessModal } from "../../components/ui";
 import BasicInfoStep from "../../features/scheme-proposal/steps/BasicInfoStep";
 import ObjectivesFundingStep from "../../features/scheme-proposal/steps/ObjectivesFundingStep";
-import DeliverablesStep from "../../features/scheme-proposal/steps/DeliverablesStep";
 import EvaluationResearchStep from "../../features/scheme-proposal/steps/EvaluationResearchStep";
 import DocumentsEmploymentStep from "../../features/scheme-proposal/steps/DocumentsEmploymentStep";
 import TechExitDeclarationStep from "../../features/scheme-proposal/steps/TechExitDeclarationStep";
@@ -22,12 +21,11 @@ import { apiUrls } from "../../api/urls";
 
 const laterStepComponents = [
   ObjectivesFundingStep,
-  DeliverablesStep,
   EvaluationResearchStep,
   DocumentsEmploymentStep,
   TechExitDeclarationStep,
-  InstallmentStep,
   ComponentActivityStep,
+  InstallmentStep,
   ReviewSubmissionStep
 ];
 
@@ -57,23 +55,6 @@ function SchemeProposalWizard() {
         hasStateComponents: "",
         stateBoardAgreement: "",
         hasOtherFundingAgency: ""
-      },
-      deliverables: {
-        items: [
-          {
-            description: "",
-            unit: "",
-            initiationDate: "",
-            closingDate: "",
-            financialOutlay: "",
-            remarks: "",
-            attachment: null
-          }
-        ],
-        expenditureType: "",
-        yearWiseExpenditures: [],
-        nationalImportance: [{ description: "" }],
-        internationalFootprints: [{ description: "" }]
       },
       evaluationResearch: {
         monitoringAnnually: "",
@@ -136,8 +117,6 @@ function SchemeProposalWizard() {
   const [basicInfoError, setBasicInfoError] = useState("");
   const [savingObjectivesFunding, setSavingObjectivesFunding] = useState(false);
   const [objectivesFundingError, setObjectivesFundingError] = useState("");
-  const [savingDeliverables, setSavingDeliverables] = useState(false);
-  const [deliverablesError, setDeliverablesError] = useState("");
   const [savingEvaluationResearch, setSavingEvaluationResearch] = useState(false);
   const [evaluationResearchError, setEvaluationResearchError] = useState("");
   const [savingDocumentsEmployment, setSavingDocumentsEmployment] = useState(false);
@@ -241,33 +220,6 @@ function SchemeProposalWizard() {
       return trigger([...proposalSteps[activeStep].fields, ...monitoringFields, ...midtermFields]);
     }
 
-    if (proposalSteps[activeStep].id === "deliverables") {
-      const deliverables = getValues("deliverables") || {};
-      const itemFields = (deliverables.items || []).flatMap((_, index) => [
-        `deliverables.items.${index}.description`,
-        `deliverables.items.${index}.unit`,
-        `deliverables.items.${index}.initiationDate`,
-        `deliverables.items.${index}.closingDate`,
-        `deliverables.items.${index}.financialOutlay`
-      ]);
-      const nationalFields = (deliverables.nationalImportance || []).map(
-        (_, index) => `deliverables.nationalImportance.${index}.description`
-      );
-      const internationalFields = (deliverables.internationalFootprints || []).map(
-        (_, index) => `deliverables.internationalFootprints.${index}.description`
-      );
-      const yearlyExpenditureFields = deliverables.expenditureType === "yearWise"
-        ? (deliverables.yearWiseExpenditures || []).map((_, index) => `deliverables.yearWiseExpenditures.${index}.expenditure`)
-        : [];
-      return trigger([
-        "deliverables.expenditureType",
-        ...itemFields,
-        ...nationalFields,
-        ...internationalFields,
-        ...yearlyExpenditureFields
-      ]);
-    }
-
     if (proposalSteps[activeStep].id === "documentsEmployment") {
       const documentsEmployment = getValues("documentsEmployment") || {};
       const kmlFields = (documentsEmployment.kmlFiles || []).flatMap((_, index) => [
@@ -329,7 +281,7 @@ function SchemeProposalWizard() {
   };
 
   const goToNextStep = async () => {
-    if (activeStep === 0 || ["objectivesFunding", "deliverables", "evaluationResearch", "techExitDeclaration"].includes(proposalSteps[activeStep].id)) {
+    if (activeStep === 0 || ["objectivesFunding", "evaluationResearch", "techExitDeclaration"].includes(proposalSteps[activeStep].id)) {
       await saveAndGoToNextStep();
       return;
     }
@@ -486,90 +438,6 @@ function SchemeProposalWizard() {
         return;
       } finally {
         setSavingObjectivesFunding(false);
-      }
-    } else if (proposalSteps[activeStep].id === "deliverables") {
-      setSavingDeliverables(true);
-      setDeliverablesError("");
-      try {
-        const values = getValues().deliverables || {};
-        const selectedSchemeId = Number(schemeId);
-        if (!Number.isSafeInteger(selectedSchemeId) || selectedSchemeId <= 0) {
-          throw new Error("The selected scheme is missing a valid scheme ID.");
-        }
-        const accessToken = sessionStorage.getItem("campaJwt")?.trim();
-        if (!accessToken || accessToken.toLowerCase() === "authenticated") {
-          throw new Error("Your session is missing an access token. Please sign in again.");
-        }
-        const expenditureType = "YEAR_WISE";
-        const generatedFinancialYears = getFinancialYears(
-          getValues("dateOfProposal"),
-          getValues("expectedCompletionDate")
-        );
-        const yearlyExpenditures = (values.yearWiseExpenditures || []).map((row, index) => {
-          const financialYear = row.financialYear || generatedFinancialYears[index];
-          const rawExpenditure = row.expenditure;
-          const expenditure = Number(rawExpenditure);
-
-          if (!financialYear || rawExpenditure === "" || rawExpenditure === null || rawExpenditure === undefined
-            || !Number.isFinite(expenditure) || expenditure < 0) {
-            throw new Error("Enter a valid financial year and non-negative expenditure for every year.");
-          }
-
-          return { financialYear, expenditure };
-        });
-
-        if (yearlyExpenditures.length === 0) {
-          throw new Error("No yearly expenditure rows were found. Check the proposal and completion dates.");
-        }
-
-        const payload = {
-          expenditureType,
-          deliverables: (values.items || []).map((item) => ({
-            ...(item.id !== undefined && item.id !== null ? { id: item.id } : {}),
-            deliverable: item.description.trim(),
-            unit: item.unit.trim(),
-            initiationDate: item.initiationDate,
-            closingDate: item.closingDate,
-            financialOutlay: Number(item.financialOutlay),
-            remarks: (item.remarks || "").trim()
-          })),
-          yearlyExpenditures,
-          nationalImportance: (values.nationalImportance || []).map((item) => item.description.trim()),
-          internationalFootprints: (values.internationalFootprints || []).map((item) => item.description.trim())
-        };
-        const formData = new FormData();
-        formData.append("request", JSON.stringify(payload));
-        (values.items || []).forEach((item) => {
-          const attachment = item.attachment?.[0];
-          if (attachment instanceof File) {
-            formData.append("file", attachment);
-          }
-        });
-        const authorization = /^Bearer\s/i.test(accessToken) ? accessToken : `Bearer ${accessToken}`;
-        const response = await fetch(apiUrls.misDeliverables(selectedSchemeId), {
-          method: "POST",
-          headers: {
-            Authorization: authorization
-          },
-          body: formData
-        });
-        const responseText = await response.text();
-        let result;
-        if (responseText) {
-          try {
-            result = JSON.parse(responseText);
-          } catch {
-            result = { message: responseText };
-          }
-        }
-        if (!response.ok || result?.success === false) {
-          throw new Error(result?.message || result?.error || `Request failed with status ${response.status}`);
-        }
-      } catch (error) {
-        setDeliverablesError(`Unable to save deliverables: ${error.message}`);
-        return;
-      } finally {
-        setSavingDeliverables(false);
       }
     } else if (proposalSteps[activeStep].id === "evaluationResearch") {
       setSavingEvaluationResearch(true);
@@ -922,7 +790,7 @@ function SchemeProposalWizard() {
         aria-label="Proposal form steps"
         sx={{
           display: "grid",
-          gridTemplateColumns: { xs: "repeat(9, minmax(145px, 145px))", sm: "repeat(9, minmax(120px, 1fr))", lg: "repeat(9, minmax(0, 1fr))" },
+          gridTemplateColumns: { xs: "repeat(8, minmax(145px, 145px))", sm: "repeat(8, minmax(120px, 1fr))", lg: "repeat(8, minmax(0, 1fr))" },
           gap: 0.5,
           mb: 1.5,
           overflowX: "auto",
@@ -1026,7 +894,6 @@ function SchemeProposalWizard() {
             setSavedStepIndex(null);
             markStepIncomplete(activeStep);
             setObjectivesFundingError("");
-            setDeliverablesError("");
             setEvaluationResearchError("");
             setDocumentsEmploymentError("");
             setTechExitDeclarationError("");
@@ -1038,11 +905,6 @@ function SchemeProposalWizard() {
           {objectivesFundingError && activeStep === proposalSteps.findIndex((step) => step.id === "objectivesFunding") && (
             <Typography role="alert" sx={{ mb: 1, color: "error.main", fontSize: 12 }}>
               {objectivesFundingError}
-            </Typography>
-          )}
-          {deliverablesError && activeStep === proposalSteps.findIndex((step) => step.id === "deliverables") && (
-            <Typography role="alert" sx={{ mb: 1, color: "error.main", fontSize: 12 }}>
-              {deliverablesError}
             </Typography>
           )}
           {evaluationResearchError && activeStep === proposalSteps.findIndex((step) => step.id === "evaluationResearch") && (
@@ -1084,9 +946,7 @@ function SchemeProposalWizard() {
             <Typography role="status" sx={{ mt: 1, color: "#087638", fontSize: 12 }}>
               {proposalSteps[savedStepIndex].id === "objectivesFunding"
                 ? "Objectives & Funding has been saved."
-                : proposalSteps[savedStepIndex].id === "deliverables"
-                  ? "Deliverables have been saved."
-                  : proposalSteps[savedStepIndex].id === "evaluationResearch"
+                : proposalSteps[savedStepIndex].id === "evaluationResearch"
                     ? "Evaluation & Research has been saved."
                     : proposalSteps[savedStepIndex].id === "documentsEmployment"
                       ? "Documents & Employment have been saved."
@@ -1103,7 +963,7 @@ function SchemeProposalWizard() {
             <Button
               type="button"
               variant="outlined"
-              disabled={savingObjectivesFunding || savingDeliverables || savingEvaluationResearch || savingDocumentsEmployment || savingTechExitDeclaration || savingInstallment || savingComponentActivity}
+              disabled={savingObjectivesFunding || savingEvaluationResearch || savingDocumentsEmployment || savingTechExitDeclaration || savingInstallment || savingComponentActivity}
               onClick={() => {
                 setSavedStepIndex(null);
                 setActiveStep((currentStep) => currentStep - 1);
@@ -1120,11 +980,11 @@ function SchemeProposalWizard() {
                   </Button>
                 ) : (
                   <>
-                    <Button type="button" variant="outlined" disabled={savingObjectivesFunding || savingDeliverables || savingEvaluationResearch || savingDocumentsEmployment || savingTechExitDeclaration || savingComponentActivity} onClick={goToNextStep} sx={{ textTransform: "none" }}>
-                      {savingObjectivesFunding || savingDeliverables || savingEvaluationResearch || savingDocumentsEmployment || savingTechExitDeclaration ? "Saving..." : "Next"}
+                    <Button type="button" variant="outlined" disabled={savingObjectivesFunding || savingEvaluationResearch || savingDocumentsEmployment || savingTechExitDeclaration || savingComponentActivity} onClick={goToNextStep} sx={{ textTransform: "none" }}>
+                      {savingObjectivesFunding || savingEvaluationResearch || savingDocumentsEmployment || savingTechExitDeclaration ? "Saving..." : "Next"}
                     </Button>
-                    <Button type="submit" variant="contained" disabled={savingObjectivesFunding || savingDeliverables || savingEvaluationResearch || savingDocumentsEmployment || savingTechExitDeclaration || savingComponentActivity} sx={{ textTransform: "none" }}>
-                      {savingObjectivesFunding || savingDeliverables || savingEvaluationResearch || savingDocumentsEmployment || savingTechExitDeclaration || savingComponentActivity ? "Saving..." : "Save & Next"}
+                    <Button type="submit" variant="contained" disabled={savingObjectivesFunding || savingEvaluationResearch || savingDocumentsEmployment || savingTechExitDeclaration || savingComponentActivity} sx={{ textTransform: "none" }}>
+                      {savingObjectivesFunding || savingEvaluationResearch || savingDocumentsEmployment || savingTechExitDeclaration || savingComponentActivity ? "Saving..." : "Save & Next"}
                     </Button>
                   </>
                 )}

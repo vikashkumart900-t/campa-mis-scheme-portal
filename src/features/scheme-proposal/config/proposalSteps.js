@@ -26,7 +26,6 @@ export const proposalSteps = [
     label: "Objectives & Deliverables",
     fields: []
   },
-  { id: "deliverables", label: "Deliverables", fields: [] },
   {
     id: "evaluationResearch",
     label: "Evaluation & Research",
@@ -51,7 +50,7 @@ export const proposalSteps = [
       "techExitDeclaration.declaration2"
     ]
   },
-  { id: "installment", label: "Bank Details", fields: [] },
   { id: "componentActivity", label: "Component & Activities", fields: [] },
+  { id: "installment", label: "Bank Details", fields: [] },
   { id: "reviewSubmission", label: "Review & Final Submission", fields: ["reviewSubmission.declarationAccepted"] }
 ];
