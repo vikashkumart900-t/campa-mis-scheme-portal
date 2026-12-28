@@ -141,7 +141,7 @@ function EvaluationQuestion({ name, label, register, validate, checked, onSelect
   );
 }
 
-function EvaluationDetailFields({ name, label }) {
+function EvaluationDetailFields({ name, label, dateName }) {
   const {
     control,
     register,
@@ -152,6 +152,7 @@ function EvaluationDetailFields({ name, label }) {
   const values = watch(name) || [];
   const fieldName = name.split(".").pop();
   const rowErrors = errors?.evaluationResearch?.[fieldName];
+  const attachmentName = values[0]?.attachment?.[0]?.name || "";
 
   return (
     <Box
@@ -168,22 +169,10 @@ function EvaluationDetailFields({ name, label }) {
       <Typography sx={{ ...fieldLabelSx, gridColumn: { xs: "1 / -1", md: "1" } }}>
         Details (max 500 words) <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
       </Typography>
-      <Box sx={{ display: { xs: "none", md: "block" } }} />
-      <Typography sx={{ ...fieldLabelSx, gridColumn: { xs: "1 / -1", md: "3" }, display: "flex", alignItems: "center", gap: 0.5 }}>
-        Upload Supporting Document
-        <Tooltip title="PDF, DOC, DOCX, JPG, JPEG, PNG : Max 40 MB" placement="top-start" arrow>
-          <Box component="span" sx={{ display: "inline-flex", cursor: "pointer" }} aria-label="Max: 40 MB">
-            <Info size={12} color="#1976d2" />
-          </Box>
-        </Tooltip>
-      </Typography>
       {fields.map((row, index) => {
         const rowError = rowErrors?.[index];
-        const attachment = values[index]?.attachment;
-        const attachmentName = attachment?.[0]?.name || "";
         const isFirstRow = index === 0;
         const detailsPath = `${name}.${index}.details`;
-        const attachmentPath = `${name}.${index}.attachment`;
 
         return (
           <Box
@@ -205,7 +194,7 @@ function EvaluationDetailFields({ name, label }) {
               placeholder={`Enter ${label.toLowerCase()} details (max 500 words)`}
               fullWidth
               multiline
-              minRows={1}
+              minRows={5}
               size="small"
               sx={inputSx}
               error={Boolean(rowError?.details)}
@@ -251,64 +240,81 @@ function EvaluationDetailFields({ name, label }) {
                 <Trash2 size={16} />
               </IconButton>
             )}
-            {isFirstRow && (
-              <Box sx={{ gridColumn: { xs: "1 / -1", md: "3" }, minWidth: 0 }}>
-                <Box
-                  sx={{
-                    display: "flex",
-                    minHeight: 34,
-                    alignItems: "center",
-                    overflow: "hidden",
-                    border: "1px solid #dce2e8",
-                    borderRadius: 1,
-                    bgcolor: "#fff"
-                  }}
-                >
-                  <Button
-                    component="label"
-                    sx={{
-                      height: 32,
-                      px: 1.5,
-                      borderRight: "1px solid #dce2e8",
-                      borderRadius: 0,
-                      color: "#132e4c",
-                      bgcolor: "#f1f4f8",
-                      fontSize: 10,
-                      textTransform: "none",
-                      whiteSpace: "nowrap"
-                    }}
-                  >
-                    Choose File
-                    <input
-                      type="file"
-                      hidden
-                      {...register(attachmentPath)}
-                    />
-                  </Button>
-                  <Typography
-                    aria-live="polite"
-                    sx={{
-                      overflow: "hidden",
-                      px: 1.25,
-                      color: "#344457",
-                      fontSize: 11,
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap"
-                    }}
-                  >
-                    {attachmentName || "No file chosen"}
-                  </Typography>
-                </Box>
-                {rowError?.attachment && (
-                  <FormHelperText error sx={{ m: 0 }}>
-                    {rowError.attachment.message}
-                  </FormHelperText>
-                )}
-              </Box>
-            )}
           </Box>
         );
       })}
+      <Box sx={{ gridColumn: { xs: "1 / -1", md: "1" }, width: "100%" }}>
+        <Typography component="label" htmlFor={dateName} sx={fieldLabelSx}>
+          Tentative Date
+        </Typography>
+        <TextField
+          id={dateName}
+          type="date"
+          fullWidth
+          size="small"
+          sx={{ "& .MuiInputBase-root": { bgcolor: "#fff", fontSize: 12 } }}
+          {...register(dateName)}
+        />
+      </Box>
+      {fields.length > 0 && (
+        <Box sx={{ gridColumn: { xs: "1 / -1", md: "3" }, minWidth: 0 }}>
+          <Typography sx={{ ...fieldLabelSx, display: "flex", alignItems: "center", gap: 0.5 }}>
+            Upload Supporting Document
+            <Tooltip title="PDF, DOC, DOCX, JPG, JPEG, PNG : Max 40 MB" placement="top-start" arrow>
+              <Box component="span" sx={{ display: "inline-flex", cursor: "pointer" }} aria-label="Max: 40 MB">
+                <Info size={12} color="#1976d2" />
+              </Box>
+            </Tooltip>
+          </Typography>
+          <Box
+            sx={{
+              display: "flex",
+              minHeight: 34,
+              alignItems: "center",
+              overflow: "hidden",
+              border: "1px solid #dce2e8",
+              borderRadius: 1,
+              bgcolor: "#fff"
+            }}
+          >
+            <Button
+              component="label"
+              sx={{
+                height: 32,
+                px: 1.5,
+                borderRight: "1px solid #dce2e8",
+                borderRadius: 0,
+                color: "#132e4c",
+                bgcolor: "#f1f4f8",
+                fontSize: 10,
+                textTransform: "none",
+                whiteSpace: "nowrap"
+              }}
+            >
+              Choose File
+              <input type="file" hidden {...register(`${name}.0.attachment`)} />
+            </Button>
+            <Typography
+              aria-live="polite"
+              sx={{
+                overflow: "hidden",
+                px: 1.25,
+                color: "#344457",
+                fontSize: 11,
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap"
+              }}
+            >
+              {attachmentName || "No file chosen"}
+            </Typography>
+          </Box>
+          {rowErrors?.[0]?.attachment && (
+            <FormHelperText error sx={{ m: 0 }}>
+              {rowErrors[0].attachment.message}
+            </FormHelperText>
+          )}
+        </Box>
+      )}
     </Box>
   );
 }
@@ -365,9 +371,11 @@ function EvaluationResearchStep() {
             if (data.evaluationType === "ANNUAL") {
               setValue("evaluationResearch.monitoringAnnually", "yes", { shouldDirty: false });
               setValue("evaluationResearch.midtermEvaluation", "", { shouldDirty: false });
+              setValue("evaluationResearch.monitoringTentativeDate", data.tentativeDate || "", { shouldDirty: false });
             } else if (data.evaluationType === "MIDTERM") {
               setValue("evaluationResearch.midtermEvaluation", "yes", { shouldDirty: false });
               setValue("evaluationResearch.monitoringAnnually", "", { shouldDirty: false });
+              setValue("evaluationResearch.midtermTentativeDate", data.tentativeDate || "", { shouldDirty: false });
             }
           }
 
@@ -472,6 +480,7 @@ function EvaluationResearchStep() {
               <EvaluationDetailFields
                 name="evaluationResearch.monitoringAnnuallyItems"
                 label="Monitoring and evaluation"
+                dateName="evaluationResearch.monitoringTentativeDate"
               />
             )}
           </EvaluationQuestion>
@@ -492,6 +501,7 @@ function EvaluationResearchStep() {
               <EvaluationDetailFields
                 name="evaluationResearch.midtermEvaluationItems"
                 label="Midterm evaluation"
+                dateName="evaluationResearch.midtermTentativeDate"
               />
             )}
           </EvaluationQuestion>

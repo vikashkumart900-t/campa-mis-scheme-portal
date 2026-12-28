@@ -22,6 +22,43 @@ import { Controller, useFieldArray, useFormContext } from "react-hook-form";
 import { apiUrls } from "../../../api/urls";
 import { getFinancialYears } from "../utils/financialYears";
 
+function byDisplayOrder(items) {
+  return [...items].sort((a, b) => (a.displayOrder ?? Infinity) - (b.displayOrder ?? Infinity));
+}
+
+function mapObjectivesResponse(response) {
+  const objectives = Array.isArray(response)
+    ? response
+    : Array.isArray(response?.objectives)
+      ? response.objectives
+      : response?.objectives?.majorObjectives;
+
+  if (!Array.isArray(objectives)) {
+    throw new Error("No objectives data returned.");
+  }
+
+  return {
+    objectives: byDisplayOrder(objectives).map((objective) => ({
+      majorObjective: objective.majorObjective || "",
+      deliverables: objective.schemeDeliverables ?? (objective.deliverables
+        || objective.deliverablesOfScheme
+        || objective.deliverablesOfSchemes
+        || objective.deliverable
+        || ""),
+      minorObjectives: byDisplayOrder(objective.minorObjectives || []).map((minor) => ({
+        minorObjective: typeof minor === "string" ? minor : minor.minorObjective || ""
+      }))
+    })),
+    yearlyExpenditures: response?.yearlyExpenditures,
+    nationalImportance: Array.isArray(response?.nationalImportance)
+      ? response.nationalImportance.map((description) => ({ description }))
+      : undefined,
+    internationalFootprints: Array.isArray(response?.internationalFootprints)
+      ? response.internationalFootprints.map((description) => ({ description }))
+      : undefined
+  };
+}
+
 const sectionSx = {
   mb: 1.5,
   p: { xs: 2, md: 2.5 },
@@ -337,15 +374,19 @@ function ObjectivesFundingStep() {
 
     if (!schemeId) {
       setObjectivesLoading(false);
+      setObjectivesError("");
       return;
     }
 
     if (!accessToken || accessToken.toLowerCase() === "authenticated") {
       setObjectivesLoading(false);
+      setObjectivesError("Unable to load objectives: Your session is missing an access token. Please sign in again.");
       return;
     }
 
     const authorization = /^Bearer\s/i.test(accessToken) ? accessToken : `Bearer ${accessToken}`;
+    setObjectivesLoading(true);
+    setObjectivesError("");
 
     fetch(apiUrls.objectives(schemeId), {
       signal: controller.signal,
@@ -358,41 +399,15 @@ function ObjectivesFundingStep() {
         return response.json();
       })
       .then((apiResponse) => {
-        let objectivesArray = null;
-
-        if (Array.isArray(apiResponse)) {
-          objectivesArray = apiResponse;
-        } else if (apiResponse && typeof apiResponse === "object") {
-          if (apiResponse.objectives && Array.isArray(apiResponse.objectives)) {
-            objectivesArray = apiResponse.objectives;
-          } else if (Array.isArray(apiResponse.objectives?.majorObjectives)) {
-            objectivesArray = apiResponse.objectives.majorObjectives;
-          }
+        if (controller.signal.aborted) return;
+        const objectivesData = mapObjectivesResponse(apiResponse);
+        if (!dirtyFieldsRef.current?.objectivesFunding?.objectives) {
+          replace(objectivesData.objectives);
         }
-
-        if (!objectivesArray) {
-          throw new Error("No objectives data returned.");
-        }
-
-        // Process and set objectives data
-        const objectivesData = objectivesArray.map((obj) => ({
-          majorObjective: obj.majorObjective || "",
-          deliverables: obj.deliverables
-            || obj.deliverablesOfScheme
-            || obj.deliverablesOfSchemes
-            || obj.deliverable
-            || "",
-          minorObjectives: (obj.minorObjectives || []).map((minor) => ({
-            minorObjective: typeof minor === "string" ? minor : minor.minorObjective || ""
-          }))
-        }));
-
-        console.log("Processed Objectives:", objectivesData);
-        replace(objectivesData);
         if (!Array.isArray(apiResponse) && apiResponse && typeof apiResponse === "object") {
-          if (Array.isArray(apiResponse.yearlyExpenditures)) {
+          if (Array.isArray(objectivesData.yearlyExpenditures)) {
             const years = getFinancialYears(getValues("dateOfProposal"), getValues("expectedCompletionDate"));
-            const rows = apiResponse.yearlyExpenditures;
+            const rows = objectivesData.yearlyExpenditures;
             const currentRows = getValues("objectivesFunding.yearWiseExpenditures") || [];
             loadedYearsRef.current = rows;
             if (years.length) {
@@ -411,14 +426,14 @@ function ObjectivesFundingStep() {
               }));
             }
           }
-          if (Array.isArray(apiResponse.nationalImportance) && !dirtyFieldsRef.current?.objectivesFunding?.nationalImportance) {
-            replaceNational(apiResponse.nationalImportance.length
-              ? apiResponse.nationalImportance.map((description) => ({ description }))
+          if (objectivesData.nationalImportance && !dirtyFieldsRef.current?.objectivesFunding?.nationalImportance) {
+            replaceNational(objectivesData.nationalImportance.length
+              ? objectivesData.nationalImportance
               : [{ description: "" }]);
           }
-          if (Array.isArray(apiResponse.internationalFootprints) && !dirtyFieldsRef.current?.objectivesFunding?.internationalFootprints) {
-            replaceInternational(apiResponse.internationalFootprints.length
-              ? apiResponse.internationalFootprints.map((description) => ({ description }))
+          if (objectivesData.internationalFootprints && !dirtyFieldsRef.current?.objectivesFunding?.internationalFootprints) {
+            replaceInternational(objectivesData.internationalFootprints.length
+              ? objectivesData.internationalFootprints
               : [{ description: "" }]);
           }
         }

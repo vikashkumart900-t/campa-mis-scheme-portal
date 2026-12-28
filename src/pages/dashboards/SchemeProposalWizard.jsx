@@ -78,8 +78,10 @@ function SchemeProposalWizard() {
       evaluationResearch: {
         monitoringAnnually: "",
         monitoringAnnuallyItems: [{ details: "", attachment: null }],
+        monitoringTentativeDate: "",
         midtermEvaluation: "",
         midtermEvaluationItems: [{ details: "", attachment: null }],
+        midtermTentativeDate: "",
         researchAspects: "",
         researchHighlights: ""
       },
@@ -450,7 +452,7 @@ function SchemeProposalWizard() {
           objectives: {
             majorObjectives: (values.objectives || []).map((objective) => ({
               majorObjective: (objective.majorObjective || "").trim(),
-              deliverables: (objective.deliverables || "").trim(),
+              schemeDeliverables: (objective.deliverables || "").trim(),
               minorObjectives: (objective.minorObjectives || [])
                 .map((minorObjective) => (minorObjective.minorObjective || "").trim())
             }))
@@ -584,13 +586,16 @@ function SchemeProposalWizard() {
         }
 
         let evaluationType;
+        let tentativeDate;
         let selectedRows = [];
         if (values.monitoringAnnually === "yes") {
           evaluationType = "ANNUAL";
           selectedRows = values.monitoringAnnuallyItems || [];
+          tentativeDate = values.monitoringTentativeDate;
         } else if (values.midtermEvaluation === "yes") {
           evaluationType = "MIDTERM";
           selectedRows = values.midtermEvaluationItems || [];
+          tentativeDate = values.midtermTentativeDate;
         } else {
           throw new Error("Select an evaluation commitment.");
         }
@@ -606,6 +611,7 @@ function SchemeProposalWizard() {
         const payload = {
           evaluationType,
           evaluationDetails,
+          tentativeDate: tentativeDate || null,
           researchAspects: (values.researchAspects || "").trim(),
           uniqueHighlights: (values.researchHighlights || "").trim()
         };
