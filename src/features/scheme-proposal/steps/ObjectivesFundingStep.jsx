@@ -501,7 +501,7 @@ function ObjectivesFundingStep() {
     <>
       <Paper elevation={0} sx={sectionSx}>
         <Typography component="h1" sx={sectionTitleSx}>
-          4. Objectives
+          6. Objectives
         </Typography>
         {objectivesLoading && <Typography role="status" sx={{ mb: 1, color: "text.secondary", fontSize: 12 }}>Loading objectives...</Typography>}
         {objectivesError && <Typography role="alert" sx={{ mb: 1, color: "error.main", fontSize: 12 }}>{objectivesError}</Typography>}
@@ -695,7 +695,7 @@ function ObjectivesFundingStep() {
 
       <Paper elevation={0} sx={sectionSx}>
         <Typography sx={{ mb: 0.75, color: "#344457", fontSize: 10, fontWeight: 700, textTransform: "uppercase" }}>
-          4.1 Year-wise Estimated Expenditure
+          6.1 Year-wise Estimated Expenditure
         </Typography>
         <FormControlLabel
           control={<Radio defaultChecked size="small" />}
@@ -822,7 +822,7 @@ function ObjectivesFundingStep() {
         )}
         <Box sx={{ mt: 2.5, display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(2, minmax(0, 1fr))" }, gap: 2 }}>
           <DescriptionList
-            label="4.2 National Importance"
+            label="6.2 National Importance"
             name="nationalImportance"
             baseName="objectivesFunding"
             fields={nationalFields}
@@ -834,7 +834,7 @@ function ObjectivesFundingStep() {
             slotProps={textFieldSlotProps}
           />
           <DescriptionList
-            label="4.3 International Importance"
+            label="6.3 International Importance"
             name="internationalFootprints"
             baseName="objectivesFunding"
             fields={internationalFields}
