@@ -332,7 +332,7 @@ function TechExitDeclarationStep() {
               fullWidth
               multiline
               minRows={3}
-              placeholder="Describe exit protocol (minimum 250 words)"
+              placeholder="Describe exit protocol (minimum 100 words)"
               sx={inputSx}
               error={Boolean(errors?.techExitDeclaration?.exitProtocol)}
               helperText={errors?.techExitDeclaration?.exitProtocol?.message}
@@ -341,7 +341,7 @@ function TechExitDeclarationStep() {
                 validate: (value) => {
                   const trimmedValue = value?.trim?.() || "";
                   if (!trimmedValue) return "Description is required.";
-                  return trimmedValue.split(/\s+/).filter(Boolean).length >= 250 || "Description must be at least 250 words.";
+                  return trimmedValue.split(/\s+/).filter(Boolean).length >= 100 || "Description must be at least 100 words.";
                 }
               })}
             />

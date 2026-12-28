@@ -25,7 +25,8 @@ import RemoveIcon from "@mui/icons-material/Remove";
 import { apiUrls } from "../../../api/urls";
 
 const green = "#0b503b";
-const unitTypes = ["Hectare", "Kilometer", "Cubic Meter", "Number", "Kg/MTs", "RMT"];
+const unitTypes = ["Hectare", "Kilometer", "Square Meter", "Cubic Meter", "Number", "Kg/MTs", "RMT"];
+const menuItemSx = { fontSize: 11 };
 const textInputSx = {
   minWidth: 72,
   "& .MuiInputBase-root": { height: 32, bgcolor: "#fff", fontSize: 11 },
@@ -186,9 +187,9 @@ function UnitTypeField({ value, onChange, label }) {
       slotProps={{ select: { displayEmpty: true, inputProps: { "aria-label": label } } }}
       sx={{ ...textInputSx, minWidth: 130 }}
     >
-      <MenuItem value="">Select unit</MenuItem>
-      {value && !unitTypes.includes(value) && <MenuItem value={value}>{value}</MenuItem>}
-      {unitTypes.map((unitType) => <MenuItem key={unitType} value={unitType}>{unitType}</MenuItem>)}
+      <MenuItem value="" sx={menuItemSx}>Select unit</MenuItem>
+      {value && !unitTypes.includes(value) && <MenuItem value={value} sx={menuItemSx}>{value}</MenuItem>}
+      {unitTypes.map((unitType) => <MenuItem key={unitType} value={unitType} sx={menuItemSx}>{unitType}</MenuItem>)}
     </TextField>
   );
 }

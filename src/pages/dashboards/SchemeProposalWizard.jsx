@@ -459,7 +459,7 @@ function SchemeProposalWizard() {
         if (values.monitoringAnnually === "yes") {
           evaluationType = "ANNUAL";
           selectedRows = values.monitoringAnnuallyItems || [];
-          tentativeDate = values.monitoringTentativeDate;
+          tentativeDate = "";
         } else if (values.midtermEvaluation === "yes") {
           evaluationType = "MIDTERM";
           selectedRows = values.midtermEvaluationItems || [];

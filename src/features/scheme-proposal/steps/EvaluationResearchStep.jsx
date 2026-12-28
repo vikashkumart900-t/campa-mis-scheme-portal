@@ -100,6 +100,49 @@ function extractiveSummary(text) {
     .join(" ");
 }
 
+function calculateMidpointDate(startValue, endValue) {
+  if (!startValue || !endValue) return "";
+
+  const parseDate = (value) => {
+    const [year, month, day] = String(value).split("-").map(Number);
+    if (!year || !month || !day) return null;
+    const date = new Date(Date.UTC(year, month - 1, day));
+    if (
+      date.getUTCFullYear() !== year
+      || date.getUTCMonth() !== month - 1
+      || date.getUTCDate() !== day
+    ) return null;
+    return date;
+  };
+
+  const start = parseDate(startValue);
+  const end = parseDate(endValue);
+  if (!start || !end || end < start) return "";
+
+  const midpoint = new Date(Math.floor((start.getTime() + end.getTime()) / 2));
+  return [
+    midpoint.getUTCFullYear(),
+    String(midpoint.getUTCMonth() + 1).padStart(2, "0"),
+    String(midpoint.getUTCDate()).padStart(2, "0")
+  ].join("-");
+}
+
+function formatMidtermDate(startValue, midpointValue) {
+  if (!startValue || !midpointValue) return "";
+
+  const [startYear, startMonth, startDay] = startValue.split("-").map(Number);
+  const [midYear, midMonth, midDay] = midpointValue.split("-").map(Number);
+  const totalMonths = (midYear - startYear) * 12 + midMonth - startMonth - (midDay < startDay ? 1 : 0);
+  const years = Math.floor(totalMonths / 12);
+  const months = totalMonths % 12;
+  const monthYear = new Date(`${midpointValue}T00:00:00Z`).toLocaleDateString("en-IN", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC"
+  });
+  return `${monthYear} (${years} ${years === 1 ? "year" : "years"} ${months} ${months === 1 ? "month" : "months"})`;
+}
+
 function EvaluationQuestion({ name, label, register, validate, checked, onSelect, error, children }) {
   const radioRegistration = register(name, { validate });
 
@@ -141,7 +184,7 @@ function EvaluationQuestion({ name, label, register, validate, checked, onSelect
   );
 }
 
-function EvaluationDetailFields({ name, label, dateName }) {
+function EvaluationDetailFields({ name, label }) {
   const {
     control,
     register,
@@ -169,6 +212,16 @@ function EvaluationDetailFields({ name, label, dateName }) {
       <Typography sx={{ ...fieldLabelSx, gridColumn: { xs: "1 / -1", md: "1" } }}>
         Details (max 500 words) <Box component="span" sx={{ color: "#d32f2f" }}>*</Box>
       </Typography>
+      {fields.length > 0 && (
+        <Typography sx={{ ...fieldLabelSx, gridColumn: { xs: "1 / -1", md: "3" }, display: "flex", alignItems: "center", gap: 0.5 }}>
+          Upload Supporting Document
+          <Tooltip title="PDF, DOC, DOCX, JPG, JPEG, PNG : Max 40 MB" placement="top-start" arrow>
+            <Box component="span" sx={{ display: "inline-flex", cursor: "pointer" }} aria-label="Max: 40 MB">
+              <Info size={12} color="#1976d2" />
+            </Box>
+          </Tooltip>
+        </Typography>
+      )}
       {fields.map((row, index) => {
         const rowError = rowErrors?.[index];
         const isFirstRow = index === 0;
@@ -240,81 +293,60 @@ function EvaluationDetailFields({ name, label, dateName }) {
                 <Trash2 size={16} />
               </IconButton>
             )}
+            {isFirstRow && (
+              <Box sx={{ gridColumn: { xs: "1 / -1", md: "3" }, minWidth: 0 }}>
+                <Box
+                  sx={{
+                    display: "flex",
+                    minHeight: 34,
+                    alignItems: "center",
+                    overflow: "hidden",
+                    border: "1px solid #dce2e8",
+                    borderRadius: 1,
+                    bgcolor: "#fff"
+                  }}
+                >
+                  <Button
+                    component="label"
+                    sx={{
+                      height: 32,
+                      px: 1.5,
+                      borderRight: "1px solid #dce2e8",
+                      borderRadius: 0,
+                      color: "#132e4c",
+                      bgcolor: "#f1f4f8",
+                      fontSize: 10,
+                      textTransform: "none",
+                      whiteSpace: "nowrap"
+                    }}
+                  >
+                    Choose File
+                    <input type="file" hidden {...register(`${name}.0.attachment`)} />
+                  </Button>
+                  <Typography
+                    aria-live="polite"
+                    sx={{
+                      overflow: "hidden",
+                      px: 1.25,
+                      color: "#344457",
+                      fontSize: 11,
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap"
+                    }}
+                  >
+                    {attachmentName || "No file chosen"}
+                  </Typography>
+                </Box>
+                {rowErrors?.[0]?.attachment && (
+                  <FormHelperText error sx={{ m: 0 }}>
+                    {rowErrors[0].attachment.message}
+                  </FormHelperText>
+                )}
+              </Box>
+            )}
           </Box>
         );
       })}
-      <Box sx={{ gridColumn: { xs: "1 / -1", md: "1" }, width: "100%" }}>
-        <Typography component="label" htmlFor={dateName} sx={fieldLabelSx}>
-          Tentative Date
-        </Typography>
-        <TextField
-          id={dateName}
-          type="date"
-          fullWidth
-          size="small"
-          sx={{ "& .MuiInputBase-root": { bgcolor: "#fff", fontSize: 12 } }}
-          {...register(dateName)}
-        />
-      </Box>
-      {fields.length > 0 && (
-        <Box sx={{ gridColumn: { xs: "1 / -1", md: "3" }, minWidth: 0 }}>
-          <Typography sx={{ ...fieldLabelSx, display: "flex", alignItems: "center", gap: 0.5 }}>
-            Upload Supporting Document
-            <Tooltip title="PDF, DOC, DOCX, JPG, JPEG, PNG : Max 40 MB" placement="top-start" arrow>
-              <Box component="span" sx={{ display: "inline-flex", cursor: "pointer" }} aria-label="Max: 40 MB">
-                <Info size={12} color="#1976d2" />
-              </Box>
-            </Tooltip>
-          </Typography>
-          <Box
-            sx={{
-              display: "flex",
-              minHeight: 34,
-              alignItems: "center",
-              overflow: "hidden",
-              border: "1px solid #dce2e8",
-              borderRadius: 1,
-              bgcolor: "#fff"
-            }}
-          >
-            <Button
-              component="label"
-              sx={{
-                height: 32,
-                px: 1.5,
-                borderRight: "1px solid #dce2e8",
-                borderRadius: 0,
-                color: "#132e4c",
-                bgcolor: "#f1f4f8",
-                fontSize: 10,
-                textTransform: "none",
-                whiteSpace: "nowrap"
-              }}
-            >
-              Choose File
-              <input type="file" hidden {...register(`${name}.0.attachment`)} />
-            </Button>
-            <Typography
-              aria-live="polite"
-              sx={{
-                overflow: "hidden",
-                px: 1.25,
-                color: "#344457",
-                fontSize: 11,
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap"
-              }}
-            >
-              {attachmentName || "No file chosen"}
-            </Typography>
-          </Box>
-          {rowErrors?.[0]?.attachment && (
-            <FormHelperText error sx={{ m: 0 }}>
-              {rowErrors[0].attachment.message}
-            </FormHelperText>
-          )}
-        </Box>
-      )}
     </Box>
   );
 }
@@ -335,7 +367,17 @@ function EvaluationResearchStep() {
   const researchAspects = watch("evaluationResearch.researchAspects") || "";
   const monitoringAnnually = watch("evaluationResearch.monitoringAnnually");
   const midtermEvaluation = watch("evaluationResearch.midtermEvaluation");
+  const dateOfProposal = watch("dateOfProposal");
+  const expectedCompletionDate = watch("expectedCompletionDate");
+  const tentativeMidtermDate = calculateMidpointDate(dateOfProposal, expectedCompletionDate);
   const researchError = errors?.evaluationResearch?.researchAspects;
+
+  useEffect(() => {
+    setValue("evaluationResearch.midtermTentativeDate", tentativeMidtermDate, {
+      shouldDirty: false,
+      shouldValidate: true
+    });
+  }, [tentativeMidtermDate, setValue]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -371,11 +413,10 @@ function EvaluationResearchStep() {
             if (data.evaluationType === "ANNUAL") {
               setValue("evaluationResearch.monitoringAnnually", "yes", { shouldDirty: false });
               setValue("evaluationResearch.midtermEvaluation", "", { shouldDirty: false });
-              setValue("evaluationResearch.monitoringTentativeDate", data.tentativeDate || "", { shouldDirty: false });
+              setValue("evaluationResearch.monitoringTentativeDate", "", { shouldDirty: false });
             } else if (data.evaluationType === "MIDTERM") {
               setValue("evaluationResearch.midtermEvaluation", "yes", { shouldDirty: false });
               setValue("evaluationResearch.monitoringAnnually", "", { shouldDirty: false });
-              setValue("evaluationResearch.midtermTentativeDate", data.tentativeDate || "", { shouldDirty: false });
             }
           }
 
@@ -440,20 +481,6 @@ function EvaluationResearchStep() {
     "evaluationResearch.midtermEvaluation"
   ]);
 
-  // const summarizeResearch = () => {
-  //   const summary = extractiveSummary(researchAspects.trim());
-  //   if (!summary) {
-  //     setSummaryStatus("Enter research aspects before generating a summary.");
-  //     return;
-  //   }
-
-  //   setValue("evaluationResearch.researchHighlights", summary, {
-  //     shouldDirty: true,
-  //     shouldValidate: true
-  //   });
-  //   setSummaryStatus("Summary generated locally. Review and edit it before continuing.");
-  // };
-
   return (
     <>
       {evaluationLoading && <Alert severity="info" sx={{ mb: 1 }}>Loading evaluation and research details...</Alert>}
@@ -472,6 +499,7 @@ function EvaluationResearchStep() {
             onSelect={() => {
               setValue("evaluationResearch.monitoringAnnually", "yes", { shouldDirty: true });
               setValue("evaluationResearch.midtermEvaluation", "", { shouldDirty: true });
+              setValue("evaluationResearch.monitoringTentativeDate", "", { shouldDirty: true });
               clearEvaluationSelectionErrors();
             }}
             error={errors?.evaluationResearch?.monitoringAnnually}
@@ -480,7 +508,6 @@ function EvaluationResearchStep() {
               <EvaluationDetailFields
                 name="evaluationResearch.monitoringAnnuallyItems"
                 label="Monitoring and evaluation"
-                dateName="evaluationResearch.monitoringTentativeDate"
               />
             )}
           </EvaluationQuestion>
@@ -498,11 +525,26 @@ function EvaluationResearchStep() {
             error={errors?.evaluationResearch?.midtermEvaluation}
           >
             {midtermEvaluation === "yes" && (
-              <EvaluationDetailFields
-                name="evaluationResearch.midtermEvaluationItems"
-                label="Midterm evaluation"
-                dateName="evaluationResearch.midtermTentativeDate"
-              />
+              <>
+                <EvaluationDetailFields
+                  name="evaluationResearch.midtermEvaluationItems"
+                  label="Midterm evaluation"
+                />
+                <Box sx={{ width: { xs: "100%", md: "51%" }, ml: 3.5, mt: 1, pr: { xs: 0, md: 0.75 } }}>
+                  <Typography component="label" htmlFor="evaluationResearch.midtermTentativeDate" sx={fieldLabelSx}>
+                    Tentative Date
+                  </Typography>
+                  <TextField
+                    id="evaluationResearch.midtermTentativeDate"
+                    type="text"
+                    fullWidth
+                    size="small"
+                    value={formatMidtermDate(dateOfProposal, tentativeMidtermDate)}
+                    inputProps={{ readOnly: true }}
+                    sx={{ "& .MuiInputBase-root": { bgcolor: "#f1f3f5", fontSize: 12 }, "& .MuiInputBase-input": { cursor: "not-allowed" } }}
+                  />
+                </Box>
+              </>
             )}
           </EvaluationQuestion>
         </Box>
@@ -536,47 +578,6 @@ function EvaluationResearchStep() {
               })}
             />
           </Box>
-          {/* <Button
-            type="button"
-            onClick={summarizeResearch}
-            startIcon={<Sparkles size={14} />}
-            sx={{
-              mt: { xs: 0, md: 2.5 },
-              minHeight: 32,
-              px: 2,
-              borderRadius: 1.5,
-              bgcolor: "#0086c7",
-              color: "#fff",
-              fontSize: 10,
-              fontWeight: 700,
-              textTransform: "none",
-              whiteSpace: "nowrap",
-              boxShadow: "0 2px 6px #0002",
-              "&:hover": { bgcolor: "#006fa8" }
-            }}
-          >
-            Summarize for research aspects
-          </Button> */}
-          {/* <Box sx={{ gridColumn: "1 / -1" }}>
-            <Typography component="label" htmlFor="research-highlights" sx={fieldLabelSx}>
-              8.2 Unique Highlight Including Research Aspects
-            </Typography>
-            <TextField
-              id="research-highlights"
-              placeholder="Enter unique highlights and research aspects"
-              fullWidth
-              multiline
-              minRows={1}
-              size="small"
-              sx={inputSx}
-              {...register("evaluationResearch.researchHighlights")}
-            />
-            {summaryStatus && (
-              <Typography role={researchAspects.trim() ? "status" : "alert"} sx={{ mt: 0.5, color: researchAspects.trim() ? "#087638" : "error.main", fontSize: 11 }}>
-                {summaryStatus}
-              </Typography>
-            )}
-          </Box> */}
         </Box>
       </Paper>
     </>
