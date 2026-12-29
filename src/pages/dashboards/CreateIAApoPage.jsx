@@ -55,7 +55,7 @@ const selectInputSx = {
   "& .MuiSvgIcon-root": { fontSize: 18 }
 };
 const menuItemSx = { fontSize: 11, minHeight: 32 };
-const unitOptions = ["Hectare", "Kilometer", "Cubic Meter", "Number", "Kg/MTs", "RMT"];
+const unitOptions = ["Hectare", "Kilometer", "Cubic Meter", "Square Meter", "Number", "Kg/MTs", "RMT"];
 const tableHeaderSx = {
   px: 1,
   py: 1.25,

@@ -23,8 +23,8 @@ export default function SuccessModal({ open, title, message, onClose, buttonText
           <CheckCircleIcon
             sx={{
               fontSize: "60px",
-              color: "#16a34a",
-              backgroundColor: "rgba(22, 163, 74, 0.1)",
+              color: "#286347",
+              backgroundColor: "rgba(40, 99, 71, 0.1)",
               borderRadius: "50%",
               padding: "8px",
               width: "76px",
@@ -64,7 +64,7 @@ export default function SuccessModal({ open, title, message, onClose, buttonText
             variant="contained"
             sx={{
               marginTop: 2,
-              backgroundColor: "#16a34a",
+              backgroundColor: "#286347",
               color: "#fff",
               fontWeight: 700,
               padding: "10px 32px",
@@ -73,7 +73,8 @@ export default function SuccessModal({ open, title, message, onClose, buttonText
               fontSize: "1rem",
               minWidth: "120px",
               "&:hover": {
-                backgroundColor: "#15803d"
+                //backgroundColor: "#15803d"
+                backgroundColor: "#1f4d36"
               }
             }}
           >

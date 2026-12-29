@@ -24,7 +24,7 @@ import RemoveIcon from "@mui/icons-material/Remove";
 import { apiUrls } from "../../api/urls";
 
 const green = "#0b503b";
-const unitOptions = ["Hectare", "Kilometer", "Cubic Meter", "Number", "Kg/MTs", "RMT"];
+const unitOptions = ["Hectare", "Kilometer", "Cubic Meter", "Square Meter", "Number", "Kg/MTs", "RMT"];
 const targetInputSx = {
   minWidth: 52,
   "& .MuiInputBase-root": { height: 30, bgcolor: "#fff", fontSize: 11 },
