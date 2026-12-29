@@ -10,13 +10,15 @@ import { SuccessModal } from "../../components/ui";
 import BasicInfoStep from "../../features/scheme-proposal/steps/BasicInfoStep";
 import ObjectivesFundingStep from "../../features/scheme-proposal/steps/ObjectivesFundingStep";
 import EvaluationResearchStep from "../../features/scheme-proposal/steps/EvaluationResearchStep";
-import DocumentsEmploymentStep from "../../features/scheme-proposal/steps/DocumentsEmploymentStep";
+import DocumentsEmploymentStep, {
+  emptyTargetAudienceRow,
+  serializeTargetAudienceRows
+} from "../../features/scheme-proposal/steps/DocumentsEmploymentStep";
 import TechExitDeclarationStep from "../../features/scheme-proposal/steps/TechExitDeclarationStep";
 import InstallmentStep from "../../features/scheme-proposal/steps/InstallmentStep";
 import ComponentActivityStep from "../../features/scheme-proposal/steps/ComponentActivityStep";
 import ReviewSubmissionStep from "../../features/scheme-proposal/steps/ReviewSubmissionStep";
 import { proposalSteps } from "../../features/scheme-proposal/config/proposalSteps";
-import { getFinancialYears } from "../../features/scheme-proposal/utils/financialYears";
 import { apiUrls } from "../../api/urls";
 
 const laterStepComponents = [
@@ -68,6 +70,7 @@ function SchemeProposalWizard() {
       },
       documentsEmployment: {
         capacityProgramDetails: "",
+        targetAudienceRows: [emptyTargetAudienceRow()],
         kmlFiles: [{ description: "", file: null }],
         imageGallery: [{ description: "", files: null }],
         selectedFinancialYear: "",
@@ -222,6 +225,11 @@ function SchemeProposalWizard() {
 
     if (proposalSteps[activeStep].id === "documentsEmployment") {
       const documentsEmployment = getValues("documentsEmployment") || {};
+      const targetAudienceFields = (documentsEmployment.targetAudienceRows || []).flatMap((_, index) => [
+        `documentsEmployment.targetAudienceRows.${index}.number`,
+        `documentsEmployment.targetAudienceRows.${index}.rate`,
+        `documentsEmployment.targetAudienceRows.${index}.estimatedCost`
+      ]);
       const kmlFields = (documentsEmployment.kmlFiles || []).flatMap((_, index) => [
         `documentsEmployment.kmlFiles.${index}.description`,
         `documentsEmployment.kmlFiles.${index}.file`
@@ -246,6 +254,7 @@ function SchemeProposalWizard() {
       clearErrors("documentsEmployment.employmentRows");
       return trigger([
         ...proposalSteps[activeStep].fields,
+        ...targetAudienceFields,
         ...kmlFields,
         ...imageGalleryFields,
         ...employmentFields
@@ -533,6 +542,7 @@ function SchemeProposalWizard() {
         const imageGallery = values.imageGallery || [];
         const payload = {
           capacityBuildingDetails: (values.capacityProgramDetails || "").trim(),
+          schemeTargetAudience: serializeTargetAudienceRows(values.targetAudienceRows || []),
           documents: [
             ...kmlFiles.map((document) => ({
               documentType: "KML",
@@ -563,7 +573,7 @@ function SchemeProposalWizard() {
         });
 
         const authorization = /^Bearer\s/i.test(accessToken) ? accessToken : `Bearer ${accessToken}`;
-        const response = await fetch(apiUrls.misDocumentDetails(selectedSchemeId), {
+        const response = await fetch(apiUrls.documentDetails(selectedSchemeId), {
           method: "POST",
           headers: {
             Authorization: authorization

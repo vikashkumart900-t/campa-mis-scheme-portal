@@ -33,6 +33,7 @@ const inputSx = {
   "& .MuiInputBase-input": { py: 0.75, px: 1.25, fontSize: 12 },
   "& .MuiOutlinedInput-notchedOutline": { borderColor: "#dce2e8" }
 };
+const menuItemSx = { fontSize: 12 };
 const fieldLabelSx = {
   display: "block",
   mb: 0.75,
@@ -75,6 +76,60 @@ const tableCellSx = {
 };
 const emptyKmlFile = () => ({ description: "", file: null });
 const emptyImageGalleryRow = () => ({ description: "", files: null });
+const emptyTargetAudienceRow = () => ({
+  audience: "",
+  trainingType: "",
+  number: "",
+  rate: "",
+  estimatedCost: "",
+  remarks: ""
+});
+
+const getRecordId = (id) => {
+  if (id == null) return undefined;
+  if (!Number.isSafeInteger(id)) throw new Error("Invalid target audience ID.");
+  return id;
+};
+
+const toNumberOrNull = (value) => {
+  if (value == null || String(value).trim() === "") return null;
+  const number = Number(value);
+  if (!Number.isFinite(number) || number < 0) throw new Error("Invalid target audience amount.");
+  return number;
+};
+
+const restoreTargetAudienceRows = (rows) => rows.length
+  ? rows.map((row) => ({
+    recordId: getRecordId(row.id),
+    audience: row.targetAudience ?? "",
+    trainingType: row.typeOfTraining ?? "",
+    number: row.numberOfAudience ?? "",
+    rate: row.ratePerPerson ?? "",
+    estimatedCost: row.estimatedCost ?? "",
+    remarks: row.remarks ?? ""
+  }))
+  : [emptyTargetAudienceRow()];
+
+const serializeTargetAudienceRows = (rows) => rows
+  .filter((row) => row.recordId != null || [row.audience, row.trainingType, row.number, row.rate, row.estimatedCost, row.remarks]
+    .some((value) => value != null && String(value).trim() !== ""))
+  .map((row) => {
+    const id = getRecordId(row.recordId);
+    return {
+      ...(id == null ? {} : { id }),
+      targetAudience: (row.audience || "").trim(),
+      typeOfTraining: (row.trainingType || "").trim(),
+      numberOfAudience: toNumberOrNull(row.number),
+      ratePerPerson: toNumberOrNull(row.rate),
+      estimatedCost: toNumberOrNull(row.estimatedCost),
+      remarks: (row.remarks || "").trim()
+    };
+  });
+
+// Shared with the wizard; changes to these exports invalidate the Fast Refresh boundary.
+// eslint-disable-next-line react-refresh/only-export-components
+export { emptyTargetAudienceRow, serializeTargetAudienceRows };
+
 const emptyEmploymentRow = (financialYear) => ({
   financialYear,
   laborCost: "",
@@ -174,6 +229,8 @@ function DocumentFilePicker({ accept, registration, fileName, error }) {
 
 function DocumentsEmploymentStep() {
   const [searchParams] = useSearchParams();
+  const schemeId = searchParams.get("schemeId");
+  const accessToken = sessionStorage.getItem("campaJwt")?.trim();
   const {
     control,
     getValues,
@@ -184,8 +241,20 @@ function DocumentsEmploymentStep() {
     clearErrors,
     formState: { errors }
   } = useFormContext();
-  const [documentLoading, setDocumentLoading] = useState(true);
+  const [loadedRequest, setLoadedRequest] = useState(null);
+  const canLoadDocuments = Boolean(
+    schemeId && schemeId !== "authenticated" && accessToken && accessToken.toLowerCase() !== "authenticated"
+  );
+  const documentLoading = canLoadDocuments && (
+    loadedRequest?.schemeId !== schemeId || loadedRequest?.accessToken !== accessToken
+  );
   const [documentError, setDocumentError] = useState("");
+  const {
+    fields: targetAudienceRows,
+    append: appendTargetAudience,
+    remove: removeTargetAudience,
+    replace: replaceTargetAudience
+  } = useFieldArray({ control, name: "documentsEmployment.targetAudienceRows" });
   const {
     fields: employmentRows,
     append: appendEmployment,
@@ -207,18 +276,7 @@ function DocumentsEmploymentStep() {
 
   useEffect(() => {
     const controller = new AbortController();
-    const schemeId = searchParams.get("schemeId");
-    const accessToken = sessionStorage.getItem("campaJwt")?.trim();
-
-    if (!schemeId || schemeId === "authenticated") {
-      setDocumentLoading(false);
-      return;
-    }
-
-    if (!accessToken || accessToken.toLowerCase() === "authenticated") {
-      setDocumentLoading(false);
-      return;
-    }
+    if (!canLoadDocuments) return;
 
     const authorization = /^Bearer\s/i.test(accessToken) ? accessToken : `Bearer ${accessToken}`;
 
@@ -237,6 +295,10 @@ function DocumentsEmploymentStep() {
           let documentRestoreError = "";
           if (data.capacityBuildingDetails) {
             setValue("documentsEmployment.capacityProgramDetails", data.capacityBuildingDetails, { shouldDirty: false });
+          }
+
+          if (Array.isArray(data.schemeTargetAudience)) {
+            replaceTargetAudience(restoreTargetAudienceRows(data.schemeTargetAudience));
           }
 
           if (data.documents && Array.isArray(data.documents)) {
@@ -303,12 +365,12 @@ function DocumentsEmploymentStep() {
       })
       .finally(() => {
         if (!controller.signal.aborted) {
-          setDocumentLoading(false);
+          setLoadedRequest({ schemeId, accessToken });
         }
       });
 
     return () => controller.abort();
-  }, [searchParams, setValue, replaceEmployment, replaceKml, replaceImageGallery]);
+  }, [schemeId, accessToken, canLoadDocuments, setValue, replaceTargetAudience, replaceEmployment, replaceKml, replaceImageGallery]);
 
   const documentErrors = errors.documentsEmployment || {};
   const kmlFileValues = watch("documentsEmployment.kmlFiles") || [];
@@ -342,21 +404,124 @@ function DocumentsEmploymentStep() {
       {documentError && <Alert severity="error" role="alert" sx={{ mb: 1 }}>{documentError}</Alert>}
       <Paper elevation={0} sx={sectionSx}>
         <Typography component="h1" sx={sectionTitleSx}>
-          9. Capacity Building &amp; Awareness Programmes information collection &amp; Communication
+          9. Capacity Building & Awareness Programmes Information Collection & Communication
         </Typography>
-        <Box sx={{ maxWidth: { xs: "100%", md: "66%" } }}>
-          <Typography component="label" htmlFor="capacityProgramDetails" sx={fieldLabelSx}>
-            9.1 Associated Capacity Building &amp; Awareness Programmes Information Collection &amp; Communication
-          </Typography>
-          <TextField
-            id="capacityProgramDetails"
-            placeholder="Enter capacity building program details"
-            fullWidth
-            size="small"
-            sx={inputSx}
-            {...register("documentsEmployment.capacityProgramDetails")}
-          />
+        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, mb: 1 }}>
+          <Typography component="h2" sx={subSectionTitleSx}>Target audience details</Typography>
+          <IconButton
+            type="button"
+            aria-label="Add target audience"
+            onClick={() => appendTargetAudience(emptyTargetAudienceRow())}
+            sx={{ width: 30, height: 30, borderRadius: 1, bgcolor: "#0b6037", color: "#fff", "&:hover": { bgcolor: "#07522f" } }}
+          >
+            <Plus size={16} />
+          </IconButton>
         </Box>
+        <TableContainer component={Paper} elevation={0} sx={{ border: "1px solid #e0e4ea", borderRadius: 1.5, bgcolor: "#fff", overflowX: "auto" }}>
+          <Table size="small" sx={{ minWidth: 1000 }}>
+            <TableHead>
+              <TableRow>
+                <TableCell sx={tableHeaderSx}>Target audience</TableCell>
+                <TableCell sx={tableHeaderSx}>Type of training</TableCell>
+                <TableCell sx={tableHeaderSx}>No. of audience</TableCell>
+                <TableCell sx={tableHeaderSx}>Rate per person</TableCell>
+                <TableCell sx={tableHeaderSx}>Estimated cost</TableCell>
+                <TableCell sx={tableHeaderSx}>Remarks</TableCell>
+                <TableCell sx={tableHeaderSx}>Action</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {targetAudienceRows.map((row, index) => {
+                const baseName = `documentsEmployment.targetAudienceRows.${index}`;
+                const rowErrors = documentErrors.targetAudienceRows?.[index];
+                return (
+                  <TableRow key={row.id}>
+                    {[
+                      ["audience", "Target audience", ["Local Villagers", "Frontline Workers", "Others"]],
+                      ["trainingType", "Type of training", ["Physical", "Virtual"]]
+                    ].map(([fieldName, label, options]) => (
+                      <TableCell key={fieldName} sx={{ ...tableCellSx, minWidth: 180 }}>
+                        <Controller
+                          name={`${baseName}.${fieldName}`}
+                          control={control}
+                          render={({ field }) => (
+                            <TextField
+                              {...field}
+                              select
+                              fullWidth
+                              size="small"
+                              sx={inputSx}
+                              value={field.value ?? ""}
+                              slotProps={{ select: { displayEmpty: true, inputProps: { "aria-label": `${label} ${index + 1}` } } }}
+                            >
+                              <MenuItem value="" sx={menuItemSx}>Select</MenuItem>
+                              {field.value && !options.includes(field.value) && (
+                                <MenuItem value={field.value} sx={menuItemSx}>{field.value}</MenuItem>
+                              )}
+                              {options.map((option) => <MenuItem key={option} value={option} sx={menuItemSx}>{option}</MenuItem>)}
+                            </TextField>
+                          )}
+                        />
+                      </TableCell>
+                    ))}
+                    {[
+                      ["number", "No.", "Enter number"],
+                      ["rate", "Rate", "Enter rate"],
+                      ["estimatedCost", "Estimated cost", "Enter estimated cost"]
+                    ].map(([fieldName, label, placeholder]) => (
+                      <TableCell key={fieldName} sx={{ ...tableCellSx, minWidth: 130 }}>
+                        <TextField
+                          type="number"
+                          fullWidth
+                          size="small"
+                          placeholder={placeholder}
+                          sx={{
+                            ...inputSx,
+                            "& input[type=number]": { MozAppearance: "textfield" },
+                            "& input[type=number]::-webkit-inner-spin-button, & input[type=number]::-webkit-outer-spin-button": {
+                              WebkitAppearance: "none",
+                              margin: 0
+                            }
+                          }}
+                          slotProps={{ htmlInput: { min: 0, step: fieldName === "number" ? 1 : "any", "aria-label": `${label} ${index + 1}` } }}
+                          error={Boolean(rowErrors?.[fieldName])}
+                          helperText={rowErrors?.[fieldName]?.message}
+                          {...register(`${baseName}.${fieldName}`, {
+                            min: { value: 0, message: "Value cannot be negative." },
+                            ...(fieldName === "number" ? {
+                              validate: (value) => value === "" || Number.isInteger(Number(value)) || "Enter a whole number."
+                            } : {})
+                          })}
+                        />
+                      </TableCell>
+                    ))}
+                    <TableCell sx={{ ...tableCellSx, minWidth: 180 }}>
+                      <TextField
+                        fullWidth
+                        size="small"
+                        sx={inputSx}
+                        placeholder="Enter remarks"
+                        slotProps={{ htmlInput: { "aria-label": `Remarks ${index + 1}` } }}
+                        {...register(`${baseName}.remarks`)}
+                      />
+                    </TableCell>
+                    <TableCell sx={{ ...tableCellSx, width: 70, textAlign: "center" }}>
+                      <IconButton
+                        type="button"
+                        aria-label={`Remove target audience ${index + 1}`}
+                        disabled={targetAudienceRows.length <= 1}
+                        onClick={() => removeTargetAudience(index)}
+                        sx={{ width: 30, height: 30, borderRadius: 1, bgcolor: "#e52b2e", color: "#fff", "&:hover": { bgcolor: "#c81e24" }, "&.Mui-disabled": { bgcolor: "#f4a1a2", color: "#fff" } }}
+                      >
+                        <Trash2 size={14} />
+                      </IconButton>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </TableContainer>
       </Paper>
 
       <Paper elevation={0} sx={sectionSx}>
@@ -571,8 +736,8 @@ function DocumentsEmploymentStep() {
                 helperText={documentErrors.selectedFinancialYear?.message}
                 onChange={(event) => handleFinancialYearChange(event, field.onChange)}
               >
-                <MenuItem value="">Select Year</MenuItem>
-                {selectableFinancialYears.map((year) => <MenuItem key={year} value={year}>{year}</MenuItem>)}
+                <MenuItem value="" sx={menuItemSx}>Select Year</MenuItem>
+                {selectableFinancialYears.map((year) => <MenuItem key={year} value={year} sx={menuItemSx}>{year}</MenuItem>)}
               </TextField>
             )}
           />

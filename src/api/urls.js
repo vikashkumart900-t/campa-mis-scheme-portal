@@ -16,7 +16,6 @@ export const apiUrls = {
   misObjectives: (schemeId) => `${afterLoginBaseUrl}/objective-details/${encodeURIComponent(schemeId)}`,
   misDeliverables: (schemeId) => `${afterLoginBaseUrl}/${encodeURIComponent(schemeId)}/deliverables`,
   misEvaluationResearch: (schemeId) => `${afterLoginBaseUrl}/${encodeURIComponent(schemeId)}/evaluation-research`,
-  misDocumentDetails: (schemeId) => `${afterLoginBaseUrl}/${encodeURIComponent(schemeId)}/document-details`,
   misTechExit: (schemeId) => `${afterLoginBaseUrl}/${encodeURIComponent(schemeId)}/tech-exit`,
   misBankDetails: (schemeId) => `${afterLoginBaseUrl}/${encodeURIComponent(schemeId)}/bank-details`,
   stateApo: (stateId) => `${afterLoginBaseUrl}/state-apo/${encodeURIComponent(stateId)}`,

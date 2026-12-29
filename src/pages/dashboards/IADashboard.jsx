@@ -529,6 +529,8 @@ function IADashboard({ children, pageTitle = "Dashboard" }) {
   const userEmail = sessionStorage.getItem("campaUserEmail");
   const dashboardQuery = searchParams.toString();
   const dashboardQuerySuffix = dashboardQuery ? `?${dashboardQuery}` : "";
+  const isDashboardPage = location.pathname.replace(/\/$/, "") === "/dashboard/implementingAgency";
+  const isMyProposalsPage = isDashboardPage && location.hash === "#my-proposals";
   const isNewProposalPage = location.pathname.endsWith("/new-proposal");
   const isCreateIAApoPage = location.pathname.endsWith("/central-apo");
 
@@ -545,7 +547,7 @@ function IADashboard({ children, pageTitle = "Dashboard" }) {
         <ListItemButton
           component={RouterLink}
           to={`/dashboard/implementingAgency${dashboardQuerySuffix}`}
-          selected={!isNewProposalPage}
+          selected={isDashboardPage && !isMyProposalsPage}
           onClick={() => setMobileNavOpen(false)}
           sx={{ mb: 0.5, borderRadius: 1, color: "#fff", "&.Mui-selected": { bgcolor: "#286347" }, "&.Mui-selected:hover": { bgcolor: "#286347" } }}
         >
@@ -554,8 +556,8 @@ function IADashboard({ children, pageTitle = "Dashboard" }) {
         </ListItemButton>
         <ListItemButton
           component={RouterLink}
-          to={`/dashboard/implementingAgency${dashboardQuerySuffix}`}
-          selected={!isNewProposalPage}
+          to={`/dashboard/implementingAgency${dashboardQuerySuffix}#my-proposals`}
+          selected={isMyProposalsPage}
           onClick={() => setMobileNavOpen(false)}
           sx={{ mb: 0.5, borderRadius: 1, color: "#e4efe7", "&.Mui-selected": { bgcolor: "#286347", color: "#fff" }, "&.Mui-selected:hover": { bgcolor: "#286347" } }}
         >
