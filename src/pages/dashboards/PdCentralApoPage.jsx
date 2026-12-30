@@ -405,7 +405,7 @@ function PdCentralApoPage() {
   };
 
   return (
-    <PDDashboard title="Central Apo" activeSection="apo">
+    <PDDashboard title="Central APO" activeSection="apo">
         <Container maxWidth="xl" sx={{ py: { xs: 2.5, md: 4 }, px: { xs: 2, md: 4 } }}>
           <Box
             sx={{

@@ -124,15 +124,32 @@ function buildStateApoPayload(years, components) {
 }
 
 function mapStateApoResponse(responseData) {
+  if (responseData == null) return null;
+
+  if (
+    typeof responseData === "object" &&
+    (!Object.prototype.hasOwnProperty.call(responseData, "years") ||
+      !Object.prototype.hasOwnProperty.call(responseData, "components"))
+  ) {
+    const nestedData = responseData.data ?? responseData.result;
+    if (nestedData && typeof nestedData === "object") {
+      responseData = nestedData;
+    }
+  }
+
+  if (responseData == null) return null;
+
   if (
     !responseData ||
     typeof responseData !== "object" ||
-    !Array.isArray(responseData.years) ||
-    !responseData.years.length ||
-    !Array.isArray(responseData.components)
+    (!Array.isArray(responseData.years) && !Array.isArray(responseData.components))
   ) {
     throw new Error("The state APO API returned unexpected data.");
   }
+
+  const hasYears = Array.isArray(responseData.years) && responseData.years.length > 0;
+  const hasComponents = Array.isArray(responseData.components) && responseData.components.length > 0;
+  if (!hasYears && !hasComponents) return null;
 
   const years = responseData.years
     .map((year) => Number(year?.yearNumber))
@@ -265,14 +282,23 @@ function DFODashboard() {
           headers: { Authorization: authorization }
         });
 
+        if (response.status === 204 || response.status === 404) {
+          return;
+        }
+
         if (!response.ok) {
           throw new Error(await getApiErrorMessage(response));
         }
 
-        const responseData = await response.json();
+        const responseText = await response.text();
+        if (!responseText.trim()) return;
+
+        const responseData = JSON.parse(responseText);
         const stateApo = mapStateApoResponse(responseData);
-        setYears(stateApo.years);
-        setComponents(stateApo.components);
+        if (stateApo) {
+          setYears(stateApo.years);
+          setComponents(stateApo.components);
+        }
       } catch (error) {
         if (error.name !== "AbortError") {
           console.error("Error loading annual plan operation:", error);
@@ -521,7 +547,7 @@ function DFODashboard() {
           <ListItemIcon sx={{ minWidth: 38, color: "inherit" }}>
             <AssignmentOutlinedIcon fontSize="small" />
           </ListItemIcon>
-          <ListItemText primary="Create Apo" slotProps={{ primary: { sx: { fontSize: 13, fontWeight: 600 } } }} />
+          <ListItemText primary="Create APO" slotProps={{ primary: { sx: { fontSize: 13, fontWeight: 600 } } }} />
         </ListItemButton>
       </List>
 
@@ -571,7 +597,7 @@ function DFODashboard() {
                 DISTRICT / DIVISIONAL FOREST OFFICER
               </Typography>
               <Typography component="h1" sx={{ mt: 0.25, fontSize: 22, fontWeight: 700, lineHeight: 1.3 }}>
-                {isCreateApo ? "Create Apo" : "Dashboard"}
+                {isCreateApo ? "Create APO" : "Dashboard"}
               </Typography>
             </Box>
             <Stack direction="row" alignItems="center" spacing={1} sx={{ minWidth: 0 }}>

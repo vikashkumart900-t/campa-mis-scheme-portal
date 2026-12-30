@@ -594,7 +594,7 @@ function IADashboard({ children, pageTitle = "Dashboard" }) {
           }}
         >
           <ListItemIcon sx={{ minWidth: 38, color: "inherit" }}><AccountBalanceOutlinedIcon fontSize="small" /></ListItemIcon>
-          <ListItemText primary="Create Central Apo" slotProps={{ primary: { sx: { fontSize: 11, fontWeight: 600 } } }} />
+          <ListItemText primary="Create Central APO" slotProps={{ primary: { sx: { fontSize: 11, fontWeight: 600 } } }} />
         </ListItemButton>
       </List>
 

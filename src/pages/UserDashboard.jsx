@@ -141,7 +141,7 @@ function UserDashboard() {
 
   if (userType === "implementingAgency" && location.pathname.endsWith("/central-apo")) {
     return (
-      <IADashboard pageTitle="Create Central Apo">
+      <IADashboard pageTitle="Create Central APO">
         <CreateIAApoPage />
       </IADashboard>
     );

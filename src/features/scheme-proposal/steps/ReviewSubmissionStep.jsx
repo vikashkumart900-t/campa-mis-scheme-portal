@@ -475,8 +475,8 @@ function ReviewSubmissionStep({ schemeId }) {
                         The Implementation Agency hereby confirms that:
                       </Typography>
                       <Box component="ol" sx={{ m: 0, pl: 2.5 }}>
-                        <li>All activity-related fields have been duly completed in accordance with the approved Schedule of Rates applicable to the respective State ([State Name]).</li>
-                        <li>Expenditure on the approved activities shall be incurred in accordance with the financial rules and regulations applicable to the respective State ([State Name]).</li>
+                        <li>All activity-related fields have been duly completed in accordance with the approved Schedule of Rates applicable to the respective State.</li>
+                        <li>Expenditure on the approved activities shall be incurred in accordance with the financial rules and regulations applicable to the respective State.</li>
                         <li>The quantities proposed for the various activities have been verified through field inspection and/or based on information available with relevant institutions or entities, such as WII or IFRC.</li>
                       </Box>
                     </Box>

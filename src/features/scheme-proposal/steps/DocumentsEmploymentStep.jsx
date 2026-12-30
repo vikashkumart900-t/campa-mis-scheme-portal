@@ -622,7 +622,7 @@ function DocumentsEmploymentStep() {
           <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, mb: 1 }}>
             <Typography component="h3" sx={subSectionTitleSx}>
               10.2 Image Gallery
-              <Info size={12} color="#0785c2" title="JPG, JPEG, or PNG images, up to 2 MB each" />
+              <Info size={12} color="#0785c2" title="JPG, JPEG, or PNG images, up to 20 MB each" />
             </Typography>
             <IconButton
               type="button"
@@ -635,7 +635,7 @@ function DocumentsEmploymentStep() {
           </Box>
           <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1.3fr 1fr 0.8fr 34px" }, gap: 1.25, px: 0.25, pb: 0.5 }}>
             <Typography sx={{ ...fieldLabelSx, mb: 0 }}>Description</Typography>
-            <Typography sx={{ ...fieldLabelSx, mb: 0 }}>Images (JPG / JPEG / PNG, max 2 MB each)</Typography>
+            <Typography sx={{ ...fieldLabelSx, mb: 0 }}>Images (JPG / JPEG / PNG, max 20 MB each)</Typography>
             <Typography sx={{ ...fieldLabelSx, mb: 0 }}>Uploaded file</Typography>
             <Typography sx={{ ...fieldLabelSx, mb: 0 }}>Action</Typography>
           </Box>
@@ -650,8 +650,8 @@ function DocumentsEmploymentStep() {
                 if (!selectedFiles.every((file) => /\.(jpe?g|png)$/i.test(file.name))) {
                   return "Only JPG, JPEG, or PNG images are allowed.";
                 }
-                return selectedFiles.every((file) => file.size <= 2 * 1024 * 1024)
-                  || "Each image must be 2 MB or smaller.";
+                return selectedFiles.every((file) => file.size <= 20 * 1024 * 1024)
+                  || "Each image must be 20 MB or smaller.";
               }
             });
 
