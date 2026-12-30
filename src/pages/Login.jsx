@@ -137,7 +137,7 @@ function Login() {
   const [divisionOrganizations, setDivisionOrganizations] = useState([]);
   const [registrationMappingsLoading, setRegistrationMappingsLoading] = useState(false);
   const [registrationMappingsError, setRegistrationMappingsError] = useState("");
-  const userType = userTypes.includes(queryUserType) ? queryUserType : selectedRole;
+  const userType = selectedRole;
   const [loginError, setLoginError] = useState("");
   const [loginSaving, setLoginSaving] = useState(false);
   const [captchaCode, setCaptchaCode] = useState(createCaptcha);
@@ -473,6 +473,10 @@ function Login() {
     setLoginSaving(true);
 
     try {
+      const roleCode = roleCodes[userType];
+      if (!roleCode) {
+        throw new Error("Select a valid role before logging in.");
+      }
       const usesStateHodLogin = userType === "state_hod";
       const usesPariveshLogin = !usesStateHodLogin && (
         searchParams.get("scope") === "state" || !misLoginUserTypes.includes(userType)
@@ -482,7 +486,7 @@ function Login() {
         throw new Error("A valid scheme ID is required for CWLW login.");
       }
       const loginUrl = usesPariveshLogin ? apiUrls.pariveshLogin : apiUrls.misLogin;
-      const loginPayload = { username, password };
+      const loginPayload = { username, password, roleCode };
       const response = await fetch(loginUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

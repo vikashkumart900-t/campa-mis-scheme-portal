@@ -10,7 +10,8 @@ import forestImage from "../assets/asthavan.jpg";
 import tigerImage from "../assets/tigers.jpg";
 import rhinoImage from "../assets/rhino image.jpg";
 import wildBuffaloImage from "../assets/wild_bufaalo.jpg";
-import indiaMapImage from "../assets/india-states.svg";
+import indiaMapImage from "../assets/india-states.png";
+import communityLivelihoodsImage from "../assets/community-livelihoods.jpeg";
 import { ArrowRight, BarChart3, Bell, BookOpenText, FileText, Leaf, Sprout, Target } from "lucide-react";
 
 const heroSlides = [
@@ -62,7 +63,7 @@ function Home() {
       title: copy.communityLivelihoods,
       description: copy.communityLivelihoodsDescription,
       details: copy.communityLivelihoodsDetails,
-      image: "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=900&q=80"
+      image: communityLivelihoodsImage
     }
   ];
 

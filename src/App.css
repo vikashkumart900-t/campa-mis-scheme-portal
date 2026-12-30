@@ -2959,25 +2959,28 @@
 
 .landing-glance-summary {
   display: grid;
-  grid-template-columns: 1fr 0.8fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
   align-items: center;
   gap: 4px;
 }
 
 .landing-glance-map {
-  min-height: 86px;
-  margin: 0;
+  width: 100%;
+  max-width: 140px;
+  aspect-ratio: 1;
+  margin: 0 auto;
   display: grid;
   place-items: center;
+  overflow: hidden;
   background: transparent;
 }
 
 .landing-glance-map__map {
   display: block;
-  width: 86px;
-  height: 105px;
-  object-fit: contain;
-  filter: drop-shadow(0 3px 3px rgba(12, 77, 57, 0.15));
+  /* The source image has large white margins around the map. */
+  width: 170%;
+  max-width: none;
+  height: auto;
 }
 
 .landing-glance-points {
@@ -6759,11 +6762,6 @@
   .landing-glance-summary {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 8px;
-  }
-
-  .landing-glance-map__map {
-    width: 100px;
-    height: 125px;
   }
 
   .landing-glance-points span {
