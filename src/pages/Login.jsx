@@ -117,6 +117,8 @@ function Login() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const queryUserType = searchParams.get("userType");
+  const schemeId = searchParams.get("schemeId");
+  const showCentralAgencies = searchParams.get("scope") === "state-central";
   const roleSelectionRequired = ["state", "state-central"].includes(searchParams.get("scope"));
   const isStateSchemeLogin = ["state", "state-central"].includes(searchParams.get("scope"));
   const [selectedRole, setSelectedRole] = useState(
@@ -125,6 +127,7 @@ function Login() {
   const [availableRoles, setAvailableRoles] = useState([]);
   const [rolesLoading, setRolesLoading] = useState(roleSelectionRequired);
   const [rolesError, setRolesError] = useState("");
+  const [schemeOrganization, setSchemeOrganization] = useState(null);
   const [roleSelectionComplete, setRoleSelectionComplete] = useState(
     () => roleSelectionRequired && userTypes.includes(queryUserType)
   );
@@ -166,9 +169,13 @@ function Login() {
     password: ""
   });
   const t = (key) => translateText(key, language);
+  const organizationName = showCentralAgencies && schemeOrganization?.schemeId === schemeId
+    ? schemeOrganization.name
+    : "";
+  const organizationSuffix = organizationName ? `-${organizationName}` : "";
   const roleLabels = {
-    implementingAgency: "Implementing Agency (IA)-WII ",
-    hod: "Head of Department (HOD)-WII",
+    implementingAgency: `Implementing Agency (IA)${organizationSuffix}`,
+    hod: `Head of Department (HOD)${organizationSuffix}`,
     state_hod: "Chief Wildlife Warden (CWLW)",
     districtForestOfficer: "District/Divisional Forest Officer (DFO)",
     programDivision: "Programme Division (PD)-(MOEFCC)",
@@ -213,6 +220,30 @@ function Login() {
       matches.findIndex((match) => String(match.programDivisionId) === String(item.programDivisionId)) === index
     )
     .sort((first, second) => first.divisionName.localeCompare(second.divisionName));
+
+  useEffect(() => {
+    if (!showCentralAgencies || !schemeId) {
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    fetch(apiUrls.schemeDetails(schemeId), { signal: controller.signal })
+      .then(readApiResponse)
+      .then((response) => response.json())
+      .then((details) => {
+        if (typeof details?.organizationName !== "string" || !details.organizationName.trim()) {
+          throw new Error("The scheme details API did not return an organization name.");
+        }
+        setSchemeOrganization({ schemeId, name: details.organizationName.trim(), error: "" });
+      })
+      .catch((error) => {
+        if (error.name !== "AbortError") {
+          setSchemeOrganization({ schemeId, name: "", error: error.message });
+        }
+      });
+
+    return () => controller.abort();
+  }, [schemeId, showCentralAgencies]);
 
   useEffect(() => {
     if (!roleSelectionRequired) {
@@ -660,6 +691,12 @@ function Login() {
                     : translations[language].login}
               </h1>
             </>
+          )}
+
+          {showCentralAgencies && schemeOrganization?.schemeId === schemeId && schemeOrganization.error && (
+            <p className="captcha-error login-role-status" role="alert">
+              Unable to load scheme organization: {schemeOrganization.error}
+            </p>
           )}
 
           {roleSelectionRequired && !roleSelectionComplete ? (

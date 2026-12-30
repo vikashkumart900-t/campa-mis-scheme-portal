@@ -641,7 +641,7 @@ function DFODashboard() {
               <Typography component="h6" sx={{ mb: 2, color: "#0b503b", fontSize: 22, fontWeight: 800, lineHeight: 1.25 }}>
                 {officeName ? `DFO Dashboard - ${officeName}` : "DFO Dashboard"}
               </Typography>
-              <DfoApoListingPage schemeId={schemeId} />
+              <DfoApoListingPage schemeId={schemeId} officeId={officeId} />
             </>
           )}
         </Container>

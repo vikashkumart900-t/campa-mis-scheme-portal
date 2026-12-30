@@ -468,7 +468,7 @@ function HodCentralApoPage() {
             )}
             <Box sx={{ flexGrow: 1 }}>
               <Typography sx={{ color: "#6a8176", fontSize: 11, fontWeight: 700, letterSpacing: 1 }}>
-                HEAD OF DIVISION
+                HEAD OF DIVISION (WII)
               </Typography>
               <Typography component="h1" sx={{ mt: 0.25, fontSize: 22, fontWeight: 700, lineHeight: 1.3 }}>
                 Central APO

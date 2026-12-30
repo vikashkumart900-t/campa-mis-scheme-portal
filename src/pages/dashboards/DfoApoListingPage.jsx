@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
 import {
+  Alert,
   Box,
   Button,
   Paper,
@@ -14,6 +14,7 @@ import {
 } from "@mui/material";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import { apiUrls } from "../../api/urls";
+import { openApoPdfPreview } from "../../api/proposalPdf";
 
 const tableHeadCellSx = {
   py: 1.75,
@@ -88,17 +89,23 @@ async function getApiErrorMessage(response) {
   return responseText;
 }
 
-function DfoApoListingPage({ schemeId }) {
+function DfoApoListingPage({ schemeId, officeId }) {
   const [schemes, setSchemes] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [pdfLoading, setPdfLoading] = useState(false);
+  const [pdfError, setPdfError] = useState("");
 
-  const openApoDetails = (selectedSchemeId) => {
-    const queryParams = new URLSearchParams(searchParams);
-    queryParams.set("schemeId", selectedSchemeId);
-    navigate(`/dashboard/districtForestOfficer/create-apo?${queryParams.toString()}`);
+  const handleReview = async (selectedSchemeId) => {
+    setPdfLoading(true);
+    setPdfError("");
+    try {
+      await openApoPdfPreview(selectedSchemeId, officeId);
+    } catch (error) {
+      setPdfError(error instanceof Error ? error.message : "Unable to open the State APO PDF.");
+    } finally {
+      setPdfLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -164,6 +171,12 @@ function DfoApoListingPage({ schemeId }) {
           My Assigned Schemes
         </Typography>
       </Box>
+
+      {pdfError && (
+        <Alert severity="error" onClose={() => setPdfError("")} sx={{ mx: 2, mt: 2 }}>
+          {pdfError}
+        </Alert>
+      )}
 
       <TableContainer sx={{ overflowX: "auto" }}>
         <Table aria-label="My assigned schemes" sx={{ minWidth: 1080, tableLayout: "fixed" }}>
@@ -268,7 +281,8 @@ function DfoApoListingPage({ schemeId }) {
                     </TableCell>
                     <TableCell align="center" sx={{ py: 1.75, px: 1.5 }}>
                       <Button
-                        onClick={() => openApoDetails(scheme.schemeId)}
+                        onClick={() => handleReview(scheme.schemeId)}
+                        disabled={pdfLoading}
                         variant="outlined"
                         startIcon={<VisibilityOutlinedIcon sx={{ fontSize: 15 }} />}
                         sx={{
@@ -285,7 +299,7 @@ function DfoApoListingPage({ schemeId }) {
                           "&:hover": { borderColor: "#0f6b30", bgcolor: "#f3fbf5" }
                         }}
                       >
-                        Review
+                        {pdfLoading ? "Opening..." : "Review"}
                       </Button>
                     </TableCell>
                   </TableRow>
