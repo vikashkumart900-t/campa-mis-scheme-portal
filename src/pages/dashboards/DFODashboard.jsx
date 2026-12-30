@@ -48,6 +48,7 @@ const createActivity = (id) => ({
 const createComponent = (id, yearCount = 5) => ({
   id,
   name: "",
+  majorObjective: "",
   unit: "",
   unitType: "",
   justification: "",
@@ -59,6 +60,7 @@ function createInitialComponents() {
   return [{
     id: "component-1",
     name: "",
+    majorObjective: "",
     unit: "",
     unitType: "",
     justification: "",
@@ -102,6 +104,7 @@ function buildStateApoPayload(years, components) {
     years: years.map((yearNumber) => ({ yearNumber, yearLabel: `Year ${yearNumber}` })),
     components: components.map((component, componentIndex) => ({
       componentName: String(component.name || "").trim(),
+      majorObjective: component.majorObjective,
       unit: String(component.unit || ""),
       unitType: String(component.unitType || "").trim(),
       justification: String(component.justification || "").trim(),
@@ -181,6 +184,7 @@ function mapStateApoResponse(responseData) {
     components: responseData.components.map((component, componentIndex) => ({
       id: `api-component-${component.id ?? componentIndex}`,
       name: String(component.componentName ?? ""),
+      majorObjective: String(component.majorObjective ?? ""),
       unit: rateFromUnit(component.unit, component.unitType),
       unitType: String(component.unitType ?? ""),
       justification: String(component.justification ?? ""),

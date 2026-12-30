@@ -14,6 +14,7 @@ export const apiUrls = {
   bulkSendEmail: `${afterLoginBaseUrl}/bulk-send-email`,
   registrationDistricts: (stateCode) => `${campaApiBaseUrl}/districts/${encodeURIComponent(stateCode)}`,
   misObjectives: (schemeId) => `${afterLoginBaseUrl}/objective-details/${encodeURIComponent(schemeId)}`,
+  majorObjectives: (schemeId) => `${afterLoginBaseUrl}/major-objectives/${encodeURIComponent(schemeId)}`,
   misDeliverables: (schemeId) => `${afterLoginBaseUrl}/${encodeURIComponent(schemeId)}/deliverables`,
   misEvaluationResearch: (schemeId) => `${afterLoginBaseUrl}/${encodeURIComponent(schemeId)}/evaluation-research`,
   misTechExit: (schemeId) => `${afterLoginBaseUrl}/${encodeURIComponent(schemeId)}/tech-exit`,

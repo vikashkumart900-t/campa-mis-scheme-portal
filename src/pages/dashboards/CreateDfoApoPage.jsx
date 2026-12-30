@@ -22,6 +22,7 @@ import CloseIcon from "@mui/icons-material/Close";
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
 import RemoveIcon from "@mui/icons-material/Remove";
 import { apiUrls } from "../../api/urls";
+import { useMajorObjectives } from "../../features/scheme-proposal/useMajorObjectives";
 
 const green = "#0b503b";
 const unitOptions = ["Hectare", "Kilometer", "Cubic Meter", "Square Meter", "Number", "Kg/MTs", "RMT"];
@@ -308,6 +309,7 @@ function CreateDfoApoPage({
 }) {
   const [searchParams] = useSearchParams();
   const schemeId = searchParams.get("schemeId");
+  const { objectives, objectivesLoading, objectivesError, retryObjectives } = useMajorObjectives(schemeId);
   const [proposal, setProposal] = useState({ schemeId: null, options: [], error: "" });
   const [selectionState, setSelectionState] = useState({ schemeId: null, ids: {} });
   const [selectionError, setSelectionError] = useState("");
@@ -408,6 +410,13 @@ function CreateDfoApoPage({
         {!isLoadingProposal && !proposal.error && proposedComponents.length === 0 && (
           <Alert severity="warning">No proposed components are available for this scheme.</Alert>
         )}
+        {objectivesLoading && <Alert severity="info">Loading major objectives...</Alert>}
+        {objectivesError && (
+          <Alert severity="error" action={<Button type="button" color="inherit" size="small" onClick={retryObjectives}>Retry</Button>}>
+            Unable to load major objectives: {objectivesError}
+          </Alert>
+        )}
+        {!objectivesLoading && !objectivesError && objectives.length === 0 && <Alert severity="info">No major objectives are available for this scheme.</Alert>}
         {components.map((component, componentIndex) => {
           const selectedComponent = findSelection(proposedComponents, component.name, selectedIds[`component:${component.id}`]);
           return (
@@ -416,11 +425,25 @@ function CreateDfoApoPage({
               variant="outlined"
               sx={{ overflow: "hidden", borderColor: "#1a6048", borderRadius: 2, bgcolor: "#eff6f2" }}
             >
-              <Box sx={{ px: 2, py: 1, bgcolor: green, color: "#fff" }}>
-                <Typography sx={{ fontSize: 14, fontWeight: 700 }}>
-                  Component {componentIndex + 1}
-                  {component.name.trim() ? `: ${component.name}` : ""}
-                </Typography>
+              <Box sx={{ px: 2, py: 1, bgcolor: green, color: "#fff", display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
+                <Typography sx={{ fontSize: 14, fontWeight: 700 }}>Objective{componentIndex + 1} : </Typography>
+                <TextField
+                  select
+                  size="small"
+                  value={component.majorObjective}
+                  onChange={(event) => updateComponentField(component.id, "majorObjective", event.target.value)}
+                  disabled={objectivesLoading || Boolean(objectivesError)}
+                  slotProps={{ select: { displayEmpty: true, inputProps: { "aria-label": `Objective ${componentIndex + 1}` } } }}
+                  sx={{ ...textInputSx, width: { xs: "100%", sm: 300 } }}
+                >
+                  <MenuItem value="" sx={menuItemSx}>Select major objective</MenuItem>
+                  {component.majorObjective && !objectives.some((objective) => objective.majorObjective === component.majorObjective) && (
+                    <MenuItem value={component.majorObjective} sx={menuItemSx}>{component.majorObjective} (unavailable)</MenuItem>
+                  )}
+                  {objectives.map((objective) => (
+                    <MenuItem key={objective.objectiveId} value={objective.majorObjective} sx={menuItemSx}>{objective.majorObjective}</MenuItem>
+                  ))}
+                </TextField>
               </Box>
 
               <Box sx={{ p: { xs: 1.25, md: 1.75 } }}>

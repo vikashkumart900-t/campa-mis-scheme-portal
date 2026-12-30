@@ -23,6 +23,7 @@ import CloseIcon from "@mui/icons-material/Close";
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
 import RemoveIcon from "@mui/icons-material/Remove";
 import { apiUrls } from "../../../api/urls";
+import { useMajorObjectives } from "../useMajorObjectives";
 
 const green = "#0b503b";
 const unitTypes = ["Hectare", "Kilometer", "Square Meter", "Cubic Meter", "Number", "Kg/MTs", "RMT"];
@@ -60,7 +61,7 @@ const createSubActivity = (id, yearCount) => ({
 });
 const createActivity = (id) => ({ id, name: "", subActivities: [] });
 const createComponent = (id, yearCount) => ({
-  id, name: "", unit: "", unitType: "", justification: "",
+  id, name: "", majorObjective: "", unit: "", unitType: "", justification: "",
   targets: Array.from({ length: yearCount }, createTarget),
   activities: []
 });
@@ -84,6 +85,7 @@ function buildAnnualPlanPayload(years, components) {
     years: years.map((yearNumber) => ({ yearNumber, yearLabel: `Year ${yearNumber}` })),
     components: components.map((component, componentIndex) => ({
       componentName: component.name.trim(),
+      majorObjective: component.majorObjective,
       unit: component.unit.trim(),
       unitType: String(component.unitType ?? ""),
       justification: component.justification.trim(),
@@ -153,10 +155,14 @@ function mapApoResponse(data, activityLabel) {
       if (!Array.isArray(component.activities)) {
         throw new Error(`The ${apiName} returned invalid activities.`);
       }
+      if (component.majorObjective != null && typeof component.majorObjective !== "string") {
+        throw new Error(`The ${apiName} returned an invalid major objective.`);
+      }
       return {
         ...mapRow(component),
         id: `state-loaded-component-${componentIndex}`,
         name: String(component.componentName ?? ""),
+        majorObjective: component.majorObjective ?? "",
         activities: ordered(component.activities).map((activity, activityIndex) => {
           if (!Array.isArray(activity.subActivities)) {
             throw new Error(`The ${apiName} returned invalid sub-activities.`);
@@ -218,7 +224,7 @@ function TargetCells({ targets, years, unit, onChange }) {
   ]);
 }
 
-const AnnualPlanForm = forwardRef(function AnnualPlanForm({ type, schemeId, isSaving, onSavingChange }, ref) {
+const AnnualPlanForm = forwardRef(function AnnualPlanForm({ type, schemeId, isSaving, onSavingChange, objectives, objectivesLoading, objectivesError }, ref) {
   const activityLabel = type === "central" ? "Central" : "State";
   const [years, setYears] = useState([1]);
   const [components, setComponents] = useState([]);
@@ -447,8 +453,25 @@ const AnnualPlanForm = forwardRef(function AnnualPlanForm({ type, schemeId, isSa
       <Stack spacing={1.75}>
         {components.map((component, componentIndex) => (
           <Paper key={component.id} variant="outlined" sx={{ overflow: "hidden", borderColor: "#1a6048", borderRadius: 2, bgcolor: "#eff6f2" }}>
-            <Box sx={{ px: 2, py: 1, bgcolor: green, color: "#fff" }}>
-              <Typography sx={{ fontSize: 14, fontWeight: 700 }}>Component {componentIndex + 1}{component.name.trim() ? `: ${component.name}` : ""}</Typography>
+            <Box sx={{ px: 2, py: 1, bgcolor: green, color: "#fff", display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
+              <Typography sx={{ fontSize: 14, fontWeight: 700 }}>Objective{componentIndex + 1} : </Typography>
+              <TextField
+                select
+                size="small"
+                value={component.majorObjective}
+                onChange={(event) => updateField(component.id, "majorObjective", event.target.value)}
+                disabled={objectivesLoading || Boolean(objectivesError)}
+                slotProps={{ select: { displayEmpty: true, inputProps: { "aria-label": `Objective ${componentIndex + 1}` } } }}
+                sx={{ ...textInputSx, width: { xs: "100%", sm: 300 } }}
+              >
+                <MenuItem value="" sx={menuItemSx}>Select major objective</MenuItem>
+                {component.majorObjective && !objectives.some((objective) => objective.majorObjective === component.majorObjective) && (
+                  <MenuItem value={component.majorObjective} sx={menuItemSx}>{component.majorObjective} (unavailable)</MenuItem>
+                )}
+                {objectives.map((objective) => (
+                  <MenuItem key={objective.objectiveId} value={objective.majorObjective} sx={menuItemSx}>{objective.majorObjective}</MenuItem>
+                ))}
+              </TextField>
             </Box>
             <Box sx={{ p: { xs: 1.25, md: 1.75 } }}>
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 1fr) auto" }, alignItems: { xs: "stretch", md: "center" }, gap: 1 }}>
@@ -538,6 +561,8 @@ const ComponentActivityStep = forwardRef(function ComponentActivityStep({ scheme
   const [activeTab, setActiveTab] = useState("central");
   const centralFormRef = useRef(null);
   const stateFormRef = useRef(null);
+  const { objectives, objectivesLoading, objectivesError, retryObjectives } = useMajorObjectives(schemeId);
+
   useImperativeHandle(ref, () => ({
     save: async () => (activeTab === "state" ? stateFormRef : centralFormRef).current.submit(),
     isStateTab: () => activeTab === "state"
@@ -562,11 +587,18 @@ const ComponentActivityStep = forwardRef(function ComponentActivityStep({ scheme
         <Tab value="central" label="Central Activities" disabled={isSaving} />
         <Tab value="state" label="State Activities" disabled={isSaving} />
       </Tabs>
+      {objectivesLoading && <Alert severity="info" sx={{ mb: 1.5 }}>Loading major objectives...</Alert>}
+      {objectivesError && (
+        <Alert severity="error" sx={{ mb: 1.5 }} action={<Button type="button" color="inherit" size="small" onClick={retryObjectives}>Retry</Button>}>
+          Unable to load major objectives: {objectivesError}
+        </Alert>
+      )}
+      {!objectivesLoading && !objectivesError && objectives.length === 0 && <Alert severity="info" sx={{ mb: 1.5 }}>No major objectives are available for this scheme.</Alert>}
       <Box role="tabpanel" hidden={activeTab !== "central"}>
-        <AnnualPlanForm ref={centralFormRef} type="central" schemeId={schemeId} isSaving={isSaving} onSavingChange={onSavingChange} />
+        <AnnualPlanForm ref={centralFormRef} type="central" schemeId={schemeId} isSaving={isSaving} onSavingChange={onSavingChange} objectives={objectives} objectivesLoading={objectivesLoading} objectivesError={objectivesError} />
       </Box>
       <Box role="tabpanel" hidden={activeTab !== "state"}>
-        <AnnualPlanForm ref={stateFormRef} type="state" schemeId={schemeId} isSaving={isSaving} onSavingChange={onSavingChange} />
+        <AnnualPlanForm ref={stateFormRef} type="state" schemeId={schemeId} isSaving={isSaving} onSavingChange={onSavingChange} objectives={objectives} objectivesLoading={objectivesLoading} objectivesError={objectivesError} />
       </Box>
     </Box>
   );
