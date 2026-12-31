@@ -21,6 +21,7 @@ import UserManual from "./pages/UserManual";
 import Login from "./pages/Login";
 import ForgotPassword from "./pages/ForgotPassword";
 import UserDashboard from "./pages/UserDashboard";
+import IAProposalListing from "./pages/dashboards/IAProposalListing";
 import PdProposalListingPage from "./pages/dashboards/PdProposalListingPage";
 import PdStateApoPage from "./pages/dashboards/PdStateApoPage";
 import PdCentralApoPage from "./pages/dashboards/PdCentralApoPage";
@@ -283,6 +284,11 @@ function CentralApoRoute() {
   return userType === "programDivision" ? <PdCentralApoPage /> : <UserDashboard />;
 }
 
+function ProposalListingRoute() {
+  const { userType } = useParams();
+  return userType === "implementingAgency" ? <IAProposalListing /> : <PdProposalListingPage />;
+}
+
 function App() {
   return (
     <Routes>
@@ -296,7 +302,7 @@ function App() {
       <Route path="/reports" element={<ReportsAnalytics />} />
       <Route path="/user-manual" element={<UserManual />} />
       <Route path="/dashboard/:userType/inventory" element={<UserDashboard />} />
-      <Route path="/dashboard/:userType/proposals" element={<PdProposalListingPage />} />
+      <Route path="/dashboard/:userType/proposals" element={<ProposalListingRoute />} />
       <Route path="/dashboard/:userType/state-apo" element={<StateApoRoute />} />
       <Route path="/dashboard/:userType/campa-state-apo" element={<CampaStateApoPage />} />
       <Route path="/dashboard/:userType/create" element={<UserDashboard />} />

@@ -53,6 +53,8 @@ export const apiUrls = {
   fetchCwlwDfoListing: (schemeId) => `${afterLoginBaseUrl}/fetch-cwlw-listing/${encodeURIComponent(schemeId)}`,///////
   cwlwDecision: `${afterLoginBaseUrl}/state/apo/decision`,
   fetchPdCampaDfoListing: (schemeId) => `${afterLoginBaseUrl}/fetch-pd-campa-listing/${encodeURIComponent(schemeId)}`,
+  schemeCentralDashboardCounts: `${afterLoginBaseUrl}/scheme-central/dashboard-counts`,
+  getAllIAProposal: `${afterLoginBaseUrl}/getAllIAProposal`,
   apoPdf: (schemeId, officeId) => `${afterLoginBaseUrl}/apo-pdf/${encodeURIComponent(schemeId)}/${encodeURIComponent(officeId)}`,
   getListingProposalById: (schemeId) => `${afterLoginBaseUrl}/getListingProposalById/${encodeURIComponent(schemeId)}`,
   schemeRoleStatusById: (schemeId) => `${afterLoginBaseUrl}/schemeRoleStatusByID/${encodeURIComponent(schemeId)}`,

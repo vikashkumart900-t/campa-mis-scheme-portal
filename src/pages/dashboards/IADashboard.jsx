@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   AppBar,
   Alert,
@@ -13,6 +13,7 @@ import {
   Divider,
   Drawer,
   IconButton,
+  InputAdornment,
   List,
   ListItemButton,
   ListItemIcon,
@@ -37,7 +38,11 @@ import {
 import AccountBalanceOutlinedIcon from "@mui/icons-material/AccountBalanceOutlined";
 import AddCircleOutlineOutlinedIcon from "@mui/icons-material/AddCircleOutlineOutlined";
 import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
+import CheckCircleOutlinedIcon from "@mui/icons-material/CheckCircleOutlined";
 import DashboardOutlinedIcon from "@mui/icons-material/DashboardOutlined";
+import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
+import HourglassEmptyIcon from "@mui/icons-material/HourglassEmpty";
+import KeyboardReturnIcon from "@mui/icons-material/KeyboardReturn";
 import LogoutIcon from "@mui/icons-material/Logout";
 import MenuIcon from "@mui/icons-material/Menu";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
@@ -49,40 +54,55 @@ import { logoutAndNavigate } from "../../api/logout";
 import { openProposalPdfPreview } from "../../api/proposalPdf";
 
 const drawerWidth = 256;
-const actionButtonSx = {
-  minWidth: 0,
-  px: 1,
-  py: 0.35,
-  borderRadius: 1,
-  borderColor: "#16813b",
-  color: "#08752c",
-  fontSize: 11,
-  fontWeight: 700,
-  textTransform: "none",
-  "&:hover": { borderColor: "#0f6b30", bgcolor: "#f3fbf5" }
+
+const summaryCards = [
+  { key: "total", label: "Total Proposals", icon: DescriptionOutlinedIcon, background: "#eaf3ff", iconBackground: "#d5e9ff", color: "#1565c0" },
+  { key: "pending", label: "Under Review", icon: HourglassEmptyIcon, background: "#fff6e6", iconBackground: "#ffebc2", color: "#b76e00" },
+  { key: "approved", label: "Approved", icon: CheckCircleOutlinedIcon, background: "#e7f5ed", iconBackground: "#ccebd8", color: "#08752c" },
+  { key: "returned", label: "Returned", icon: KeyboardReturnIcon, background: "#fdecee", iconBackground: "#fbd7da", color: "#c62828" }
+];
+
+const dashboardColumns = [
+  "S. No.",
+  "Scheme Title",
+  "Proposal ID",
+  "Scheme Duration",
+  "Total Outlay (RS)",
+  "Submission Date",
+  "Status",
+  "Tracking",
+  "Actions"
+];
+
+const normalizeStatus = (value) => {
+  const status = typeof value === "string" ? value.trim().toUpperCase() : "";
+  return ["RETURNED", "REVERTED", "REJECTED"].includes(status) ? "RETURNED" : status;
 };
 
-const getStatusDisplay = (campaStatus) => {
-  const statusMap = {
-    PENDING: { label: "View", color: "warning" },
+const statusDisplay = (value) => {
+  const status = normalizeStatus(value);
+  const statuses = {
+    PENDING: { label: "Under Review", color: "warning" },
     APPROVED: { label: "Approved", color: "success" },
-    REJECTED: { label: "Returned", color: "error" },
-    RETURNED: { label: "Returned", color: "error" }
+    RETURNED: { label: "Returned", color: "error" },
+    SUBMITTED: { label: "Submitted", color: "info" }
   };
-  return statusMap[campaStatus] || { label: campaStatus, color: "default" };
+  return statuses[status] || { label: value || "—", color: "default" };
+};
+
+const getSubmissionYear = (value) => {
+  const datePart = value?.slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(datePart || "")) return "";
+  const date = new Date(`${datePart}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === datePart
+    ? datePart.slice(0, 4)
+    : "";
 };
 
 const formatSubmissionDate = (value) => {
-  if (!value) {
-    return "N/A";
-  }
-
-  const dateValue = String(value).slice(0, 10);
-  const date = new Date(`${dateValue}T00:00:00`);
-  if (Number.isNaN(date.getTime())) {
-    return String(value);
-  }
-
+  if (!value) return "—";
+  if (!getSubmissionYear(value)) return value;
+  const date = new Date(`${value.slice(0, 10)}T00:00:00`);
   return new Intl.DateTimeFormat("en-IN", {
     day: "2-digit",
     month: "short",
@@ -90,432 +110,325 @@ const formatSubmissionDate = (value) => {
   }).format(date);
 };
 
-function MyProposalsTable() {
-  const [page, setPage] = useState(0);
-  const [rowsPerPage, setRowsPerPage] = useState(5);
-  const [searchText, setSearchText] = useState("");
-  const [anchorEl, setAnchorEl] = useState(null);
-  const [selectedProposal, setSelectedProposal] = useState(null);
-  const [proposalsData, setProposalsData] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [pdfLoading, setPdfLoading] = useState(false);
-  const [pdfError, setPdfError] = useState("");
-  const [openStatusDialog, setOpenStatusDialog] = useState(false);
-  const [selectedStatusProposal, setSelectedStatusProposal] = useState(null);
+const isValidProposal = (proposal) => {
+  if (!proposal || typeof proposal !== "object" || Array.isArray(proposal)) return false;
+  const textFields = ["schemeName", "proposalId", "schemeDuration", "submissionDate", "iaStatus", "hodStatus", "pdStatus", "campaStatus"];
+  return textFields.every((field) => proposal[field] == null || typeof proposal[field] === "string")
+    && (proposal.schemeId == null || ["string", "number"].includes(typeof proposal.schemeId))
+    && (proposal.proposedFinancialOutlay == null || (
+      ["string", "number"].includes(typeof proposal.proposedFinancialOutlay)
+      && String(proposal.proposedFinancialOutlay).trim() !== ""
+      && Number.isFinite(Number(proposal.proposedFinancialOutlay))
+    ));
+};
+
+function IADashboardOverview() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-
-  const schemeId = searchParams.get("schemeId");
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(5);
+  const [counts, setCounts] = useState(null);
+  const [countsLoading, setCountsLoading] = useState(true);
+  const [countsError, setCountsError] = useState("");
+  const [countsRefreshKey, setCountsRefreshKey] = useState(0);
+  const [proposals, setProposals] = useState([]);
+  const [proposalsLoading, setProposalsLoading] = useState(true);
+  const [proposalsError, setProposalsError] = useState("");
+  const [proposalsRefreshKey, setProposalsRefreshKey] = useState(0);
+  const [searchText, setSearchText] = useState("");
+  const [yearFilter, setYearFilter] = useState("");
+  const [schemeNameFilter, setSchemeNameFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [trackingProposal, setTrackingProposal] = useState(null);
+  const [menuAnchor, setMenuAnchor] = useState(null);
+  const [selectedProposal, setSelectedProposal] = useState(null);
+  const [pdfLoading, setPdfLoading] = useState(false);
+  const [pdfError, setPdfError] = useState("");
 
   useEffect(() => {
-    const fetchProposal = async () => {
+    const controller = new AbortController();
+
+    const fetchCounts = async () => {
+      setCountsLoading(true);
+      setCountsError("");
+      setCounts(null);
       try {
-        if (!schemeId) {
-          throw new Error("No scheme ID provided");
-        }
-
-        setLoading(true);
         const token = sessionStorage.getItem("campaJwt");
-        const requestOptions = {
+        if (!token) {
+          throw new Error("Your session has expired. Please sign in again.");
+        }
+
+        const response = await fetch(apiUrls.schemeCentralDashboardCounts, {
           method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json"
-          }
-        };
-        const [response, roleStatusResponse] = await Promise.all([
-          fetch(apiUrls.getListingProposalById(schemeId), requestOptions),
-          fetch(apiUrls.schemeRoleStatusById(schemeId), requestOptions)
-        ]);
-
+          headers: { Authorization: `Bearer ${token}` },
+          signal: controller.signal
+        });
         if (!response.ok) {
-          throw new Error(`Failed to fetch proposal: ${response.status}`);
-        }
-        if (!roleStatusResponse.ok) {
-          throw new Error(`Failed to fetch proposal role status: ${roleStatusResponse.status}`);
+          throw new Error(`Request failed with status ${response.status}`);
         }
 
-        const [data, roleStatusData] = await Promise.all([response.json(), roleStatusResponse.json()]);
-        console.log("Proposal Data:", data);
-        const statusData = { ...data, ...roleStatusData };
-
-        const statusDisplay = getStatusDisplay(statusData.campaStatus);
-        const mappedProposal = {
-          sno: 1,
-          schemeId: data.schemeId,
-          schemeName: data.schemeName,
-          proposalId: data.proposalId,
-          schemeDuration: data.schemeDuration,
-          proposedFinancialOutlay: data.proposedFinancialOutlay.toFixed(2),
-          campaStatus: statusData.campaStatus,
-          campaUpdatedAt: statusData.campaUpdatedAt,
-          hodStatus: statusData.hodStatus,
-          hodUpdatedAt: statusData.hodUpdatedAt,
-          pdStatus: statusData.pdStatus,
-          pdUpdatedAt: statusData.pdUpdatedAt,
-          status: statusDisplay.label,
-          statusColor: statusDisplay.color
+        const data = await response.json();
+        const proposal = data?.schemeProposal;
+        const nextCounts = {
+          total: proposal?.iaSubmitted,
+          pending: proposal?.hod?.pending,
+          approved: proposal?.hod?.approved,
+          returned: proposal?.hod?.returned
         };
-
-        setProposalsData([mappedProposal]);
-        setError(null);
-      } catch (err) {
-        console.error("Error fetching proposal:", err);
-        setError(err.message);
-        setProposalsData([]);
+        if (Object.values(nextCounts).some((value) => !Number.isSafeInteger(value) || value < 0)) {
+          throw new Error("The dashboard counts API returned invalid proposal counts.");
+        }
+        setCounts(nextCounts);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setCountsError(error.message);
+        }
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setCountsLoading(false);
+        }
       }
     };
 
-    fetchProposal();
-  }, [schemeId]);
+    fetchCounts();
+    return () => controller.abort();
+  }, [countsRefreshKey]);
 
-  const handleChangePage = (event, newPage) => {
-    setPage(newPage);
-  };
+  useEffect(() => {
+    const controller = new AbortController();
+    const fetchProposals = async () => {
+      setProposalsLoading(true);
+      setProposalsError("");
+      try {
+        const token = sessionStorage.getItem("campaJwt");
+        if (!token) {
+          throw new Error("Your session has expired. Please sign in again.");
+        }
+        const response = await fetch(apiUrls.getAllIAProposal, {
+          method: "GET",
+          headers: { Authorization: `Bearer ${token}` },
+          signal: controller.signal
+        });
+        if (!response.ok) {
+          throw new Error(`Request failed with status ${response.status}`);
+        }
+        const data = await response.json();
+        if (!Array.isArray(data) || !data.every(isValidProposal)) {
+          throw new Error("The proposals API returned an invalid response.");
+        }
+        if (!controller.signal.aborted) {
+          setProposals(data);
+          setSearchText("");
+          setYearFilter("");
+          setSchemeNameFilter("");
+          setStatusFilter("");
+          setPage(0);
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setProposals([]);
+          setProposalsError(error.message);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setProposalsLoading(false);
+        }
+      }
+    };
+    fetchProposals();
+    return () => controller.abort();
+  }, [proposalsRefreshKey]);
 
-  const handleChangeRowsPerPage = (event) => {
-    setRowsPerPage(parseInt(event.target.value, 10));
-    setPage(0);
-  };
-
-  const handleMenuOpen = (event, proposal) => {
-    setAnchorEl(event.currentTarget);
-    setSelectedProposal(proposal);
-  };
-
-  const handleMenuClose = () => {
-    setAnchorEl(null);
+  const filteredProposals = proposals.filter((proposal) => {
+    const search = searchText.trim().toLowerCase();
+    return (!search || String(proposal.schemeName ?? "").toLowerCase().includes(search) || String(proposal.proposalId ?? "").toLowerCase().includes(search))
+      && (!yearFilter || getSubmissionYear(proposal.submissionDate) === yearFilter)
+      && (!schemeNameFilter || proposal.schemeName === schemeNameFilter)
+      && (!statusFilter || normalizeStatus(proposal.hodStatus) === statusFilter);
+  });
+  const submissionYears = [...new Set(proposals.map((proposal) => getSubmissionYear(proposal.submissionDate)).filter(Boolean))].sort().reverse();
+  const schemeNames = [...new Set(proposals.map((proposal) => proposal.schemeName).filter((name) => typeof name === "string" && name))];
+  const proposalStatuses = [...new Set(proposals.map((proposal) => normalizeStatus(proposal.hodStatus)).filter(Boolean))];
+  const displayedProposals = filteredProposals.slice(page * rowsPerPage, (page + 1) * rowsPerPage);
+  const filtersDisabled = proposalsLoading || Boolean(proposalsError);
+  const closeMenu = () => {
+    setMenuAnchor(null);
     setSelectedProposal(null);
   };
-
-  const handleEditProposal = () => {
-    const proposalParams = new URLSearchParams(searchParams);
-    proposalParams.set("schemeId", String(selectedProposal.schemeId));
-    navigate(`/dashboard/implementingAgency/new-proposal?${proposalParams.toString()}`);
-    handleMenuClose();
-  };
-
   const handleViewProposal = async () => {
-    const selectedSchemeId = selectedProposal.schemeId;
-    handleMenuClose();
+    const schemeId = selectedProposal.schemeId;
+    closeMenu();
     setPdfError("");
     setPdfLoading(true);
     try {
-      await openProposalPdfPreview(selectedSchemeId);
-    } catch (err) {
-      setPdfError(err.message);
+      await openProposalPdfPreview(schemeId);
+    } catch (error) {
+      setPdfError(error.message);
     } finally {
       setPdfLoading(false);
     }
   };
-
-  const handleViewStatus = (proposal) => {
-    setSelectedStatusProposal(proposal);
-    setOpenStatusDialog(true);
+  const handleEditProposal = () => {
+    const params = new URLSearchParams(searchParams);
+    params.set("schemeId", String(selectedProposal.schemeId));
+    navigate(`/dashboard/implementingAgency/new-proposal?${params.toString()}`);
+    closeMenu();
   };
-
-  const handleCloseStatusDialog = () => {
-    setOpenStatusDialog(false);
-    setSelectedStatusProposal(null);
-  };
-
-  const filteredProposals = proposalsData.filter((proposal) =>
-    proposal.schemeName.toLowerCase().includes(searchText.toLowerCase()) ||
-    proposal.proposalId.toLowerCase().includes(searchText.toLowerCase())
-  );
-
-  const displayedProposals = filteredProposals.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
 
   return (
-    <Paper elevation={0} sx={{ borderRadius: 1, bgcolor: "#fff", overflow: "hidden" }}>
-      <Stack sx={{ p: { xs: 2, md: 3 } }} spacing={2}>
-        <Stack direction={{ xs: "column", sm: "row" }} alignItems="center" justifyContent="space-between" spacing={2}>
-          <Typography component="h2" sx={{ fontSize: 18, fontWeight: 700, color: "#23332d" }}>
-            My Proposals ({proposalsData.length})
-          </Typography>
-        </Stack>
+    <Stack spacing={2.5}>
+      <Box>
+        <Typography component="h2" sx={{ fontSize: 18, fontWeight: 700, color: "#23332d" }}>
+          Central IA Dashboard
+        </Typography>
+        <Typography sx={{ mt: 0.5, fontSize: 13, color: "#6a8176" }}>
+          Manage your scheme proposals, ongoing schemes and completed schemes. Create a new proposal, track approvals and view implementation status.
+        </Typography>
+      </Box>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", lg: "repeat(4, 1fr)" }, gap: 2 }}>
+        {summaryCards.map(({ key, label, icon: Icon, background, iconBackground, color }) => (
+          <Paper key={label} elevation={0} sx={{ display: "flex", alignItems: "center", gap: 1.5, p: 2, bgcolor: background, borderRadius: 2 }}>
+            <Box sx={{ display: "grid", placeItems: "center", width: 42, height: 42, borderRadius: 1.5, bgcolor: iconBackground, color }}>
+              <Icon />
+            </Box>
+            <Box>
+              <Typography sx={{ fontSize: 12, fontWeight: 700, color }}>{label}</Typography>
+              <Typography sx={{ fontSize: 22, fontWeight: 700, lineHeight: 1.2, color }} aria-label={`${label}: ${countsLoading ? "loading" : counts ? counts[key] : "unavailable"}`}>
+                {countsLoading ? "…" : counts ? counts[key] : "—"}
+              </Typography>
+            </Box>
+          </Paper>
+        ))}
+      </Box>
+      {countsError && (
+        <Alert severity="error" sx={{ fontSize: 13 }} action={<Button color="inherit" size="small" onClick={() => setCountsRefreshKey((key) => key + 1)}>Retry</Button>}>
+          Unable to load dashboard counts: {countsError}
+        </Alert>
+      )}
 
-        {pdfError && <Alert severity="error" role="alert">{pdfError}</Alert>}
-
-        <TextField
-          placeholder="Search by scheme name or proposal ID..."
-          size="small"
-          value={searchText}
-          onChange={(e) => {
-            setSearchText(e.target.value);
-            setPage(0);
-          }}
-          InputProps={{
-            startAdornment: <SearchIcon sx={{ mr: 1, color: "#999" }} />
-          }}
-          sx={{
-            "& .MuiOutlinedInput-root": {
-              bgcolor: "#f9faf9",
-              borderRadius: 0.75,
-              fontSize: 13
-            }
-          }}
-        />
-      </Stack>
-
-      <TableContainer>
-        <Table sx={{ minWidth: 650 }}>
-          <TableHead>
-            <TableRow sx={{ bgcolor: "#174b35", borderBottom: "2px solid #e1e9e3" }}>
-              <TableCell sx={{ py: 2, px: 2.5, fontWeight: 700, color: "#fff", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5 }}>
-                S. No.
-              </TableCell>
-              <TableCell sx={{ py: 2, px: 2.5, fontWeight: 700, color: "#fff", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5 }}>
-                Scheme Name
-              </TableCell>
-              <TableCell sx={{ py: 2, px: 2.5, fontWeight: 700, color: "#fff", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5 }}>
-                Proposal ID
-              </TableCell>
-              <TableCell sx={{ py: 2, px: 2.5, fontWeight: 700, color: "#fff", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5 }}>
-                Scheme Duration
-              </TableCell>
-              <TableCell sx={{ py: 2, px: 2.5, fontWeight: 700, color: "#fff", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5 }}>
-                Total Outlay
-              </TableCell>
-              <TableCell sx={{ py: 2, px: 2.5, fontWeight: 700, color: "#fff", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5 }}>
-                Status
-              </TableCell>
-              <TableCell align="center" sx={{ py: 2, px: 2.5, fontWeight: 700, color: "#fff", fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5 }}>
-                Actions
-              </TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {loading ? (
-              <TableRow>
-                <TableCell colSpan={7} align="center" sx={{ py: 3, color: "#6a8176" }}>
-                  Loading proposals...
-                </TableCell>
-              </TableRow>
-            ) : error ? (
-              <TableRow>
-                <TableCell colSpan={7} align="center" sx={{ py: 3, color: "#c62828" }}>
-                  Error loading proposals: {error}
-                </TableCell>
-              </TableRow>
-            ) : displayedProposals.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={7} align="center" sx={{ py: 3, color: "#6a8176" }}>
-                  No proposals found
-                </TableCell>
-              </TableRow>
-            ) : (
-              displayedProposals.map((proposal) => (
-                <TableRow key={proposal.schemeId} sx={{ borderBottom: "1px solid #e1e9e3", "&:hover": { bgcolor: "#f9faf9" } }}>
-                  <TableCell sx={{ py: 2.5, px: 2.5, fontSize: 13, color: "#23332d", fontWeight: 500 }}>
-                    {proposal.sno}
-                  </TableCell>
-                  <TableCell sx={{ py: 2.5, px: 2.5, fontSize: 13, color: "#23332d", fontWeight: 500 }}>
-                    {proposal.schemeName}
-                  </TableCell>
-                  <TableCell sx={{ py: 2.5, px: 2.5, fontSize: 13, color: "#46564e" }}>
-                    {proposal.proposalId}
-                  </TableCell>
-                  <TableCell sx={{ py: 2.5, px: 2.5, fontSize: 13, color: "#46564e" }}>
-                    {proposal.schemeDuration}
-                  </TableCell>
-                  <TableCell sx={{ py: 2.5, px: 2.5, fontSize: 13, color: "#46564e" }}>
-                    {proposal.proposedFinancialOutlay}
-                  </TableCell>
-                  <TableCell sx={{ py: 2.5, px: 2.5 }}>
-                    <Button
-                      size="small"
-                      onClick={() => handleViewStatus(proposal)}
-                      startIcon={<VisibilityOutlinedIcon sx={{ fontSize: 15 }} />}
-                      variant="outlined"
-                      sx={actionButtonSx}
-                    >
-                      View
-                    </Button>
-                  </TableCell>
-                  <TableCell align="center" sx={{ py: 2.5, px: 2.5 }}>
-                    <IconButton
-                      size="small"
-                      disabled={pdfLoading}
-                      onClick={(e) => handleMenuOpen(e, proposal)}
-                      sx={{ color: "#46564e" }}
-                    >
-                      <MoreVertIcon fontSize="small" />
-                    </IconButton>
-                  </TableCell>
-                </TableRow>
-              ))
+      <Paper elevation={0} sx={{ border: "1px solid #e1e9e3", borderRadius: 2, overflow: "hidden" }}>
+        <Box>
+          <Stack spacing={2} sx={{ p: { xs: 2, md: 3 } }}>
+            {proposalsError && (
+              <Alert severity="error" sx={{ fontSize: 13 }} action={<Button color="inherit" size="small" onClick={() => setProposalsRefreshKey((key) => key + 1)}>Retry</Button>}>
+                Unable to load proposals: {proposalsError}
+              </Alert>
             )}
-          </TableBody>
-        </Table>
-      </TableContainer>
+            {pdfError && <Alert severity="error" sx={{ fontSize: 13 }}>{pdfError}</Alert>}
+            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", lg: "minmax(220px, 2fr) repeat(3, minmax(140px, 1fr)) auto" }, alignItems: "end", gap: 1.5, "& .MuiInputBase-root, & .MuiInputLabel-root, & .MuiButton-root": { fontSize: 13 } }}>
+              <TextField
+                disabled={filtersDisabled}
+                size="small"
+                placeholder="Search by Scheme Title or Proposal ID"
+                value={searchText}
+                onChange={(event) => { setSearchText(event.target.value); setPage(0); }}
+                slotProps={{
+                  htmlInput: { "aria-label": "Search by scheme title or proposal ID" },
+                  input: { startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small" /></InputAdornment> }
+                }}
+              />
+              <TextField disabled={filtersDisabled} select label="Year" value={yearFilter} onChange={(event) => { setYearFilter(event.target.value); setPage(0); }} size="small" slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}>
+                <MenuItem value="">All Years</MenuItem>
+                {submissionYears.map((year) => <MenuItem key={year} value={year}>{year}</MenuItem>)}
+              </TextField>
+              <TextField disabled={filtersDisabled} select label="Scheme Name" value={schemeNameFilter} onChange={(event) => { setSchemeNameFilter(event.target.value); setPage(0); }} size="small" slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}>
+                <MenuItem value="">All Scheme Names</MenuItem>
+                {schemeNames.map((name) => <MenuItem key={name} value={name}>{name}</MenuItem>)}
+              </TextField>
+              <TextField disabled={filtersDisabled} select label="Scheme Status" value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setPage(0); }} size="small" slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}>
+                <MenuItem value="">All Status</MenuItem>
+                {proposalStatuses.map((status) => <MenuItem key={status} value={status}>{statusDisplay(status).label}</MenuItem>)}
+              </TextField>
+              <Button disabled={filtersDisabled} onClick={() => { setSearchText(""); setYearFilter(""); setSchemeNameFilter(""); setStatusFilter(""); setPage(0); }} sx={{ textTransform: "none", whiteSpace: "nowrap" }}>Clear Filters</Button>
+            </Box>
+          </Stack>
 
-      <TablePagination
-        rowsPerPageOptions={[5, 10, 25]}
-        component="div"
-        count={filteredProposals.length}
-        rowsPerPage={rowsPerPage}
-        page={page}
-        onPageChange={handleChangePage}
-        onRowsPerPageChange={handleChangeRowsPerPage}
-        sx={{
-          "& .MuiTablePagination-root": {
-            fontSize: 13
-          },
-          "& .MuiTablePagination-selectLabel": {
-            margin: 0
-          }
-        }}
-      />
+          <TableContainer>
+            <Table sx={{ minWidth: 1050 }}>
+              <TableHead>
+                <TableRow sx={{ bgcolor: "#174b35" }}>
+                  {dashboardColumns.map((column) => (
+                    <TableCell key={column} sx={{ py: 1.75, px: 2, color: "#fff", fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.5 }}>
+                      {column}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {proposalsLoading || proposalsError || displayedProposals.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={dashboardColumns.length} align="center" sx={{ py: 4, color: "#6a8176", fontSize: 13 }}>
+                      {proposalsLoading ? "Loading proposals..." : proposalsError ? "Proposal data is unavailable." : "No proposals found."}
+                    </TableCell>
+                  </TableRow>
+                ) : displayedProposals.map((proposal, index) => {
+                  const status = statusDisplay(proposal.hodStatus);
+                  const outlay = proposal.proposedFinancialOutlay;
+                  const validOutlay = outlay !== null && outlay !== undefined && outlay !== "" && Number.isFinite(Number(outlay));
+                  return (
+                    <TableRow key={`${proposal.schemeId ?? "missing"}-${page * rowsPerPage + index}`} sx={{ "&:hover": { bgcolor: "#f9faf9" }, "& .MuiTableCell-root": { py: 2, px: 2, fontSize: 13, color: "#46564e" } }}>
+                      <TableCell>{page * rowsPerPage + index + 1}</TableCell>
+                      <TableCell>{proposal.schemeName || "—"}</TableCell>
+                      <TableCell>{proposal.proposalId || "—"}</TableCell>
+                      <TableCell>{proposal.schemeDuration || "—"}</TableCell>
+                      <TableCell>{validOutlay ? Number(outlay).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 20 }) : "—"}</TableCell>
+                      <TableCell>{formatSubmissionDate(proposal.submissionDate)}</TableCell>
+                      <TableCell><Chip size="small" color={status.color} label={status.label} sx={{ fontSize: 11, fontWeight: 600 }} /></TableCell>
+                      <TableCell>
+                        <Button size="small" variant="outlined" startIcon={<VisibilityOutlinedIcon />} onClick={() => setTrackingProposal(proposal)} sx={{ color: "#08752c", borderColor: "#16813b", fontSize: 11, textTransform: "none" }}>View</Button>
+                      </TableCell>
+                      <TableCell>
+                        {proposal.schemeId != null && proposal.schemeId !== "" ? (
+                          <IconButton aria-label={`Actions for ${proposal.proposalId || proposal.schemeId}`} size="small" disabled={pdfLoading} onClick={(event) => { setMenuAnchor(event.currentTarget); setSelectedProposal(proposal); }}>
+                            <MoreVertIcon fontSize="small" />
+                          </IconButton>
+                        ) : "—"}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </TableContainer>
 
-      <Menu
-        anchorEl={anchorEl}
-        open={Boolean(anchorEl)}
-        onClose={handleMenuClose}
-        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-        transformOrigin={{ vertical: "top", horizontal: "right" }}
-      >
-        <MenuItem
-          onClick={handleViewProposal}
-          sx={{
-            fontSize: 13,
-            fontWeight: 500,
-            color: "#23332d"
-          }}
-        >
-          View Details
-        </MenuItem>
-        <MenuItem
-          onClick={handleEditProposal}
-          sx={{
-            fontSize: 13,
-            fontWeight: 500,
-            color: "#23332d"
-          }}
-        >
-          Edit
-        </MenuItem>
+          <TablePagination
+            component="div"
+            count={!proposalsError ? filteredProposals.length : 0}
+            page={!proposalsError ? page : 0}
+            rowsPerPage={rowsPerPage}
+            rowsPerPageOptions={[5, 10, 25]}
+            onPageChange={(_, newPage) => setPage(newPage)}
+            onRowsPerPageChange={(event) => {
+              setRowsPerPage(parseInt(event.target.value, 10));
+              setPage(0);
+            }}
+            labelDisplayedRows={!proposalsError && !proposalsLoading ? undefined : () => proposalsLoading ? "Loading..." : "Data unavailable"}
+            slotProps={{ select: { disabled: filtersDisabled } }}
+            sx={{ borderTop: "1px solid #e1e9e3", "& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows, & .MuiTablePagination-select": { fontSize: 13 }, "& .MuiTablePagination-selectLabel": { margin: 0 } }}
+          />
+        </Box>
+      </Paper>
+      <Menu anchorEl={menuAnchor} open={Boolean(menuAnchor)} onClose={closeMenu}>
+        <MenuItem onClick={handleViewProposal} sx={{ fontSize: 13 }}>View Details</MenuItem>
+        <MenuItem onClick={handleEditProposal} sx={{ fontSize: 13 }}>Edit</MenuItem>
       </Menu>
-
-      <Dialog open={openStatusDialog} onClose={handleCloseStatusDialog} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ bgcolor: "#174b35", color: "#fff", fontWeight: 700 }}>
-          Status Details
-        </DialogTitle>
-        <DialogContent sx={{ pt: 3 }}>
-          {selectedStatusProposal && (
-            <Stack spacing={2}>
-              <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", alignItems: "center", px: 1.5, py: 1.25, pt: 2, borderBottom: "1px solid #e1e9e3" }}>
-                <Typography sx={{ fontSize: 11, lineHeight: 1.2, fontWeight: 700, color: "#344457", textTransform: "uppercase" }}>Review Stage</Typography>
-                <Typography sx={{ fontSize: 11, lineHeight: 1.2, fontWeight: 700, color: "#344457", textAlign: "center", textTransform: "uppercase" }}>Status</Typography>
-                <Typography sx={{ fontSize: 11, lineHeight: 1.2, fontWeight: 700, color: "#344457", textAlign: "right", textTransform: "uppercase" }}>Last Action Date</Typography>
-              </Box>
-              <Box sx={{ display: "grid", gridTemplateColumns: "minmax(90px, 1fr) auto minmax(90px, 1fr)", gap: 1, alignItems: "center", p: 1.5, bgcolor: "#f9faf9", borderRadius: 1 }}>
-                <Typography sx={{ fontSize: 13, fontWeight: 600, color: "#6a8176" }}>
-                  CAMPA Status:
-                </Typography>
-                <Chip
-                  label={selectedStatusProposal.campaStatus}
-                  size="small"
-                  sx={{
-                    fontWeight: 600,
-                    fontSize: 11,
-                    height: 28,
-                    bgcolor:
-                      selectedStatusProposal.campaStatus === "PENDING"
-                        ? "#fff3e0"
-                        : selectedStatusProposal.campaStatus === "APPROVED"
-                          ? "#e8f5e9"
-                          : "#ffebee",
-                    color:
-                      selectedStatusProposal.campaStatus === "PENDING"
-                        ? "#e65100"
-                        : selectedStatusProposal.campaStatus === "APPROVED"
-                          ? "#2e7d32"
-                          : "#c62828"
-                  }}
-                />
-                <Typography sx={{ fontSize: 12, color: "#23332d", textAlign: "right" }}>
-                  {formatSubmissionDate(selectedStatusProposal.campaUpdatedAt)}
-                </Typography>
-              </Box>
-
-              <Box sx={{ display: "grid", gridTemplateColumns: "minmax(90px, 1fr) auto minmax(90px, 1fr)", gap: 1, alignItems: "center", p: 1.5, bgcolor: "#f9faf9", borderRadius: 1 }}>
-                <Typography sx={{ fontSize: 13, fontWeight: 600, color: "#6a8176" }}>
-                  HOD Status:
-                </Typography>
-                <Chip
-                  label={selectedStatusProposal.hodStatus}
-                  size="small"
-                  sx={{
-                    fontWeight: 600,
-                    fontSize: 11,
-                    height: 28,
-                    bgcolor:
-                      selectedStatusProposal.hodStatus === "PENDING"
-                        ? "#fff3e0"
-                        : selectedStatusProposal.hodStatus === "APPROVED"
-                          ? "#e8f5e9"
-                          : "#ffebee",
-                    color:
-                      selectedStatusProposal.hodStatus === "PENDING"
-                        ? "#e65100"
-                        : selectedStatusProposal.hodStatus === "APPROVED"
-                          ? "#2e7d32"
-                          : "#c62828"
-                  }}
-                />
-                <Typography sx={{ fontSize: 12, color: "#23332d", textAlign: "right" }}>
-                  {formatSubmissionDate(selectedStatusProposal.hodUpdatedAt)}
-                </Typography>
-              </Box>
-
-              <Box sx={{ display: "grid", gridTemplateColumns: "minmax(90px, 1fr) auto minmax(90px, 1fr)", gap: 1, alignItems: "center", p: 1.5, bgcolor: "#f9faf9", borderRadius: 1 }}>
-                <Typography sx={{ fontSize: 13, fontWeight: 600, color: "#6a8176" }}>
-                  PD Status:
-                </Typography>
-                <Chip
-                  label={selectedStatusProposal.pdStatus}
-                  size="small"
-                  sx={{
-                    fontWeight: 600,
-                    fontSize: 11,
-                    height: 28,
-                    bgcolor:
-                      selectedStatusProposal.pdStatus === "PENDING"
-                        ? "#fff3e0"
-                        : selectedStatusProposal.pdStatus === "APPROVED"
-                          ? "#e8f5e9"
-                          : "#ffebee",
-                    color:
-                      selectedStatusProposal.pdStatus === "PENDING"
-                        ? "#e65100"
-                        : selectedStatusProposal.pdStatus === "APPROVED"
-                          ? "#2e7d32"
-                          : "#c62828"
-                  }}
-                />
-                <Typography sx={{ fontSize: 12, color: "#23332d", textAlign: "right" }}>
-                  {formatSubmissionDate(selectedStatusProposal.pdUpdatedAt)}
-                </Typography>
-              </Box>
-
-              <Box sx={{ display: "flex", gap: 1, justifyContent: "flex-end", mt: 2 }}>
-                <Button
-                  onClick={handleCloseStatusDialog}
-                  variant="contained"
-                  sx={{ bgcolor: "#174b35", color: "#fff", textTransform: "none", fontWeight: 600 }}
-                >
-                  Close
-                </Button>
-              </Box>
-            </Stack>
-          )}
+      <Dialog open={Boolean(trackingProposal)} onClose={() => setTrackingProposal(null)} maxWidth="xs" fullWidth>
+        <DialogTitle sx={{ bgcolor: "#174b35", color: "#fff", fontWeight: 700 }}>Status Details</DialogTitle>
+        <DialogContent>
+          <Stack spacing={1.5} sx={{ pt: 2 }}>
+            {[["IA", "iaStatus"], ["HOD", "hodStatus"], ["PD", "pdStatus"], ["CAMPA", "campaStatus"]].map(([label, key]) => {
+              const status = statusDisplay(trackingProposal?.[key]);
+              return (
+                <Box key={key} sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", p: 1.5, bgcolor: "#f9faf9", borderRadius: 1 }}>
+                  <Typography sx={{ fontSize: 13, fontWeight: 600, color: "#6a8176" }}>{label} Status</Typography>
+                  <Chip size="small" color={status.color} label={status.label} sx={{ fontSize: 11, fontWeight: 600 }} />
+                </Box>
+              );
+            })}
+          </Stack>
         </DialogContent>
       </Dialog>
-    </Paper>
+    </Stack>
   );
 }
 
@@ -530,8 +443,9 @@ function IADashboard({ children, pageTitle = "Dashboard" }) {
   const implementingAgencyName = sessionStorage.getItem("implementingAgencyName");
   const dashboardQuery = searchParams.toString();
   const dashboardQuerySuffix = dashboardQuery ? `?${dashboardQuery}` : "";
-  const isDashboardPage = location.pathname.replace(/\/$/, "") === "/dashboard/implementingAgency";
-  const isMyProposalsPage = isDashboardPage && location.hash === "#my-proposals";
+  const pathname = location.pathname.replace(/\/$/, "");
+  const isDashboardPage = pathname === "/dashboard/implementingAgency";
+  const isMyProposalsPage = pathname === "/dashboard/implementingAgency/proposals";
   const isNewProposalPage = location.pathname.endsWith("/new-proposal");
   const isCreateIAApoPage = location.pathname.endsWith("/central-apo");
 
@@ -548,7 +462,7 @@ function IADashboard({ children, pageTitle = "Dashboard" }) {
         <ListItemButton
           component={RouterLink}
           to={`/dashboard/implementingAgency${dashboardQuerySuffix}`}
-          selected={isDashboardPage && !isMyProposalsPage}
+          selected={isDashboardPage}
           onClick={() => setMobileNavOpen(false)}
           sx={{ mb: 0.5, borderRadius: 1, color: "#fff", "&.Mui-selected": { bgcolor: "#286347" }, "&.Mui-selected:hover": { bgcolor: "#286347" } }}
         >
@@ -557,13 +471,13 @@ function IADashboard({ children, pageTitle = "Dashboard" }) {
         </ListItemButton>
         <ListItemButton
           component={RouterLink}
-          to={`/dashboard/implementingAgency${dashboardQuerySuffix}#my-proposals`}
+          to={`/dashboard/implementingAgency/proposals${dashboardQuerySuffix}`}
           selected={isMyProposalsPage}
           onClick={() => setMobileNavOpen(false)}
           sx={{ mb: 0.5, borderRadius: 1, color: "#e4efe7", "&.Mui-selected": { bgcolor: "#286347", color: "#fff" }, "&.Mui-selected:hover": { bgcolor: "#286347" } }}
         >
           <ListItemIcon sx={{ minWidth: 38, color: "inherit" }}><AssignmentOutlinedIcon fontSize="small" /></ListItemIcon>
-          <ListItemText primary="My Proposals" slotProps={{ primary: { sx: { fontSize: 11, fontWeight: 600 } } }} />
+          <ListItemText primary="My Proposals" slotProps={{ primary: { sx: { fontSize: 13, fontWeight: 600 } } }} />
         </ListItemButton>
         <ListItemButton
           component={RouterLink}
@@ -579,7 +493,7 @@ function IADashboard({ children, pageTitle = "Dashboard" }) {
           }}
         >
           <ListItemIcon sx={{ minWidth: 38, color: "inherit" }}><AddCircleOutlineOutlinedIcon fontSize="small" /></ListItemIcon>
-          <ListItemText primary="Create New Proposal" slotProps={{ primary: { sx: { fontSize: 11, fontWeight: 600 } } }} />
+          <ListItemText primary="Create New Proposal" slotProps={{ primary: { sx: { fontSize: 13, fontWeight: 600 } } }} />
         </ListItemButton>
         <ListItemButton
           component={RouterLink}
@@ -595,7 +509,7 @@ function IADashboard({ children, pageTitle = "Dashboard" }) {
           }}
         >
           <ListItemIcon sx={{ minWidth: 38, color: "inherit" }}><AccountBalanceOutlinedIcon fontSize="small" /></ListItemIcon>
-          <ListItemText primary="Create Central APO" slotProps={{ primary: { sx: { fontSize: 11, fontWeight: 600 } } }} />
+          <ListItemText primary="Create Central APO" slotProps={{ primary: { sx: { fontSize: 13, fontWeight: 600 } } }} />
         </ListItemButton>
       </List>
 
@@ -656,7 +570,7 @@ function IADashboard({ children, pageTitle = "Dashboard" }) {
         </AppBar>
 
         <Container maxWidth="xl" sx={{ py: { xs: 2.5, md: 4 }, px: { xs: 2, md: 4 } }}>
-          {children || <MyProposalsTable />}
+          {children || <IADashboardOverview />}
         </Container>
       </Box>
     </Box>
