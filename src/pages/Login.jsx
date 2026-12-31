@@ -623,6 +623,10 @@ function Login() {
       if (typeof result?.email === "string" && result.email.trim()) {
         sessionStorage.setItem("campaUserEmail", result.email.trim());
       }
+      sessionStorage.removeItem("implementingAgencyName");
+      if (organizationName) {
+        sessionStorage.setItem("implementingAgencyName", organizationName);
+      }
       if (userTypes.includes(userType)) {
         const dashboardParams = new URLSearchParams();
         //["scope", "schemeId", "schemeCode"].forEach((key) => { //passsing in url paramters

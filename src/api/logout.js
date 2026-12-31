@@ -28,6 +28,7 @@ export async function logoutAndNavigate(navigate) {
     sessionStorage.removeItem("campaOfficeId");
     sessionStorage.removeItem("campaStateName");
     sessionStorage.removeItem("campaUserName");
+    sessionStorage.removeItem("implementingAgencyName");
     navigate("/login");
   }
 }

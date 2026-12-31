@@ -355,6 +355,7 @@ function HODDashboard() {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const userEmail = sessionStorage.getItem("campaUserEmail");
+  const implementingAgencyName = sessionStorage.getItem("implementingAgencyName");
 
   const handleSubmitDecision = async (event) => {
     event.preventDefault();
@@ -486,7 +487,7 @@ function HODDashboard() {
             )}
             <Box sx={{ flexGrow: 1 }}>
               <Typography sx={{ color: "#6a8176", fontSize: 11, fontWeight: 700, letterSpacing: 1 }}>
-                HEAD OF DIVISION (WII)
+                HEAD OF DIVISION {implementingAgencyName && ` (${implementingAgencyName})`}
               </Typography>
               <Typography component="h1" sx={{ mt: 0.25, fontSize: 22, fontWeight: 700, lineHeight: 1.3 }}>
                 Dashboard
